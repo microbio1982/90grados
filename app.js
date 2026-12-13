@@ -1,2579 +1,1673 @@
-```javascript
 /* ============================================================================
-   90 Grados — Precisión en Obra (PWA Híbrida Online/Offline, es-MX)
-   Versión v2.2: Motor completo de cálculos geométricos (Herón, Anti-Cuchillas,
-   muros/vanos/columnas, foto calibrada), selector Metros/Pulgadas, fotomontajes
-   con fusión de iluminación real del espacio e informes membretados.
+   90 Grados — Precisión en Obra (PWA Híbrida Online + Offline-First, es-MX)
    ============================================================================ */
 (() => {
   'use strict';
 
-  const STORAGE_KEYS = {
-    PROFILE: '90g_profile_v2',
-    ONBOARDED: '90g_onboarded_v2',
-    THEME: '90g_theme_v2',
-    SECURITY: '90g_security_v2',
-    HISTORY: '90g_history_v2',
-    USAGE: '90g_usage_v2',
-    UNIT: '90g_unit_v2',
-    AI_KEY: '90g_ai_key_v2'
+  const KEYS = {
+    PROFILE: '90g_profile_v3',
+    ONBOARDED: '90g_onboarded_v3',
+    THEME: '90g_theme_v3',
+    UNITS: '90g_units_v3',
+    SECURITY: '90g_security_v3',
+    HISTORY: '90g_history_v3',
+    AI: '90g_ai_cfg_v3',
+    CHAT: '90g_ai_chat_v3'
   };
 
-  const M_TO_FT = 3.280839895;
-  const M_TO_IN = 39.37007874;
-  const M2_TO_FT2 = 10.763910417;
-  const M3_TO_YD3 = 1.307950619;
+  const FT_PER_M = 3.28084;
+  const FT2_PER_M2 = 10.7639;
+  const IN_PER_CM = 0.3937;
+  const YD3_PER_M3 = 1.30795;
 
-  const TRADE_META = {
-    ingenieria: { label: 'Ingeniería y Trazo', short: 'Ingeniería' },
-    albanileria: { label: 'Albañilería', short: 'Albañilería' },
-    tablaroca: { label: 'Tablaroca y Plafón', short: 'Tablaroca' },
-    piso: { label: 'Colocación de Piso', short: 'Piso' }
-  };
+  // Modelos Gemini del plan GRATIS, en orden de preferencia. Si uno falla (404/429) se prueba el siguiente.
+  // Si Google cambia nombres, edita solo esta lista.
+  const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
 
-  const CATALOG_DESIGNS = [
+  const AI_REFUSAL = 'Soy el asistente técnico de 90 Grados. Solo puedo ayudarte con dudas sobre colocación de pisos, plafones, tablaroca, muros, albañilería y el uso de esta aplicación.';
+
+  const AI_SYSTEM_PROMPT = `Eres el asistente técnico oficial de "90 Grados — Precisión en Obra" (México).
+REGLA ESTRICTA DE DOMINIO: Responde ÚNICAMENTE sobre colocación de pisos (vitropiso, porcelanato, duela, adhesivos, llanas, boquillas, zoclo, descuadres), falsos plafones y tablaroca (canal listón, postes, retícula 61x61, anti-cuchillas, redimix), muros/albañilería (aplanados, pintura, vanos, columnas, plomada), guías paso a paso para aprendices o cómo usar la app 90 Grados.
+Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (política, deportes, recetas, chistes, programación general, etc.), niégate amablemente respondiendo EXACTAMENTE:
+"${AI_REFUSAL}"`;
+
+  const CATALOG = [
     { id: 'cajillo', name: 'Cajillo Perimetral LED', desc: 'Foseado perimetral con luz indirecta' },
     { id: 'isla', name: 'Isla Flotante Central', desc: 'Plafón central con luz perimetral' },
     { id: 'reticula', name: 'Retícula Casetonada', desc: 'Cuadrícula geométrica moderna' },
     { id: 'boveda', name: 'Bóveda / Cañón Curvo', desc: 'Arco decorativo central en techo' },
-    { id: 'listones', name: 'Listones / Vigas Paralelas', desc: 'Vigas lineales contemporáneas' }
+    { id: 'listones', name: 'Listones / Vigas', desc: 'Vigas lineales contemporáneas' }
   ];
-
-  const DOMAIN_KEYWORDS = [
-    'piso', 'loseta', 'azulejo', 'porcelanato', 'ceramica', 'cerámica', 'duela', 'zoclo', 'rodapie', 'rodapié',
-    'boquilla', 'junta', 'adhesivo', 'pega', 'llana', 'cruceta', 'nivelador', 'descuadre', 'escuadra', 'diagonal',
-    'plafon', 'plafón', 'tablaroca', 'panel', 'galleta', 'reticula', 'retícula', 'cajillo', 'isla', 'boveda', 'bóveda',
-    'liston', 'listón', 'canal', 'canaleta', 'poste', 'tee', 'angulo', 'ángulo', 'cinta', 'pasta', 'tornillo',
-    'muro', 'pared', 'techo', 'cielo', 'vano', 'puerta', 'ventana', 'columna', 'castillo', 'concreto', 'cemento',
-    'mezcla', 'mortero', 'yeso', 'estuco', 'pintura', 'merma', 'cuchilla', 'hilo', 'plomada', 'nivel', 'laser', 'láser',
-    'metro', 'metros', 'm2', 'm²', 'pulgada', 'pulgadas', 'pie', 'pies', 'ft', 'in', 'cm', 'centimetro', 'centímetro',
-    'informe', 'membrete', 'pdf', 'whatsapp', 'historial', 'pin', 'huella', 'biometria', 'biometría', 'configuracion',
-    'configuración', 'fotomontaje', 'simulador', '90 grados', '90grados', 'obra', 'albanileria', 'albañilería',
-    'construccion', 'construcción'
-  ];
-
-  const SYSTEM_GUARDRAIL_PROMPT = `Eres el Asistente Técnico Experto de la aplicación "90 Grados — Precisión en Obra".
-Tu única misión es ayudar a maestros de obra, instaladores, arquitectos, ingenieros y principiantes con:
-1) Colocación de pisos, despieces, descuadres, diagonales, adhesivos, llanas y boquillas.
-2) Falso plafón, tablaroca, modulación anti-cuchillas, bastidores, colgantes, acabados y diseños decorativos.
-3) Medición de muros, vanos, boquillas, esquineros, columnas, concreto, aplanados, pintura y rendimientos.
-4) Uso de las funciones de la app 90 Grados (cálculos, unidades m/cm y ft/in, fotomontajes, historial, seguridad e informes).
-
-REGLA ESTRICTA DE DOMINIO:
-Si el usuario hace una pregunta que NO esté relacionada con construcción/oficios de la app ni con el funcionamiento de 90 Grados, responde ÚNICAMENTE:
-"Soy el asistente técnico de 90 Grados. Solo puedo ayudarte con dudas sobre colocación de pisos, plafones, tablaroca, muros, albañilería y el uso de esta aplicación."
-
-Explica siempre con claridad, paso a paso, con términos prácticos de obra y fáciles de entender tanto para expertos como para quienes van empezando.`;
 
   const state = {
-    profile: { nombre: '', tel: '', empresa: '', telEmpresa: '' },
+    currentView: 'view-home',
+    currentSubtab: 'piso-calc',
+    units: 'metric',
     theme: 'ingenieria',
-    unit: 'metric',
-    aiKey: '',
-    online: typeof navigator !== 'undefined' ? !!navigator.onLine : false,
+    profile: { nombre: '', tel: '', empresa: '', telEmpresa: '' },
     security: { lockEnabled: false, bioEnabled: false, pinHash: '', credId: '' },
+    aiCfg: { provider: 'gemini', apiKey: '', customUrl: '' },
+    chat: [],
     history: [],
-    usage: { piso: 0, plafon: 0, muros: 0 },
     pinBuffer: '',
     bioAttempts: 0,
-    lastPisoCalc: null,
-    lastPlafonCalc: null,
-    lastMurosCalc: null,
-    activeReportData: null,
-    currentWaText: '',
+    lastPiso: null,
+    lastPlafon: null,
+    lastMuros: null,
+    activeReport: null,
+    waText: '',
     selectedCatalog: 'cajillo',
     murosItems: [],
     vanosItems: [],
     colsItems: [],
     calibPhoto: { img: null, refPts: [], wallPts: [], lastResult: null },
-    quads: {
-      piso: { pts: null, dragIdx: -1 },
-      plaf: { pts: null, dragIdx: -1 }
-    },
-    images: {
-      pisoArea: null,
-      pisoPieza: null,
-      plafPanel: null,
-      plafTecho: null,
-      catTecho: null
+    sim: {
+      piso: {
+        bgImg: null, rawTex: null, cropCanvas: null,
+        quad: [{ x: 0.14, y: 0.56 }, { x: 0.86, y: 0.56 }, { x: 0.98, y: 0.96 }, { x: 0.02, y: 0.96 }]
+      },
+      plafon: {
+        bgImg: null, rawTex: null, cropCanvas: null,
+        quad: [{ x: 0.05, y: 0.04 }, { x: 0.95, y: 0.04 }, { x: 0.84, y: 0.42 }, { x: 0.16, y: 0.42 }]
+      },
+      cat: {
+        bgImg: null,
+        quad: [{ x: 0.18, y: 0.10 }, { x: 0.82, y: 0.10 }, { x: 0.90, y: 0.38 }, { x: 0.10, y: 0.38 }]
+      }
     },
     icons: { png192: '', png512: '' }
   };
 
   const $ = (id) => document.getElementById(id);
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  // El HTML usa el prefijo 'plaf-' para el plafón; el estado interno usa 'plafon'
+  const P = (key) => (key === 'plafon' ? 'plaf' : key);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = (n, d = 2) => Number(n || 0).toFixed(d);
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function showToast(msg) {
+  function toast(msg) {
     const el = $('toast');
-    if (!el) return;
     el.textContent = msg;
     el.classList.remove('hidden');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add('hidden'), 2800);
   }
 
-  function safeRead(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function safeWrite(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      showToast('Espacio de almacenamiento local lleno');
-    }
-  }
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } }
+  function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Memoria local llena'); } }
 
   /* ==========================================================================
-     1. SISTEMA DE UNIDADES
+     1. CONVERSIÓN DE UNIDADES (MÉTRICO m/cm ↔ IMPERIAL ft/in)
      ========================================================================== */
-  function isImp() {
-    return state.unit === 'imperial';
+  const isImp = () => state.units === 'imperial';
+  const inToM = (val) => isImp() ? val / FT_PER_M : val;
+  const inToCm = (val) => isImp() ? val / IN_PER_CM : val;
+  const inAreaToM2 = (val) => isImp() ? val / FT2_PER_M2 : val;
+  const dispLen = (m, d = 2) => isImp() ? `${fmt(m * FT_PER_M, d)} ft` : `${fmt(m, d)} m`;
+  const dispSmall = (cm, d = 1) => isImp() ? `${fmt(cm * IN_PER_CM, d)} in` : `${fmt(cm, d)} cm`;
+  const dispArea = (m2, d = 2) => isImp() ? `${fmt(m2 * FT2_PER_M2, d)} ft²` : `${fmt(m2, d)} m²`;
+  const dispVol = (m3, d = 3) => isImp() ? `${fmt(m3 * YD3_PER_M3, d)} yd³` : `${fmt(m3, d)} m³`;
+
+  function convertInputValue(id, factor) {
+    const el = $(id);
+    if (!el || el.value === '') return;
+    const v = parseFloat(el.value);
+    if (isFinite(v)) el.value = (v * factor).toFixed(2);
   }
 
-  function userLenToMeters(val) {
-    const n = parseFloat(val);
-    if (!isFinite(n)) return NaN;
-    return isImp() ? n / M_TO_FT : n;
+  function syncUnitLabels() {
+    const imp = isImp();
+    document.querySelectorAll('.unit-btn').forEach((b) => b.classList.toggle('active', b.dataset.unit === state.units));
+    document.querySelectorAll('.u-len').forEach((el) => { el.textContent = imp ? 'ft' : 'm'; });
+    document.querySelectorAll('.u-sm').forEach((el) => { el.textContent = imp ? 'in' : 'cm'; });
+    document.querySelectorAll('.u-area').forEach((el) => { el.textContent = imp ? 'ft²' : 'm²'; });
   }
 
-  function metersToUserLen(m) {
-    return isImp() ? m * M_TO_FT : m;
-  }
+  function setUnitSystem(newUnit) {
+    if (newUnit === state.units) return;
+    const toImp = newUnit === 'imperial';
+    const lenF = toImp ? FT_PER_M : 1 / FT_PER_M;
+    const smF = toImp ? IN_PER_CM : 1 / IN_PER_CM;
+    const arF = toImp ? FT2_PER_M2 : 1 / FT2_PER_M2;
 
-  function userSmallToMeters(val) {
-    const n = parseFloat(val);
-    if (!isFinite(n)) return NaN;
-    return isImp() ? n / M_TO_IN : n / 100;
-  }
+    ['piso-frente', 'piso-fondo', 'piso-izq', 'piso-der', 'piso-d1', 'piso-d2', 'piso-puertas',
+     'plaf-frente', 'plaf-fondo', 'plaf-izq', 'plaf-der', 'plaf-d1', 'plaf-d2',
+     'muro-largo', 'muro-alto', 'vano-ancho', 'vano-alto', 'col-alto', 'col-lado-a', 'col-lado-b', 'col-diametro', 'ref-meters'
+    ].forEach((id) => convertInputValue(id, lenF));
+    ['piso-custom-w', 'piso-custom-l', 'piso-desnivel'].forEach((id) => convertInputValue(id, smF));
+    convertInputValue('piso-caja-m2', arF);
 
-  function userAreaToM2(val) {
-    const n = parseFloat(val);
-    if (!isFinite(n)) return NaN;
-    return isImp() ? n / M2_TO_FT2 : n;
-  }
-
-  function fmtLen(m, dec = 2) {
-    return `${metersToUserLen(m).toFixed(dec)} ${isImp() ? 'ft' : 'm'}`;
-  }
-
-  function fmtSmall(m, dec = 1) {
-    const v = isImp() ? m * M_TO_IN : m * 100;
-    return `${v.toFixed(dec)} ${isImp() ? 'in' : 'cm'}`;
-  }
-
-  function fmtArea(m2, dec = 2) {
-    const v = isImp() ? m2 * M2_TO_FT2 : m2;
-    return `${v.toFixed(dec)} ${isImp() ? 'ft²' : 'm²'}`;
-  }
-
-  function fmtVol(m3, dec = 3) {
-    const v = isImp() ? m3 * M3_TO_YD3 : m3;
-    return `${v.toFixed(dec)} ${isImp() ? 'yd³' : 'm³'}`;
-  }
-
-  function fmtNum(n, dec = 2) {
-    return Number(n || 0).toFixed(dec);
-  }
-
-  function updateUnitLabelsAndInputs() {
-    document.querySelectorAll('.unit-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.unit === state.unit);
-    });
-    document.querySelectorAll('.u-len').forEach((el) => { el.textContent = isImp() ? 'ft' : 'm'; });
-    document.querySelectorAll('.u-area').forEach((el) => { el.textContent = isImp() ? 'ft²' : 'm²'; });
-    document.querySelectorAll('.u-small').forEach((el) => { el.textContent = isImp() ? 'in' : 'cm'; });
-
-    const sel = $('piso-formato');
-    if (sel) {
-      const cur = sel.value;
-      sel.innerHTML = isImp()
-        ? `
-          <option value="60x60">24" × 24" (60 × 60 cm)</option>
-          <option value="45x45">18" × 18" (45 × 45 cm)</option>
-          <option value="33x33">13" × 13" (33 × 33 cm)</option>
-          <option value="20x120">8" × 48" Duela (20 × 120 cm)</option>
-          <option value="custom">Medida personalizada (in)</option>
-        `
-        : `
-          <option value="60x60">60 × 60 cm (24" × 24")</option>
-          <option value="45x45">45 × 45 cm (18" × 18")</option>
-          <option value="33x33">33 × 33 cm (13" × 13")</option>
-          <option value="20x120">20 × 120 cm (8" × 48" Duela)</option>
-          <option value="custom">Medida personalizada (cm)</option>
-        `;
-      sel.value = cur || '60x60';
-    }
-
-    const refPreset = $('ref-preset');
-    const refMetersInput = $('ref-meters');
-    if (refPreset && refMetersInput && refPreset.value !== 'custom') {
-      const metersVal = parseFloat(refPreset.value) || 0.28;
-      refMetersInput.value = isImp() ? (metersVal * M_TO_FT).toFixed(2) : metersVal.toFixed(2);
-    }
-
-    if (state.lastPisoCalc) renderPisoResults(state.lastPisoCalc);
-    if (state.lastPlafonCalc) renderPlafonResults(state.lastPlafonCalc);
-    if (state.lastMurosCalc) recalculateMuros(false);
-    renderMurosLists();
+    state.units = newUnit;
+    writeLS(KEYS.UNITS, newUnit);
+    syncUnitLabels();
+    if (state.lastPiso) calculatePiso(false);
+    if (state.lastPlafon) calculatePlafon(false);
+    recalcMuros();
     updateCalibStatus();
+    toast(toImp ? 'Unidades: Imperial (ft / in)' : 'Unidades: Métrico (m / cm)');
   }
 
   /* ==========================================================================
-     2. LOGOTIPO OFICIAL SVG Y PNG
+     2. LOGOTIPO OFICIAL, ÍCONOS PNG Y FONDOS SVG DETALLADOS POR OFICIO
      ========================================================================== */
   function getLogoSVG(size = 120) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}">
       <rect width="120" height="120" rx="22" fill="#0F172A"/>
-      <g stroke="#1E293B" stroke-width="1">
-        <path d="M20 0v120M40 0v120M60 0v120M80 0v120M100 0v120M0 20h120M0 40h120M0 60h120M0 80h120M0 100h120"/>
-      </g>
+      <g stroke="#1E293B" stroke-width="1"><path d="M20 0v120M40 0v120M60 0v120M80 0v120M100 0v120M0 20h120M0 40h120M0 60h120M0 80h120M0 100h120"/></g>
       <path d="M24 20 H40 V80 H100 V96 H24 Z" fill="#F59E0B"/>
-      <path d="M28 24 H36 V84 H96 V92 H28 Z" fill="#FBBF24" opacity="0.35"/>
-      <g stroke="#0F172A" stroke-width="1.6">
-        <line x1="24" y1="36" x2="31" y2="36"/><line x1="24" y1="52" x2="31" y2="52"/><line x1="24" y1="68" x2="31" y2="68"/>
-        <line x1="56" y1="96" x2="56" y2="89"/><line x1="72" y1="96" x2="72" y2="89"/><line x1="88" y1="96" x2="88" y2="89"/>
-      </g>
+      <g stroke="#0F172A" stroke-width="1.8"><line x1="24" y1="36" x2="31" y2="36"/><line x1="24" y1="52" x2="31" y2="52"/><line x1="24" y1="68" x2="31" y2="68"/><line x1="56" y1="96" x2="56" y2="89"/><line x1="72" y1="96" x2="72" y2="89"/><line x1="88" y1="96" x2="88" y2="89"/></g>
       <path d="M40 54 A26 26 0 0 1 66 80" fill="none" stroke="#06B6D4" stroke-width="3.5" stroke-dasharray="4 3"/>
       <text x="53" y="64" fill="#06B6D4" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="25">90°</text>
     </svg>`;
   }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  function drawLogoOnCanvas(ctx, x, y, size) {
+  function drawLogoCanvas(ctx, x, y, size) {
     const s = size / 120;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(s, s);
-
-    ctx.fillStyle = '#0F172A';
-    roundRectPath(ctx, 0, 0, 120, 120, 22);
-    ctx.fill();
-
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.fillStyle = '#0F172A'; roundRect(ctx, 0, 0, 120, 120, 22); ctx.fill();
+    ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1;
+    for (let g = 20; g < 120; g += 20) {
+      ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 120); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(120, g); ctx.stroke();
+    }
     ctx.fillStyle = '#F59E0B';
-    ctx.beginPath();
-    ctx.moveTo(24, 20); ctx.lineTo(40, 20); ctx.lineTo(40, 80);
-    ctx.lineTo(100, 80); ctx.lineTo(100, 96); ctx.lineTo(24, 96);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#06B6D4';
-    ctx.lineWidth = 3.5;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.arc(40, 80, 26, -Math.PI / 2, 0);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = '#06B6D4';
-    ctx.font = '900 25px system-ui, Arial, sans-serif';
-    ctx.fillText('90°', 52, 64);
-
+    ctx.beginPath(); ctx.moveTo(24, 20); ctx.lineTo(40, 20); ctx.lineTo(40, 80); ctx.lineTo(100, 80); ctx.lineTo(100, 96); ctx.lineTo(24, 96); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 1.8;
+    [36, 52, 68].forEach((yy) => { ctx.beginPath(); ctx.moveTo(24, yy); ctx.lineTo(31, yy); ctx.stroke(); });
+    [56, 72, 88].forEach((xx) => { ctx.beginPath(); ctx.moveTo(xx, 96); ctx.lineTo(xx, 89); ctx.stroke(); });
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 3.5; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(40, 80, 26, -Math.PI / 2, 0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#06B6D4'; ctx.font = '900 25px system-ui, Arial, sans-serif'; ctx.fillText('90°', 52, 64);
     ctx.restore();
   }
 
-  function generatePngIcon(size) {
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    drawLogoOnCanvas(c.getContext('2d'), 0, 0, size);
-    return c.toDataURL('image/png');
-  }
-
-  function initIconsAndManifest() {
-    $('splash-logo').innerHTML = getLogoSVG(120);
+  function initIcons() {
+    $('splash-logo').innerHTML = getLogoSVG(116);
     $('onboarding-logo').innerHTML = getLogoSVG(56);
     $('lock-logo').innerHTML = getLogoSVG(56);
-    $('header-logo').innerHTML = getLogoSVG(40);
-
-    state.icons.png192 = generatePngIcon(192);
-    state.icons.png512 = generatePngIcon(512);
-
-    const fav = $('faviconLink');
-    const apple = $('appleTouchIcon');
-    if (fav) fav.href = state.icons.png192;
-    if (apple) apple.href = state.icons.png192;
-
-    if (location.protocol.startsWith('http') && $('manifestLink')) {
+    $('header-logo').innerHTML = getLogoSVG(38);
+    const makePng = (sz) => {
+      const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+      drawLogoCanvas(c.getContext('2d'), 0, 0, sz); return c.toDataURL('image/png');
+    };
+    state.icons.png192 = makePng(192);
+    state.icons.png512 = makePng(512);
+    if ($('app-favicon')) $('app-favicon').href = state.icons.png192;
+    if ($('app-apple-icon')) $('app-apple-icon').href = state.icons.png192;
+    if (location.protocol.startsWith('http')) {
       try {
-        const dynamicManifest = {
-          name: '90 Grados — Precisión en Obra',
-          short_name: '90 Grados',
-          start_url: './',
-          display: 'standalone',
-          background_color: '#0F172A',
-          theme_color: '#0F172A',
-          lang: 'es-MX',
+        const man = {
+          id: './index.html', name: '90 Grados — Precisión en Obra', short_name: '90 Grados',
+          start_url: location.href, display: 'standalone', background_color: '#0F172A', theme_color: '#0F172A', lang: 'es-MX',
           icons: [
             { src: state.icons.png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
             { src: state.icons.png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
           ]
         };
-        const blob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
-        $('manifestLink').href = URL.createObjectURL(blob);
+        $('app-manifest').href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/json' }));
       } catch {}
     }
   }
 
-  function downloadDataUrl(dataUrl, filename) {
-    if (!dataUrl || dataUrl === 'data:,') {
-      showToast('Primero genera la imagen antes de descargar.');
-      return;
+  function downloadDataUrl(url, name) {
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); toast(`Descargado: ${name}`);
+  }
+
+  function getThemeToolSVG(theme) {
+    if (theme === 'albanileria') {
+      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#F97316" fill="none" stroke-width="2">
+        <rect x="40" y="390" width="130" height="60" rx="3"/><rect x="175" y="390" width="130" height="60" rx="3"/>
+        <rect x="105" y="325" width="130" height="60" rx="3"/><rect x="240" y="325" width="130" height="60" rx="3"/>
+        <path d="M460 190 L555 125 L595 165 L500 230 Z" stroke="#FACC15" stroke-width="2.6"/>
+        <path d="M575 145 L625 95" stroke="#FACC15" stroke-width="4"/><rect x="615" y="75" width="38" height="18" rx="6" transform="rotate(-45 625 90)" stroke="#F97316"/>
+        <line x1="690" y1="60" x2="690" y2="330" stroke="#FACC15" stroke-dasharray="6 4"/>
+        <polygon points="690,375 674,330 706,330" stroke="#FACC15" fill="rgba(250,204,21,0.2)"/>
+        <line x1="30" y1="320" x2="760" y2="320" stroke-dasharray="10 6"/>
+      </g></svg>`;
     }
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast(`Descargado: ${filename}`);
+    if (theme === 'tablaroca') {
+      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#38BDF8" fill="none" stroke-width="1.8">
+        <path d="M0 90h800M0 180h800M0 270h800M0 360h800M0 450h800"/><path d="M120 0v600M240 0v600M360 0v600M480 0v600M600 0v600M720 0v600"/>
+        <path d="M120 120 h380 v28 h-380 z" stroke="#F59E0B" stroke-width="2.4"/>
+        <path d="M540 170 L660 170 L690 195 L540 195 Z" stroke="#F59E0B" stroke-width="2.4"/>
+        <polygon points="690,195 725,180 690,170" fill="rgba(245,158,11,0.25)"/>
+        <line x1="360" y1="0" x2="360" y2="600" stroke="#F59E0B" stroke-dasharray="12 6"/>
+      </g></svg>`;
+    }
+    if (theme === 'piso') {
+      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#10B981" fill="none" stroke-width="2">
+        <path d="M60 390 L400 220 L740 390 L400 560 Z"/>
+        <path d="M145 348 L485 518M230 305 L570 475M315 262 L655 432"/><path d="M145 432 L485 262M230 475 L570 305M315 518 L655 348"/>
+        <rect x="520" y="95" width="130" height="75" rx="4" stroke="#F59E0B" stroke-width="2.5"/>
+        <path d="M520 170 l13 14 13-14 13 14 13-14 13 14 13-14 13 14 13-14 13 14 13-14" stroke="#F59E0B" stroke-width="2.5"/>
+        <path d="M135 120 h46 M158 97 v46" stroke="#F59E0B" stroke-width="6"/>
+        <rect x="260" y="95" width="66" height="66" rx="14" stroke="#06B6D4"/><path d="M326 140 h65" stroke="#06B6D4" stroke-width="3"/>
+      </g></svg>`;
+    }
+    return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#06B6D4" fill="none" stroke-width="1.8">
+      <rect x="85" y="95" width="630" height="410"/>
+      <rect x="530" y="130" width="150" height="42" rx="6" stroke="#F59E0B" stroke-width="2.4"/>
+      <circle cx="575" cy="151" r="10" stroke="#F59E0B"/><circle cx="635" cy="151" r="10" stroke="#F59E0B"/>
+      <line x1="85" y1="65" x2="715" y2="65" stroke="#F59E0B"/><line x1="85" y1="53" x2="85" y2="77" stroke="#F59E0B"/><line x1="715" y1="53" x2="715" y2="77" stroke="#F59E0B"/>
+      <line x1="85" y1="300" x2="715" y2="300" stroke="#EF4444" stroke-dasharray="12 6"/>
+      <line x1="400" y1="95" x2="400" y2="505" stroke="#EF4444" stroke-dasharray="12 6"/>
+      <circle cx="400" cy="300" r="85" stroke-dasharray="6 5"/>
+    </g></svg>`;
+  }
+
+  function applyTheme(t) {
+    state.theme = ['ingenieria', 'albanileria', 'tablaroca', 'piso'].includes(t) ? t : 'ingenieria';
+    document.body.className = `theme-${state.theme}`;
+    $('theme-bg-layer').innerHTML = getThemeToolSVG(state.theme);
+    document.querySelectorAll('#theme-selector .theme-card').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.theme));
+    writeLS(KEYS.THEME, state.theme);
   }
 
   /* ==========================================================================
-     3. SEGURIDAD SHA-256 + WEBAUTHN LOCAL
+     3. DETECCIÓN ONLINE/OFFLINE + IA EXPERTA CON GUARDRAIL DE DOMINIO
      ========================================================================== */
-  function sha256Fallback(str) {
+  function updateNetworkUI() {
+    const online = navigator.onLine;
+    document.querySelectorAll('.ai-only').forEach((el) => el.classList.toggle('hidden', !online));
+    $('offline-pill').classList.toggle('hidden', online);
+  }
+
+  function isConstructionDomain(q) {
+    const lower = q.toLowerCase();
+    const blocked = ['presidente', 'elecciones', 'política', 'fútbol', 'partido de', 'champions', 'receta', 'cocina', 'chiste', 'novela', 'horóscopo', 'cripto', 'bitcoin', 'javascript', 'python', 'película', 'canción'];
+    return !blocked.some((w) => lower.includes(w));
+  }
+
+  function renderChatLog() {
+    const log = $('ai-chat-log');
+    if (!state.chat.length) {
+      log.innerHTML = `<div class="chat-msg ai">Hola, soy el Asistente Técnico de 90 Grados. Pregúntame sobre pisos, adhesivos, llanas, plafones, tablaroca, muros, columnas, boquillas o cómo usar cualquier herramienta de la app.</div>`;
+      return;
+    }
+    log.innerHTML = state.chat.map((m) => `<div class="chat-msg ${m.role}">${esc(m.text)}</div>`).join('');
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function buildHistory(history) {
+    // Solo turnos válidos, empezando por 'user' y alternando roles
+    const out = [];
+    (history || []).forEach((h) => {
+      if (!h || !h.text || /^Aviso:/.test(h.text) || h.text === AI_REFUSAL) return;
+      const role = h.role === 'ai' ? 'model' : 'user';
+      if (!out.length && role !== 'user') return;
+      if (out.length && out[out.length - 1].role === role) { out[out.length - 1].text += `\n${h.text}`; return; }
+      out.push({ role, text: h.text });
+    });
+    if (out.length && out[out.length - 1].role === 'user') out.pop();
+    return out;
+  }
+
+  async function callConstructionAI({ prompt, imageBase64 = null, history = [] }) {
+    if (!navigator.onLine) throw new Error('Sin conexión a internet.');
+    const { provider, apiKey, customUrl } = state.aiCfg;
+    if (!apiKey && provider !== 'custom') throw new Error('Configura tu API Key en Ajustes → Motor de IA Online.');
+    const past = buildHistory(history);
+
+    if (provider === 'gemini') {
+      const parts = [{ text: prompt }];
+      if (imageBase64) {
+        const m = String(imageBase64).match(/^data:([^;]+);base64,(.+)$/);
+        if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+      }
+      const body = {
+        systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
+        contents: [...past.map((h) => ({ role: h.role, parts: [{ text: h.text }] })), { role: 'user', parts }],
+        generationConfig: { temperature: 0.3 }
+      };
+      let lastMsg = 'No se pudo obtener respuesta de Gemini.';
+      for (const model of GEMINI_MODELS) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        let res;
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
+        try {
+          res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+        } catch (e) {
+          clearTimeout(timer);
+          throw new Error(e && e.name === 'AbortError' ? 'Gemini tardó demasiado en responder. Intenta de nuevo.' : 'No se pudo conectar con Gemini. Revisa tu internet.');
+        }
+        clearTimeout(timer);
+
+        if (res.ok) {
+          const data = await res.json();
+          const cp = data?.candidates?.[0]?.content?.parts || [];
+          const text = cp.filter((p) => p.text && !p.thought).map((p) => p.text).join('\n').trim();
+          if (text) return { text, image: null };
+          lastMsg = data?.promptFeedback?.blockReason ? 'Gemini bloqueó la consulta. Reformúlala.' : 'Gemini no devolvió texto. Intenta de nuevo.';
+          continue;
+        }
+        let detail = '';
+        try { detail = (await res.json())?.error?.message || ''; } catch {}
+        if (/API key/i.test(detail) || res.status === 401) throw new Error('API Key inválida. Revísala en Ajustes → Motor de IA Online.');
+        if (res.status === 403) throw new Error('Gemini rechazó la clave (403). Verifica que sea de aistudio.google.com/apikey y que tu país/proyecto tenga acceso.');
+        if (res.status === 429) { lastMsg = 'Límite gratis de Gemini alcanzado. Espera un minuto e intenta de nuevo (el límite diario se reinicia a medianoche, hora del Pacífico).'; continue; }
+        if (res.status === 404 || (res.status === 400 && /model/i.test(detail))) { lastMsg = 'Modelo de Gemini no disponible. Actualiza la lista GEMINI_MODELS en app.js.'; continue; }
+        throw new Error(`Error Gemini (${res.status}). ${detail ? detail.slice(0, 140) : 'Intenta de nuevo.'}`);
+      }
+      throw new Error(lastMsg);
+    }
+
+    const endpoint = provider === 'custom' && customUrl ? customUrl : 'https://api.openai.com/v1/chat/completions';
+    const messages = [
+      { role: 'system', content: AI_SYSTEM_PROMPT },
+      ...past.map((h) => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.text })),
+      { role: 'user', content: imageBase64 ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: imageBase64 } }] : prompt }
+    ];
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ model: 'gpt-4o-mini', messages, temperature: 0.3 }) });
+    if (!res.ok) throw new Error(`Error IA (${res.status}). Verifica tu clave o endpoint.`);
+    const data = await res.json();
+    return { text: data?.choices?.[0]?.message?.content || 'Sin respuesta.', image: null };
+  }
+
+  /* ==========================================================================
+     4. SEGURIDAD LOCAL SHA-256 + WEBAUTHN
+     ========================================================================== */
+  function sha256JS(str) {
     const utf8 = unescape(encodeURIComponent(str));
     const words = [];
-    for (let i = 0; i < utf8.length; i++) {
-      words[i >> 2] |= (utf8.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
-    }
-    const bitLen = utf8.length * 8;
-    words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
-    words[((bitLen + 64 >> 9) << 4) + 15] = bitLen;
-
-    const K = [
-      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-    ];
+    for (let i = 0; i < utf8.length; i++) words[i >> 2] |= (utf8.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+    const bl = utf8.length * 8;
+    words[bl >> 5] |= 0x80 << (24 - (bl % 32));
+    words[((bl + 64 >> 9) << 4) + 15] = bl;
+    const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
     let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    const rrot = (n, x) => (x >>> n) | (x << (32 - n));
-
+    const r = (n, x) => (x >>> n) | (x << (32 - n));
     for (let i = 0; i < words.length; i += 16) {
       const W = new Array(64);
       for (let t = 0; t < 16; t++) W[t] = words[i + t] | 0;
-      for (let t = 16; t < 64; t++) {
-        const s0 = rrot(7, W[t - 15]) ^ rrot(18, W[t - 15]) ^ (W[t - 15] >>> 3);
-        const s1 = rrot(17, W[t - 2]) ^ rrot(19, W[t - 2]) ^ (W[t - 2] >>> 10);
-        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
-      }
+      for (let t = 16; t < 64; t++) W[t] = (W[t - 16] + (r(7, W[t - 15]) ^ r(18, W[t - 15]) ^ (W[t - 15] >>> 3)) + W[t - 7] + (r(17, W[t - 2]) ^ r(19, W[t - 2]) ^ (W[t - 2] >>> 10))) | 0;
       let [a, b, c, d, e, f, g, h] = H;
       for (let t = 0; t < 64; t++) {
-        const S1 = rrot(6, e) ^ rrot(11, e) ^ rrot(25, e);
-        const ch = (e & f) ^ ((~e) & g);
-        const temp1 = (h + S1 + ch + K[t] + W[t]) | 0;
-        const S0 = rrot(2, a) ^ rrot(13, a) ^ rrot(22, a);
-        const maj = (a & b) ^ (a & c) ^ (b & c);
-        const temp2 = (S0 + maj) | 0;
-        h = g; g = f; f = e; e = (d + temp1) | 0;
-        d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+        const t1 = (h + (r(6, e) ^ r(11, e) ^ r(25, e)) + ((e & f) ^ ((~e) & g)) + K[t] + W[t]) | 0;
+        const t2 = ((r(2, a) ^ r(13, a) ^ r(22, a)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
       }
-      H = [
-        (H[0] + a) | 0, (H[1] + b) | 0, (H[2] + c) | 0, (H[3] + d) | 0,
-        (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0
-      ];
+      H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
     }
-    return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+   return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
   }
-
   async function hashPin(pin) {
-    const salted = `90grados_mx_${pin}_obra`;
-    if (window.crypto && window.crypto.subtle) {
+    const s = `90g_${pin}_mx`;
+    if (window.crypto?.subtle) {
       try {
-        const buf = new TextEncoder().encode(salted);
-        const digest = await window.crypto.subtle.digest('SHA-256', buf);
-        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      } catch {
-        return sha256Fallback(salted);
-      }
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+        return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      } catch { return sha256JS(s); }
     }
-    return sha256Fallback(salted);
+    return sha256JS(s);
   }
 
-  function bufToB64(buf) {
-    return btoa(String.fromCharCode(...new Uint8Array(buf)));
-  }
-
-  function b64ToBuf(b64) {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes.buffer;
-  }
-
-  async function registerLocalWebAuthn() {
-    if (!window.PublicKeyCredential || !navigator.credentials) {
-      return { ok: false, msg: 'Biometría WebAuthn no disponible en este navegador o sin HTTPS.' };
-    }
+  async function registerWebAuthn() {
+    if (!window.PublicKeyCredential || !navigator.credentials) return { ok: false, msg: 'WebAuthn requiere navegador compatible y HTTPS.' };
     try {
-      const challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-      const userId = new Uint8Array(16);
-      crypto.getRandomValues(userId);
+      const ch = new Uint8Array(32), uid = new Uint8Array(16);
+      crypto.getRandomValues(ch); crypto.getRandomValues(uid);
       const cred = await navigator.credentials.create({
         publicKey: {
-          challenge,
-          rp: { name: '90 Grados — Precisión en Obra' },
-          user: { id: userId, name: 'usuario-local', displayName: state.profile.nombre || 'Maestro de Obra' },
+          challenge: ch, rp: { name: '90 Grados' },
+          user: { id: uid, name: 'local', displayName: state.profile.nombre || 'Maestro' },
           pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'preferred' },
-          timeout: 45000
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'preferred' }, timeout: 45000
         }
       });
-      if (cred && cred.rawId) return { ok: true, credId: bufToB64(cred.rawId) };
-      return { ok: false, msg: 'No se pudo registrar credencial biométrica.' };
-    } catch {
-      return { ok: false, msg: 'Registro biométrico cancelado o no compatible en este entorno.' };
-    }
+      return cred?.rawId ? { ok: true, credId: btoa(String.fromCharCode(...new Uint8Array(cred.rawId))) } : { ok: false, msg: 'Error al registrar.' };
+    } catch { return { ok: false, msg: 'Biometría cancelada o no disponible.' }; }
   }
 
-  async function verifyLocalWebAuthn() {
-    if (!window.PublicKeyCredential || !navigator.credentials || !state.security.credId) return false;
+  async function verifyWebAuthn() {
+    if (!window.PublicKeyCredential || !state.security.credId) return false;
     try {
-      const challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-      const assertion = await navigator.credentials.get({
-        publicKey: {
-          challenge,
-          allowCredentials: [{ type: 'public-key', id: b64ToBuf(state.security.credId) }],
-          userVerification: 'preferred',
-          timeout: 45000
-        }
-      });
-      return !!assertion;
-    } catch {
-      return false;
-    }
+      const ch = new Uint8Array(32); crypto.getRandomValues(ch);
+      const bin = atob(state.security.credId), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return !!(await navigator.credentials.get({ publicKey: { challenge: ch, allowCredentials: [{ type: 'public-key', id: bytes.buffer }], userVerification: 'preferred', timeout: 45000 } }));
+    } catch { return false; }
   }
 
   /* ==========================================================================
-     4. FONDOS SVG DE HERRAMIENTAS POR OFICIO Y CONECTIVIDAD
+     5. MOTOR GEOMÉTRICO (HERÓN + SVG + PISO + PLAFÓN ANTI-CUCHILLAS)
      ========================================================================== */
-  function getThemeBgSVG(theme) {
-    if (theme === 'albanileria') {
-      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-        <g stroke="#F97316" fill="none" stroke-width="1.6">
-          <rect x="45" y="390" width="130" height="58"/><rect x="180" y="390" width="130" height="58"/>
-          <rect x="110" y="325" width="130" height="58"/><rect x="245" y="325" width="130" height="58"/>
-          <path d="M430 175 L525 110 L565 150 L470 215 Z" stroke="#F97316"/>
-          <path d="M545 130 L595 80" stroke="#FACC15" stroke-width="2.4"/>
-          <circle cx="650" cy="110" r="10" stroke="#FACC15"/>
-          <line x1="650" y1="120" x2="650" y2="285" stroke="#FACC15" stroke-dasharray="6 4"/>
-          <polygon points="650,315 636,285 664,285" fill="#FACC15"/>
-        </g>
-      </svg>`;
+  const validTri = (a, b, c) => a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
+  const heron = (a, b, c) => { const s = (a + b + c) / 2; return Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))); };
+  const vecAng = (v1, v2) => {
+    const m1 = Math.hypot(v1.x, v1.y), m2 = Math.hypot(v2.x, v2.y);
+    return (!m1 || !m2) ? 90 : (Math.acos(clamp((v1.x * v2.x + v1.y * v2.y) / (m1 * m2), -1, 1)) * 180) / Math.PI;
+  };
+
+  function solveQuad(frente, fondo, izq, der, d1, d2) {
+    if ([frente, fondo, izq, der, d1, d2].some((v) => !isFinite(v) || v <= 0)) return { valid: false, error: 'Todas las medidas deben ser mayores a 0.' };
+    if (!validTri(frente, der, d1) || !validTri(fondo, izq, d1) || !validTri(frente, izq, d2) || !validTri(fondo, der, d2)) {
+      return { valid: false, error: 'Las diagonales no cierran geométricamente con los 4 lados.' };
     }
-    if (theme === 'tablaroca') {
-      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-        <g stroke="#38BDF8" fill="none" stroke-width="1.4">
-          <path d="M0 110h800M0 220h800M0 330h800M0 440h800"/>
-          <path d="M140 0v600M280 0v600M420 0v600M560 0v600M700 0v600"/>
-          <rect x="140" y="110" width="280" height="220" stroke="#F59E0B" stroke-width="2"/>
-          <rect x="460" y="380" width="220" height="36" rx="8" stroke="#F59E0B" stroke-width="2"/>
-          <rect x="550" y="390" width="40" height="16" rx="4" stroke="#38BDF8"/>
-        </g>
-      </svg>`;
-    }
-    if (theme === 'piso') {
-      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-        <g stroke="#10B981" fill="none" stroke-width="1.5">
-          <path d="M70 360 L400 190 L730 360 L400 530 Z"/>
-          <path d="M152 318 L482 488M235 275 L565 445M317 233 L647 403"/>
-          <path d="M152 402 L482 232M235 445 L565 275M317 487 L647 317"/>
-          <rect x="520" y="85" width="140" height="54" rx="4" stroke="#F59E0B" stroke-width="2"/>
-          <path d="M520 139 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10" stroke="#F59E0B"/>
-          <path d="M135 120 h36 M153 102 v36" stroke="#F59E0B" stroke-width="3"/>
-        </g>
-      </svg>`;
-    }
-    return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
-      <g stroke="#06B6D4" fill="none" stroke-width="1.3">
-        <path d="M110 110 H165 V435 H490 V490 H110 Z" stroke="#F59E0B" stroke-width="2"/>
-        <line x1="165" y1="75" x2="690" y2="75" stroke="#F59E0B"/>
-        <line x1="165" y1="65" x2="165" y2="85" stroke="#F59E0B"/>
-        <line x1="690" y1="65" x2="690" y2="85" stroke="#F59E0B"/>
-        <line x1="110" y1="300" x2="710" y2="300" stroke="#38BDF8" stroke-dasharray="10 6"/>
-        <line x1="400" y1="90" x2="400" y2="510" stroke="#38BDF8" stroke-dasharray="10 6"/>
-        <circle cx="400" cy="300" r="80" stroke-dasharray="5 5"/>
-      </g>
-    </svg>`;
-  }
-
-  function applyTheme(themeKey) {
-    const valid = TRADE_META[themeKey] ? themeKey : 'ingenieria';
-    state.theme = valid;
-    document.body.className = `theme-${valid}`;
-    $('theme-bg-layer').innerHTML = getThemeBgSVG(valid);
-    document.querySelectorAll('#theme-selector .theme-card').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.theme === valid);
-    });
-    safeWrite(STORAGE_KEYS.THEME, valid);
-  }
-
-  function syncConnectivityUI() {
-    state.online = typeof navigator !== 'undefined' ? !!navigator.onLine : false;
-    const pill = $('net-status-pill');
-    const aiBtn = $('btn-open-ai');
-    const aiOnlyEls = document.querySelectorAll('.ai-online-only');
-
-    if (state.online) {
-      if (pill) {
-        pill.textContent = '● Con Internet (IA Disponible)';
-        pill.className = 'net-pill online';
-      }
-      if (aiBtn) aiBtn.classList.remove('hidden');
-      aiOnlyEls.forEach((el) => el.classList.remove('hidden'));
-    } else {
-      if (pill) {
-        pill.textContent = '● Sin Internet (Modo Local 100%)';
-        pill.className = 'net-pill offline';
-      }
-      if (aiBtn) aiBtn.classList.add('hidden');
-      aiOnlyEls.forEach((el) => el.classList.add('hidden'));
-    }
-  }
-
-  /* ==========================================================================
-     5. MOTOR GEOMÉTRICO (HERÓN + CUADRILÁTERO REAL + TOLERANCIAS)
-     ========================================================================== */
-  function validTriangle(a, b, c) {
-    return a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
-  }
-
-  function heronArea(a, b, c) {
-    const s = (a + b + c) / 2;
-    return Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c)));
-  }
-
-  function angleBetweenVec(v1, v2) {
-    const dot = v1.x * v2.x + v1.y * v2.y;
-    const m1 = Math.hypot(v1.x, v1.y);
-    const m2 = Math.hypot(v2.x, v2.y);
-    if (!m1 || !m2) return 90;
-    return (Math.acos(clamp(dot / (m1 * m2), -1, 1)) * 180) / Math.PI;
-  }
-
-  function solveQuadrilateral(frente, fondo, izq, der, d1, d2) {
-    if ([frente, fondo, izq, der, d1, d2].some((v) => !isFinite(v) || v <= 0)) {
-      return { valid: false, error: 'Todas las medidas deben ser mayores a cero.' };
-    }
-    if (!validTriangle(frente, der, d1) || !validTriangle(fondo, izq, d1) ||
-        !validTriangle(frente, izq, d2) || !validTriangle(fondo, der, d2)) {
-      return { valid: false, error: 'Las medidas no cierran geométricamente. Revisa los 4 lados y las 2 diagonales.' };
-    }
-
-    const area1 = heronArea(frente, der, d1) + heronArea(fondo, izq, d1);
-    const area2 = heronArea(frente, izq, d2) + heronArea(fondo, der, d2);
-    const area = (area1 + area2) / 2;
-
-    const P0 = { x: 0, y: 0, name: 'Esq. Frente-Izq' };
-    const P1 = { x: frente, y: 0, name: 'Esq. Frente-Der' };
-    const cosA = clamp((frente * frente + d1 * d1 - der * der) / (2 * frente * d1), -1, 1);
-    const alpha = Math.acos(cosA);
-    const P2 = { x: d1 * Math.cos(alpha), y: d1 * Math.sin(alpha), name: 'Esq. Fondo-Der' };
-    const cosB = clamp((d1 * d1 + izq * izq - fondo * fondo) / (2 * d1 * izq), -1, 1);
-    const beta = Math.acos(cosB);
-    const P3 = { x: izq * Math.cos(alpha + beta), y: izq * Math.sin(alpha + beta), name: 'Esq. Fondo-Izq' };
-
+    const area = (heron(frente, der, d1) + heron(fondo, izq, d1) + heron(frente, izq, d2) + heron(fondo, der, d2)) / 2;
+    const P0 = { x: 0, y: 0, name: 'Frente-Izq' }, P1 = { x: frente, y: 0, name: 'Frente-Der' };
+    const alpha = Math.acos(clamp((frente * frente + d1 * d1 - der * der) / (2 * frente * d1), -1, 1));
+    const P2 = { x: d1 * Math.cos(alpha), y: d1 * Math.sin(alpha), name: 'Fondo-Der' };
+    const beta = Math.acos(clamp((d1 * d1 + izq * izq - fondo * fondo) / (2 * d1 * izq), -1, 1));
+    const P3 = { x: izq * Math.cos(alpha + beta), y: izq * Math.sin(alpha + beta), name: 'Fondo-Izq' };
     const pts = [P0, P1, P2, P3];
-    const sidePairs = [[frente, izq], [frente, der], [der, fondo], [fondo, izq]];
+    const pairs = [[frente, izq], [frente, der], [der, fondo], [fondo, izq]];
     const corners = pts.map((p, i) => {
-      const prev = pts[(i + 3) % 4];
-      const next = pts[(i + 1) % 4];
-      const ang = angleBetweenVec({ x: prev.x - p.x, y: prev.y - p.y }, { x: next.x - p.x, y: next.y - p.y });
-      const devM = Math.max(...sidePairs[i]) * Math.abs(Math.sin((ang - 90) * Math.PI / 180));
-      return { index: i, name: p.name, x: p.x, y: p.y, angleDeg: ang, devM };
+      const ang = vecAng({ x: pts[(i + 3) % 4].x - p.x, y: pts[(i + 3) % 4].y - p.y }, { x: pts[(i + 1) % 4].x - p.x, y: pts[(i + 1) % 4].y - p.y });
+      return { ...p, angleDeg: ang, devCm: Math.max(...pairs[i]) * Math.abs(Math.sin((ang - 90) * Math.PI / 180)) * 100 };
     });
-
-    const d2Calc = Math.hypot(P1.x - P3.x, P1.y - P3.y);
-    const closureDiffM = Math.abs(d2Calc - d2);
-    const diagDiffM = Math.abs(d1 - d2);
-
-    let criticalCorner = corners[0];
-    corners.forEach((c) => { if (c.devM > criticalCorner.devM) criticalCorner = c; });
-
-    const descuadreMaxM = Math.max(criticalCorner.devM, diagDiffM);
-    const perimetro = frente + fondo + izq + der;
-
-    let status = { level: 'ok', label: 'Dentro de tolerancia (<= 1.5 cm / 0.6 in)', merma: 0.10 };
-    if (descuadreMaxM > 0.03) {
-      status = { level: 'crit', label: 'Descuadre Crítico (> 3.0 cm / 1.2 in)', merma: 0.15 };
-    } else if (descuadreMaxM > 0.015) {
-      status = { level: 'warn', label: 'Descuadre Moderado (1.5–3.0 cm)', merma: 0.10 };
-    }
-
-    return { valid: true, sides: { frente, fondo, izq, der, d1, d2 }, area, perimetro, pts, corners, criticalCorner, diagDiffM, closureDiffM, descuadreMaxM, status };
+    const diagDiffCm = Math.abs(d1 - d2) * 100;
+    const crit = corners.reduce((a, b) => (b.devCm > a.devCm ? b : a), corners[0]);
+    const descuadreMaxCm = Math.max(crit.devCm, diagDiffCm);
+    let status = { level: 'ok', label: 'Dentro de tolerancia', merma: 0.10 };
+    if (descuadreMaxCm > 3.0) status = { level: 'crit', label: 'Descuadre Crítico', merma: 0.15 };
+    else if (descuadreMaxCm > 1.5) status = { level: 'warn', label: 'Descuadre Moderado', merma: 0.10 };
+    return { valid: true, sides: { frente, fondo, izq, der, d1, d2 }, area, perimetro: frente + fondo + izq + der, pts, corners, criticalCorner: crit, diagDiffCm, descuadreMaxCm, status };
   }
 
-  /* ==========================================================================
-     6. MÓDULO 1: PISO
-     ========================================================================== */
-  function getPisoTileSpec() {
-    const val = $('piso-formato').value;
-    if (val === '60x60') return { w: 0.60, l: 0.60, name: isImp() ? '24" × 24"' : '60 × 60 cm', defCaja: 1.44, llana: '10 × 10 mm o 12 × 12 mm (doble encolado)' };
-    if (val === '45x45') return { w: 0.45, l: 0.45, name: isImp() ? '18" × 18"' : '45 × 45 cm', defCaja: 1.62, llana: '8 × 8 mm o 10 × 10 mm' };
-    if (val === '33x33') return { w: 0.33, l: 0.33, name: isImp() ? '13" × 13"' : '33 × 33 cm', defCaja: 1.52, llana: '6 × 6 mm u 8 × 8 mm' };
-    if (val === '20x120') return { w: 0.20, l: 1.20, name: isImp() ? '8" × 48" (Duela)' : '20 × 120 cm (Duela)', defCaja: 1.44, llana: '10 × 10 mm / 12 × 12 mm + niveladores' };
-    const cw = Math.max(0.05, userSmallToMeters($('piso-custom-w').value) || 0.60);
-    const cl = Math.max(0.05, userSmallToMeters($('piso-custom-l').value) || 0.60);
-    const maxDim = Math.max(cw, cl);
-    const llana = maxDim >= 0.50 ? '10 × 10 mm o 12 × 12 mm (doble encolado)' : maxDim >= 0.38 ? '8 × 8 mm' : '6 × 6 mm';
-    return { w: cw, l: cl, name: `${fmtSmall(cw, 1)} × ${fmtSmall(cl, 1)}`, defCaja: 1.44, llana };
-  }
-
-  function renderRoomSVG(geom, opts = {}) {
-    const { light = false, tileW = 0.60, tileL = 0.60, mode = 'piso', antiCut = null } = opts;
-    const pts = geom.pts;
-    const xs = pts.map((p) => p.x);
-    const ys = pts.map((p) => p.y);
-    const minX = Math.min(...xs, 0);
-    const maxX = Math.max(...xs, geom.sides.frente);
-    const minY = Math.min(...ys, 0);
-    const maxY = Math.max(...ys, geom.sides.izq);
-
-    const spanX = Math.max(maxX - minX, 0.5);
-    const spanY = Math.max(maxY - minY, 0.5);
+  function renderRoomSVG(geom, { light = false, tileW = 0.6, tileL = 0.6, mode = 'piso', antiCut = null } = {}) {
+    const pts = geom.pts, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const minX = Math.min(...xs, 0), maxX = Math.max(...xs, geom.sides.frente);
+    const minY = Math.min(...ys, 0), maxY = Math.max(...ys, geom.sides.izq);
+    const spanX = Math.max(maxX - minX, 0.5), spanY = Math.max(maxY - minY, 0.5);
     const pad = Math.max(spanX, spanY) * 0.22;
-
-    const vbX = minX - pad;
-    const vbY = -maxY - pad;
-    const vbW = spanX + pad * 2;
-    const vbH = spanY + pad * 2;
-
-    const bg = light ? '#FFFFFF' : '#070D19';
-    const textCol = light ? '#0F172A' : '#E2E8F0';
-    const idealCol = light ? '#059669' : '#10B981';
-    const realCol = light ? '#D97706' : '#F59E0B';
-    const gridCol = light ? '#CBD5E1' : '#1E293B';
-    const masterCol = light ? '#0284C7' : '#06B6D4';
-    const critCol = '#EF4444';
-
-    const polyPts = pts.map((p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
-    const idealW = (geom.sides.frente + geom.sides.fondo) / 2;
-    const idealH = (geom.sides.izq + geom.sides.der) / 2;
+    const vb = `${(minX - pad).toFixed(2)} ${(-maxY - pad).toFixed(2)} ${(spanX + pad * 2).toFixed(2)} ${(spanY + pad * 2).toFixed(2)}`;
+    const bg = light ? '#FFFFFF' : '#070D19', txt = light ? '#0F172A' : '#E2E8F0';
+    const grid = light ? '#CBD5E1' : '#1E293B', master = light ? '#0284C7' : '#06B6D4';
+    const poly = pts.map((p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
+    const idealW = (geom.sides.frente + geom.sides.fondo) / 2, idealH = (geom.sides.izq + geom.sides.der) / 2;
+    const sw = Math.max(spanX, spanY) * 0.008, fs = Math.max(spanX, spanY) * 0.042;
+    const cid = `cp_${mode}_${Math.floor(Math.random() * 99999)}`;
+    let gLines = '';
+    const mx = mode === 'piso' ? tileW : antiCut.x.mod;
+    const my = mode === 'piso' ? tileL : antiCut.y.mod;
+    const sx0 = mode === 'piso' ? 0 : idealW / 2 + (antiCut.x.shiftHalf ? mx / 2 : 0);
+    const sy0 = mode === 'piso' ? 0 : idealH / 2 + (antiCut.y.shiftHalf ? my / 2 : 0);
+    for (let x = sx0; x <= maxX + 1; x += mx) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+    for (let x = sx0 - mx; x >= minX - 1; x -= mx) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+    for (let y = sy0; y <= maxY + 1; y += my) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+    for (let y = sy0 - my; y >= minY - 1; y -= my) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
     const crit = geom.criticalCorner;
-    const sw = Math.max(spanX, spanY) * 0.008;
-    const fs = Math.max(spanX, spanY) * 0.042;
-    const clipId = `clip_${mode}_${light ? 'L' : 'D'}_${Math.floor(Math.random() * 9999)}`;
+    const maestro = mode === 'piso'
+      ? `<line x1="-0.1" y1="-0.35" x2="${(idealW + 0.1).toFixed(2)}" y2="-0.35" stroke="${master}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/>
+         <text x="${(idealW / 2).toFixed(2)}" y="-0.42" fill="${master}" font-size="${fs * 0.8}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
+      : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.1).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.1" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>
+         <line x1="-0.1" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.1).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>`;
 
-    let gridLines = '';
-    if (mode === 'piso') {
-      for (let gx = minX - tileW; gx <= maxX + tileW; gx += tileW) {
-        gridLines += `<line x1="${gx.toFixed(3)}" y1="${(-maxY - 1).toFixed(3)}" x2="${gx.toFixed(3)}" y2="${(-minY + 1).toFixed(3)}" stroke="${gridCol}" stroke-width="${sw * 0.65}"/>`;
-      }
-      for (let gy = minY - tileL; gy <= maxY + tileL; gy += tileL) {
-        gridLines += `<line x1="${(minX - 1).toFixed(3)}" y1="${(-gy).toFixed(3)}" x2="${(maxX + 1).toFixed(3)}" y2="${(-gy).toFixed(3)}" stroke="${gridCol}" stroke-width="${sw * 0.65}"/>`;
-      }
-    } else if (antiCut) {
-      const cx = idealW / 2;
-      const cy = idealH / 2;
-      const offX = antiCut.x.shiftHalf ? antiCut.x.mod / 2 : 0;
-      const offY = antiCut.y.shiftHalf ? antiCut.y.mod / 2 : 0;
-      for (let gx = cx + offX; gx <= maxX + 1; gx += antiCut.x.mod) {
-        gridLines += `<line x1="${gx.toFixed(3)}" y1="${(-maxY - 1).toFixed(3)}" x2="${gx.toFixed(3)}" y2="${(-minY + 1).toFixed(3)}" stroke="${gridCol}" stroke-width="${sw * 0.7}"/>`;
-      }
-      for (let gx = cx + offX - antiCut.x.mod; gx >= minX - 1; gx -= antiCut.x.mod) {
-        gridLines += `<line x1="${gx.toFixed(3)}" y1="${(-maxY - 1).toFixed(3)}" x2="${gx.toFixed(3)}" y2="${(-minY + 1).toFixed(3)}" stroke="${gridCol}" stroke-width="${sw * 0.7}"/>`;
-      }
-      for (let gy = cy + offY; gy <= maxY + 1; gy += antiCut.y.mod) {
-        gridLines += `<line x1="${(minX - 1).toFixed(3)}" y1="${(-gy).toFixed(3)}" x2="${(maxX + 1).toFixed(3)}" y2="${(-gy).toFixed(3)}" stroke="${gridCol}" stroke-width="${sw * 0.7}"/>`;
-      }
-      for (let gy = cy + offY - antiCut.y.mod; gy >= minY - 1; gy -= antiCut.y.mod) {
-        gridLines += `<line x1="${(minX - 1).toFixed(3)}" y1="${(-gy).toFixed(3)}" x2="${(maxX + 1).toFixed(3)}" y2="${(-gy).toFixed(3)}" stroke="${gridCol}" stroke-width="${sw * 0.7}"/>`;
-      }
-    }
-
-    const maestroLine = mode === 'piso'
-      ? `<line x1="-0.15" y1="-0.35" x2="${(idealW + 0.15).toFixed(3)}" y2="-0.35" stroke="${masterCol}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/>
-         <text x="${(idealW * 0.5).toFixed(3)}" y="-0.42" fill="${masterCol}" font-size="${fs * 0.85}" text-anchor="middle" font-weight="bold">HILO MAESTRO DE ARRANQUE</text>`
-      : `<line x1="${(idealW / 2).toFixed(3)}" y1="${(-idealH - 0.15).toFixed(3)}" x2="${(idealW / 2).toFixed(3)}" y2="0.15" stroke="${masterCol}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/>
-         <line x1="-0.15" y1="${(-idealH / 2).toFixed(3)}" x2="${(idealW + 0.15).toFixed(3)}" y2="${(-idealH / 2).toFixed(3)}" stroke="${masterCol}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/>`;
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(3)} ${vbY.toFixed(3)} ${vbW.toFixed(3)} ${vbH.toFixed(3)}">
-      <defs><clipPath id="${clipId}"><polygon points="${polyPts}"/></clipPath></defs>
-      <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${bg}"/>
-      <g clip-path="url(#${clipId})">${gridLines}</g>
-      <rect x="0" y="${(-idealH).toFixed(3)}" width="${idealW.toFixed(3)}" height="${idealH.toFixed(3)}" fill="none" stroke="${idealCol}" stroke-width="${sw}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>
-      <polygon points="${polyPts}" fill="none" stroke="${realCol}" stroke-width="${sw * 1.5}"/>
-      ${maestroLine}
-      <circle cx="${crit.x.toFixed(3)}" cy="${(-crit.y).toFixed(3)}" r="${(sw * 4.5).toFixed(3)}" fill="${critCol}" fill-opacity="0.28" stroke="${critCol}" stroke-width="${sw * 1.3}"/>
-      <text x="${crit.x.toFixed(3)}" y="${(-crit.y - sw * 6).toFixed(3)}" fill="${critCol}" font-size="${fs * 0.88}" font-weight="bold" text-anchor="middle">
-        ${fmtNum(crit.angleDeg, 1)}° (${fmtSmall(crit.devM, 1)})
-      </text>
-      <text x="${(geom.sides.frente / 2).toFixed(3)}" y="${(fs * 1.4).toFixed(3)}" fill="${textCol}" font-size="${fs}" text-anchor="middle" font-weight="bold">Frente: ${fmtLen(geom.sides.frente)}</text>
-      <text x="${((pts[2].x + pts[3].x) / 2).toFixed(3)}" y="${(-Math.max(pts[2].y, pts[3].y) - fs * 0.6).toFixed(3)}" fill="${textCol}" font-size="${fs}" text-anchor="middle" font-weight="bold">Fondo: ${fmtLen(geom.sides.fondo)}</text>
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">
+      <defs><clipPath id="${cid}"><polygon points="${poly}"/></clipPath></defs>
+      <rect x="${minX - pad}" y="${-maxY - pad}" width="${spanX + pad * 2}" height="${spanY + pad * 2}" fill="${bg}"/>
+      <g clip-path="url(#${cid})">${gLines}</g>
+      <rect x="0" y="${(-idealH).toFixed(2)}" width="${idealW.toFixed(2)}" height="${idealH.toFixed(2)}" fill="none" stroke="#10B981" stroke-width="${sw}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>
+      <polygon points="${poly}" fill="none" stroke="#F59E0B" stroke-width="${sw * 1.5}"/>
+      ${maestro}
+      <circle cx="${crit.x.toFixed(2)}" cy="${(-crit.y).toFixed(2)}" r="${(sw * 4.5).toFixed(2)}" fill="#EF4444" fill-opacity="0.28" stroke="#EF4444" stroke-width="${sw * 1.2}"/>
+      <text x="${crit.x.toFixed(2)}" y="${(-crit.y - sw * 6).toFixed(2)}" fill="#EF4444" font-size="${fs * 0.85}" font-weight="bold" text-anchor="middle">${fmt(crit.angleDeg, 1)}° (${dispSmall(crit.devCm, 1)})</text>
+      <text x="${(geom.sides.frente / 2).toFixed(2)}" y="${(fs * 1.3).toFixed(2)}" fill="${txt}" font-size="${fs}" text-anchor="middle" font-weight="bold">${dispLen(geom.sides.frente)}</text>
+      <text x="${((pts[2].x + pts[3].x) / 2).toFixed(2)}" y="${(-Math.max(pts[2].y, pts[3].y) - fs * 0.5).toFixed(2)}" fill="${txt}" font-size="${fs}" text-anchor="middle" font-weight="bold">${dispLen(geom.sides.fondo)}</text>
     </svg>`;
   }
 
-  function calculatePiso(saveToHistory = true) {
-    const f = userLenToMeters($('piso-frente').value);
-    const c = userLenToMeters($('piso-fondo').value);
-    const i = userLenToMeters($('piso-izq').value);
-    const d = userLenToMeters($('piso-der').value);
-    const d1 = userLenToMeters($('piso-d1').value);
-    const d2 = userLenToMeters($('piso-d2').value);
-
-    const geom = solveQuadrilateral(f, c, i, d, d1, d2);
-    if (!geom.valid) {
-      showToast(geom.error);
-      return;
-    }
-
-    const tile = getPisoTileSpec();
-    const merma = geom.status.merma;
-    const areaConMerma = geom.area * (1 + merma);
-    const piezas = Math.ceil(areaConMerma / (tile.w * tile.l));
-    const cajaInputM2 = userAreaToM2($('piso-caja-m2').value);
-    const m2Caja = cajaInputM2 > 0 ? cajaInputM2 : tile.defCaja;
-    const cajas = Math.ceil(areaConMerma / m2Caja);
-    const puertasM = Math.max(0, userLenToMeters($('piso-puertas').value) || 0);
-    const zocloM = Math.max(0, geom.perimetro - puertasM);
-    const desnivelM = Math.max(0, userSmallToMeters($('piso-desnivel').value) || 0);
-    const kgPorM2 = 4.8 + (desnivelM * 100) * 1.4;
-    const sacosAdhesivo = Math.ceil((geom.area * kgPorM2) / 20);
-
-    const result = {
-      type: 'piso', timestamp: Date.now(), geom, tile,
-      mermaPct: Math.round(merma * 100), areaConMerma, piezas, m2Caja, cajas,
-      puertasM, zocloM, desnivelM, sacosAdhesivo
+  function getTileSpec() {
+    const v = $('piso-formato').value;
+    const map = {
+      '60x60': { w: 60, l: 60, name: '60×60 cm (24"×24")', caja: 1.44, llana: '10×10 o 12×12 mm (3/8"-1/2") doble encolado' },
+      '45x45': { w: 45, l: 45, name: '45×45 cm (18"×18")', caja: 1.62, llana: '8×8 o 10×10 mm (5/16"-3/8")' },
+      '33x33': { w: 33, l: 33, name: '33×33 cm (12"×12")', caja: 1.52, llana: '6×6 mm (1/4")' },
+      '20x120': { w: 20, l: 120, name: '20×120 cm Duela (8"×48")', caja: 1.44, llana: '12×12 mm (1/2") + niveladores' }
     };
-
-    state.lastPisoCalc = result;
-    renderPisoResults(result);
-
-    if (saveToHistory) {
-      pushHistory({
-        id: `H-${Date.now()}`,
-        module: 'piso',
-        title: `Piso ${fmtArea(geom.area)} (${tile.name})`,
-        summary: `Descuadre: ${fmtSmall(geom.descuadreMaxM, 1)} | ${piezas} pzas (${cajas} cajas) | Merma ${result.mermaPct}%`,
-        descuadreMaxM: geom.descuadreMaxM,
-        inputs: {
-          frente: f, fondo: c, izq: i, der: d, d1, d2,
-          formato: $('piso-formato').value, customW: tile.w * 100, customL: tile.l * 100,
-          cajaM2: m2Caja, puertas: puertasM, desnivel: desnivelM * 100
-        },
-        result
-      });
-      bumpUsage('piso');
-    }
+    if (map[v]) return map[v];
+    const cw = Math.max(5, inToCm(parseFloat($('piso-custom-w').value) || 60));
+    const cl = Math.max(5, inToCm(parseFloat($('piso-custom-l').value) || 60));
+    return { w: cw, l: cl, name: `${dispSmall(cw, 0)} × ${dispSmall(cl, 0)}`, caja: 1.44, llana: Math.max(cw, cl) >= 50 ? '10×10 mm (3/8")' : '8×8 mm (5/16")' };
   }
 
-  function renderPisoResults(r) {
+  function calculatePiso(save = true) {
+    const f = inToM(parseFloat($('piso-frente').value)), c = inToM(parseFloat($('piso-fondo').value));
+    const i = inToM(parseFloat($('piso-izq').value)), d = inToM(parseFloat($('piso-der').value));
+    const d1 = inToM(parseFloat($('piso-d1').value)), d2 = inToM(parseFloat($('piso-d2').value));
+    const geom = solveQuad(f, c, i, d, d1, d2);
+    if (!geom.valid) { toast(geom.error); return; }
+
+    const tile = getTileSpec();
+    const areaMerma = geom.area * (1 + geom.status.merma);
+    const piezas = Math.ceil(areaMerma / ((tile.w / 100) * (tile.l / 100)));
+    const cajaIn = parseFloat($('piso-caja-m2').value);
+    const m2Caja = cajaIn > 0 ? inAreaToM2(cajaIn) : tile.caja;
+    const cajas = Math.ceil(areaMerma / m2Caja);
+    const puertasM = Math.max(0, inToM(parseFloat($('piso-puertas').value) || 0));
+    const zocloMl = Math.max(0, geom.perimetro - puertasM);
+    const desnivelCm = Math.max(0, inToCm(parseFloat($('piso-desnivel').value) || 0));
+    const sacos = Math.ceil((geom.area * (4.8 + desnivelCm * 1.4)) / 20);
+
+    const r = { type: 'piso', timestamp: Date.now(), geom, tile, mermaPct: Math.round(geom.status.merma * 100), areaMerma, piezas, m2Caja, cajas, puertasM, zocloMl, desnivelCm, sacos };
+    state.lastPiso = r;
     $('piso-results-wrap').classList.remove('hidden');
-    const banner = $('piso-alert-box');
-    banner.className = `status-banner status-${r.geom.status.level}`;
-    banner.textContent = `${r.geom.status.label} — Merma: ${r.mermaPct}% | Esquina crítica: ${r.geom.criticalCorner.name} (${fmtNum(r.geom.criticalCorner.angleDeg, 1)}°)`;
-
+    $('piso-alert-box').className = `status-banner status-${geom.status.level}`;
+    $('piso-alert-box').textContent = `${geom.status.label} (${dispSmall(geom.descuadreMaxCm, 1)}) — Merma ${r.mermaPct}% | Crítica: ${geom.criticalCorner.name} (${fmt(geom.criticalCorner.angleDeg, 1)}°)`;
     $('piso-metrics-grid').innerHTML = `
-      <div class="metric-item highlight"><span class="m-label">Área Real (Herón)</span><span class="m-val">${fmtArea(r.geom.area)}</span></div>
-      <div class="metric-item ${r.geom.descuadreMaxM > 0.03 ? 'danger' : ''}"><span class="m-label">Descuadre Máximo</span><span class="m-val">${fmtSmall(r.geom.descuadreMaxM, 1)}</span></div>
-      <div class="metric-item"><span class="m-label">Dif. Diagonales</span><span class="m-val">${fmtSmall(r.geom.diagDiffM, 1)}</span></div>
-      <div class="metric-item highlight"><span class="m-label">Piezas (${r.mermaPct}% merma)</span><span class="m-val">${r.piezas} pzas</span></div>
-      <div class="metric-item"><span class="m-label">Cajas (${fmtArea(r.m2Caja)}/caja)</span><span class="m-val">${r.cajas} cajas</span></div>
-      <div class="metric-item"><span class="m-label">Zoclo / Rodapié</span><span class="m-val">${fmtLen(r.zocloM)}</span></div>
-      <div class="metric-item"><span class="m-label">Adhesivo (20 kg)</span><span class="m-val">${r.sacosAdhesivo} sacos</span></div>
-      <div class="metric-item"><span class="m-label">Área c/ Merma</span><span class="m-val">${fmtArea(r.areaConMerma)}</span></div>
-      <div class="metric-item"><span class="m-label">Formato</span><span class="m-val">${escapeHtml(r.tile.name)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">Área Real</span><span class="m-val">${dispArea(geom.area)}</span></div>
+      <div class="metric-item ${geom.descuadreMaxCm > 3 ? 'danger' : ''}"><span class="m-label">Descuadre Máx.</span><span class="m-val">${dispSmall(geom.descuadreMaxCm, 1)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">Piezas (${r.mermaPct}%)</span><span class="m-val">${piezas} pzas</span></div>
+      <div class="metric-item"><span class="m-label">Cajas (${dispArea(m2Caja)})</span><span class="m-val">${cajas} cajas</span></div>
+      <div class="metric-item"><span class="m-label">Zoclo</span><span class="m-val">${dispLen(zocloMl)}</span></div>
+      <div class="metric-item"><span class="m-label">Adhesivo 20kg</span><span class="m-val">${sacos} sacos</span></div>
     `;
+    $('piso-extra-notes').innerHTML = `<p><strong>Llana dentada:</strong> ${esc(tile.llana)}.</p><p><strong>Formato:</strong> ${esc(tile.name)}</p>`;
+    $('piso-svg-container').innerHTML = renderRoomSVG(geom, { tileW: tile.w / 100, tileL: tile.l / 100, mode: 'piso' });
 
-    $('piso-extra-notes').innerHTML = `
-      <p><strong>Llana dentada recomendada:</strong> ${escapeHtml(r.tile.llana)}.</p>
-      <p><strong>Ángulos por esquina:</strong> ${r.geom.corners.map((c) => `${c.name}: ${fmtNum(c.angleDeg, 1)}°`).join(' | ')}.</p>
-    `;
-
-    $('piso-svg-container').innerHTML = renderRoomSVG(r.geom, { light: false, tileW: r.tile.w, tileL: r.tile.l, mode: 'piso' });
-  }
-
-  /* ==========================================================================
-     7. MÓDULO 2: FALSO PLAFÓN Y TABLAROCA
-     ========================================================================== */
-  function solveAntiCuchillas(spanM, modM) {
-    const minCutM = 0.15;
-    if (spanM <= modM) return { mod: modM, shiftHalf: false, edgeCutM: spanM / 2, modeText: '1 pieza central recortada' };
-    const kJoint = 2 * Math.floor((spanM / 2) / modM);
-    const cutJoint = (spanM - kJoint * modM) / 2;
-    const kCenter = 2 * Math.floor(((spanM - modM) / 2) / modM);
-    const cutCenter = (spanM - (kCenter + 1) * modM) / 2;
-
-    if (cutJoint >= minCutM && (cutJoint >= cutCenter || cutCenter < minCutM)) {
-      return { mod: modM, shiftHalf: false, edgeCutM: cutJoint, modeText: 'Junta al Eje Maestro' };
-    }
-    if (cutCenter >= minCutM || cutCenter > cutJoint) {
-      return { mod: modM, shiftHalf: true, edgeCutM: cutCenter, modeText: 'Centro de módulo en Eje Maestro (+1/2 mod)' };
-    }
-    return { mod: modM, shiftHalf: false, edgeCutM: cutJoint, modeText: 'Junta al Eje Maestro' };
-  }
-
-  function calculatePlafon(saveToHistory = true) {
-    const f = userLenToMeters($('plaf-frente').value);
-    const c = userLenToMeters($('plaf-fondo').value);
-    const i = userLenToMeters($('plaf-izq').value);
-    const d = userLenToMeters($('plaf-der').value);
-    const d1 = userLenToMeters($('plaf-d1').value);
-    const d2 = userLenToMeters($('plaf-d2').value);
-
-    const geom = solveQuadrilateral(f, c, i, d, d1, d2);
-    if (!geom.valid) {
-      showToast(geom.error);
-      return;
-    }
-
-    const sistema = $('plaf-sistema').value;
-    const bastidorM = parseFloat($('plaf-bastidor').value) || 0.61;
-    const anchoProm = (f + c) / 2;
-    const largoProm = (i + d) / 2;
-    const merma = geom.status.merma;
-    const areaMerma = geom.area * (1 + merma);
-
-    let antiCut, materials = [], mainQtyLabel = '', mainQtyVal = '';
-
-    if (sistema === 'reticular') {
-      antiCut = { x: solveAntiCuchillas(anchoProm, 0.61), y: solveAntiCuchillas(largoProm, 0.61) };
-      const paneles = Math.ceil(areaMerma / (0.61 * 0.61));
-      const anguloPerim = Math.ceil(geom.perimetro / 3.05);
-      const teesPrin = Math.ceil((largoProm * Math.ceil(anchoProm / 1.22)) / 3.66);
-      const tees122 = Math.ceil(geom.area / (1.22 * 0.61));
-      const tees061 = Math.ceil(geom.area / (1.22 * 0.61));
-      const colgantes = Math.ceil(anchoProm / 1.22) * Math.ceil(largoProm / 1.22);
-
-      mainQtyLabel = isImp() ? 'Paneles 24"×24"' : 'Paneles 61×61 cm';
-      mainQtyVal = `${paneles} pzas`;
-      materials = [
-        `Paneles reticulares: <strong>${paneles} pzas</strong> (incl. ${Math.round(merma * 100)}% merma)`,
-        `Tee Principal 12' (3.66 m): <strong>${teesPrin} pzas</strong>`,
-        `Tee Secundaria 4' (1.22 m): <strong>${tees122} pzas</strong>`,
-        `Tee Secundaria 2' (0.61 m): <strong>${tees061} pzas</strong>`,
-        `Ángulo perimetral 10' (3.05 m): <strong>${anguloPerim} pzas</strong>`,
-        `Colgantes (alambre #12 + taquete): <strong>${colgantes} puntos</strong>`
-      ];
-    } else {
-      antiCut = { x: solveAntiCuchillas(anchoProm, 1.22), y: solveAntiCuchillas(largoProm, 2.44) };
-      const hojas = Math.ceil(areaMerma / (1.22 * 2.44));
-      const canalListon = Math.ceil((anchoProm * (Math.floor(largoProm / bastidorM) + 1)) / 3.05);
-      const canaletaCarga = Math.ceil((largoProm * Math.ceil(anchoProm / 1.22)) / 3.05);
-      const postes = Math.ceil(geom.perimetro / 2.44) + Math.ceil((anchoProm / 1.22) * (largoProm / 1.22));
-      const anguloAmarres = Math.ceil(geom.perimetro / 3.05);
-      const cintaRollos = Math.max(1, Math.ceil((geom.area * 1.4) / 75));
-      const cubetasPasta = Math.max(1, Math.ceil(geom.area / 24));
-      const tornillosPlaca = Math.ceil(hojas * 34);
-      const tornillosEstruc = Math.ceil(geom.area * 16);
-
-      mainQtyLabel = isImp() ? 'Hojas 4\'×8\'' : 'Hojas 1.22×2.44 m';
-      mainQtyVal = `${hojas} hojas`;
-      materials = [
-        `Hojas de Tablaroca: <strong>${hojas} hojas</strong> (incl. ${Math.round(merma * 100)}% merma)`,
-        `Canal Listón (cada ${fmtSmall(bastidorM, 1)}): <strong>${canalListon} pzas</strong>`,
-        `Canaleta de carga / amarre: <strong>${canaletaCarga} pzas</strong>`,
-        `Postes / colgantes de suspensión: <strong>${postes} pzas</strong>`,
-        `Ángulos perimetrales: <strong>${anguloAmarres} pzas</strong>`,
-        `Cinta de papel o malla: <strong>${cintaRollos} rollos</strong>`,
-        `Pasta Redimix (cubeta 28 kg): <strong>${cubetasPasta} cubetas</strong>`,
-        `Tornillos punta fina (placa): <strong>${tornillosPlaca} pzas</strong>`,
-        `Tornillos punta broca (estructura): <strong>${tornillosEstruc} pzas</strong>`
-      ];
-    }
-
-    const result = {
-      type: 'plafon', timestamp: Date.now(), geom, sistema,
-      sistemaNombre: sistema === 'reticular' ? 'Plafón Reticular' : 'Tablaroca Placa Corrida',
-      bastidorM, antiCut, mermaPct: Math.round(merma * 100), mainQtyLabel, mainQtyVal, materials
-    };
-
-    state.lastPlafonCalc = result;
-    renderPlafonResults(result);
-
-    if (saveToHistory) {
+    if (save) {
       pushHistory({
-        id: `H-${Date.now()}`,
-        module: 'plafon',
-        title: `${result.sistemaNombre} ${fmtArea(geom.area)}`,
-        summary: `${mainQtyVal} | Remates: ${fmtSmall(antiCut.x.edgeCutM, 1)} / ${fmtSmall(antiCut.y.edgeCutM, 1)}`,
-        descuadreMaxM: geom.descuadreMaxM,
-        inputs: { frente: f, fondo: c, izq: i, der: d, d1, d2, sistema, bastidorM },
-        result
+        id: `H-${Date.now()}`, module: 'piso',
+        title: `Piso ${dispArea(geom.area)} (${tile.name})`,
+        summary: `Descuadre ${dispSmall(geom.descuadreMaxCm, 1)} | ${piezas} pzas (${cajas} cajas)`,
+        descuadreMaxCm: geom.descuadreMaxCm,
+        inputs: {
+          f, c, i, d, d1, d2,
+          fmtVal: $('piso-formato').value,
+          cw: tile.w, cl: tile.l,
+          cajaM2: cajaIn > 0 ? m2Caja : '',
+          puertasM: puertasM || '',
+          desnivelCm: desnivelCm || ''
+        },
+        result: r
       });
-      bumpUsage('plafon');
     }
   }
 
-  function renderPlafonResults(r) {
-    $('plafon-results-wrap').classList.remove('hidden');
-    const banner = $('plafon-alert-box');
-    banner.className = `status-banner status-${r.geom.status.level}`;
-    banner.textContent = `${r.geom.status.label} — Anti-Cuchillas: ${r.antiCut.x.modeText}.`;
-
-    $('plafon-metrics-grid').innerHTML = `
-      <div class="metric-item highlight"><span class="m-label">Área Real</span><span class="m-val">${fmtArea(r.geom.area)}</span></div>
-      <div class="metric-item highlight"><span class="m-label">${escapeHtml(r.mainQtyLabel)}</span><span class="m-val">${escapeHtml(r.mainQtyVal)}</span></div>
-      <div class="metric-item ${r.geom.descuadreMaxM > 0.03 ? 'danger' : ''}"><span class="m-label">Descuadre Máx.</span><span class="m-val">${fmtSmall(r.geom.descuadreMaxM, 1)}</span></div>
-      <div class="metric-item"><span class="m-label">Remate Ancho</span><span class="m-val">${fmtSmall(r.antiCut.x.edgeCutM, 1)}</span></div>
-      <div class="metric-item"><span class="m-label">Remate Largo</span><span class="m-val">${fmtSmall(r.antiCut.y.edgeCutM, 1)}</span></div>
-      <div class="metric-item"><span class="m-label">Perímetro Ángulo</span><span class="m-val">${fmtLen(r.geom.perimetro)}</span></div>
-    `;
-
-    $('plafon-materials-list').innerHTML = `
-      <p><strong>Anti-Cuchillas:</strong> Eje X: ${r.antiCut.x.modeText} (${fmtSmall(r.antiCut.x.edgeCutM, 1)}) | Eje Y: ${r.antiCut.y.modeText} (${fmtSmall(r.antiCut.y.edgeCutM, 1)}).</p>
-      <ul>${r.materials.map((m) => `<li>${m}</li>`).join('')}</ul>
-    `;
-
-    $('plafon-svg-container').innerHTML = renderRoomSVG(r.geom, { light: false, mode: 'plafon', antiCut: r.antiCut });
+  function antiCuchillas(span, mod) {
+    if (span <= mod) return { mod, shiftHalf: false, edgeCm: (span * 100) / 2, txt: '1 pieza central' };
+    const kJ = 2 * Math.floor((span / 2) / mod), cutJ = (span - kJ * mod) / 2;
+    const kC = 2 * Math.floor(((span - mod) / 2) / mod), cutC = (span - (kC + 1) * mod) / 2;
+    if (cutJ >= 0.15 && (cutJ >= cutC || cutC < 0.15)) return { mod, shiftHalf: false, edgeCm: cutJ * 100, txt: 'Junta en Eje Maestro' };
+    return { mod, shiftHalf: true, edgeCm: Math.max(0, cutC * 100), txt: 'Centro módulo (+1/2)' };
   }
 
-  /* ==========================================================================
-     8. FOTOMONTAJES REALISTAS (4 ESQUINAS + ILUMINACIÓN REAL DEL ESPACIO)
-     ========================================================================== */
-  function loadImageFile(file, cb) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => cb(img);
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
+  function calculatePlafon(save = true) {
+    const f = inToM(parseFloat($('plaf-frente').value)), c = inToM(parseFloat($('plaf-fondo').value));
+    const i = inToM(parseFloat($('plaf-izq').value)), d = inToM(parseFloat($('plaf-der').value));
+    const d1 = inToM(parseFloat($('plaf-d1').value)), d2 = inToM(parseFloat($('plaf-d2').value));
+    const geom = solveQuad(f, c, i, d, d1, d2);
+    if (!geom.valid) { toast(geom.error); return; }
 
-  function defaultQuadForKind(kind, w, h) {
-    if (kind === 'piso') {
-      return [
-        { x: w * 0.22, y: h * 0.52 },
-        { x: w * 0.78, y: h * 0.52 },
-        { x: w * 0.94, y: h * 0.90 },
-        { x: w * 0.06, y: h * 0.90 }
+    const sis = $('plaf-sistema').value, bast = parseFloat($('plaf-bastidor').value) || 0.61;
+    const aw = (f + c) / 2, al = (i + d) / 2, areaM = geom.area * (1 + geom.status.merma);
+    let ac, mats, qtyLbl, qtyVal;
+    if (sis === 'reticular') {
+      ac = { x: antiCuchillas(aw, 0.61), y: antiCuchillas(al, 0.61) };
+      const pan = Math.ceil(areaM / 0.3721);
+      qtyLbl = 'Paneles 61×61 (24"×24")'; qtyVal = `${pan} pzas`;
+      mats = [
+        `Paneles reticulares: <strong>${pan} pzas</strong>`,
+        `Tee Principal 3.66 m (12'): <strong>${Math.ceil((al * Math.ceil(aw / 1.22)) / 3.66)} pzas</strong>`,
+        `Tee Secundaria 1.22 m (4'): <strong>${Math.ceil(geom.area / 0.744)} pzas</strong>`,
+        `Tee Secundaria 0.61 m (2'): <strong>${Math.ceil(geom.area / 0.744)} pzas</strong>`,
+        `Ángulo perimetral 3.05 m (10'): <strong>${Math.ceil(geom.perimetro / 3.05)} pzas</strong>`,
+        `Colgantes alambre + taquete: <strong>${Math.ceil(aw / 1.22) * Math.ceil(al / 1.22)} pts</strong>`
+      ];
+    } else {
+      ac = { x: antiCuchillas(aw, 1.22), y: antiCuchillas(al, 2.44) };
+      const hojas = Math.ceil(areaM / 2.9768);
+      qtyLbl = 'Hojas 1.22×2.44 (4\'×8\')'; qtyVal = `${hojas} hojas`;
+      mats = [
+        `Hojas Tablaroca: <strong>${hojas} hojas</strong>`,
+        `Canal Listón 3.05 m (@ ${dispSmall(bast * 100, 0)}): <strong>${Math.ceil((aw * (Math.floor(al / bast) + 1)) / 3.05)} pzas</strong>`,
+        `Canaleta carga 3.05 m: <strong>${Math.ceil((al * Math.ceil(aw / 1.22)) / 3.05)} pzas</strong>`,
+        `Postes / colgantes: <strong>${Math.ceil(geom.perimetro / 2.44) + Math.ceil((aw / 1.22) * (al / 1.22))} pzas</strong>`,
+        `Ángulo perimetral 3.05 m: <strong>${Math.ceil(geom.perimetro / 3.05)} pzas</strong>`,
+        `Cinta (rollo 75 m): <strong>${Math.max(1, Math.ceil((geom.area * 1.4) / 75))}</strong> | Pasta Redimix: <strong>${Math.max(1, Math.ceil(geom.area / 24))} cub.</strong>`,
+        `Tornillo placa: <strong>${hojas * 34} pzas</strong> | Estructura: <strong>${Math.ceil(geom.area * 16)} pzas</strong>`
       ];
     }
-    return [
-      { x: w * 0.14, y: h * 0.10 },
-      { x: w * 0.86, y: h * 0.10 },
-      { x: w * 0.74, y: h * 0.44 },
-      { x: w * 0.26, y: h * 0.44 }
-    ];
-  }
 
-  function setupGuideCanvas(kind) {
-    const img = kind === 'piso' ? state.images.pisoArea : state.images.plafTecho;
-    const wrap = $(kind === 'piso' ? 'piso-quad-editor-wrap' : 'plaf-quad-editor-wrap');
-    const canvas = $(kind === 'piso' ? 'canvas-piso-guide' : 'canvas-plaf-guide');
-    if (!img || !wrap || !canvas) return;
+    const r = { type: 'plafon', timestamp: Date.now(), geom, sis, sistemaNombre: sis === 'reticular' ? 'Plafón Reticular' : 'Tablaroca Placa Corrida', bast, antiCut: ac, mermaPct: Math.round(geom.status.merma * 100), mainQtyLabel: qtyLbl, mainQtyVal: qtyVal, materials: mats };
+    state.lastPlafon = r;
+    $('plafon-results-wrap').classList.remove('hidden');
+    $('plafon-alert-box').className = `status-banner status-${geom.status.level}`;
+    $('plafon-alert-box').textContent = `${geom.status.label} — Anti-Cuchillas: corte ancho ${dispSmall(ac.x.edgeCm, 1)} | largo ${dispSmall(ac.y.edgeCm, 1)}.`;
+    $('plafon-metrics-grid').innerHTML = `
+      <div class="metric-item highlight"><span class="m-label">Área Real</span><span class="m-val">${dispArea(geom.area)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">${esc(qtyLbl)}</span><span class="m-val">${esc(qtyVal)}</span></div>
+      <div class="metric-item"><span class="m-label">Corte Ancho</span><span class="m-val">${dispSmall(ac.x.edgeCm, 1)}</span></div>
+      <div class="metric-item"><span class="m-label">Corte Largo</span><span class="m-val">${dispSmall(ac.y.edgeCm, 1)}</span></div>
+      <div class="metric-item ${geom.descuadreMaxCm > 3 ? 'danger' : ''}"><span class="m-label">Descuadre</span><span class="m-val">${dispSmall(geom.descuadreMaxCm, 1)}</span></div>
+      <div class="metric-item"><span class="m-label">Perímetro</span><span class="m-val">${dispLen(geom.perimetro)}</span></div>
+    `;
+    $('plafon-materials-list').innerHTML = `<ul>${mats.map((m) => `<li>${m}</li>`).join('')}</ul>`;
+    $('plafon-svg-container').innerHTML = renderRoomSVG(geom, { mode: 'plafon', antiCut: ac });
 
-    const maxW = 800;
-    const scale = Math.min(1, maxW / img.width);
-    canvas.width = Math.max(320, Math.round(img.width * scale));
-    canvas.height = Math.max(240, Math.round(img.height * scale));
-
-    if (!state.quads[kind].pts) {
-      state.quads[kind].pts = defaultQuadForKind(kind, canvas.width, canvas.height);
+    if (save) {
+      pushHistory({
+        id: `H-${Date.now()}`, module: 'plafon',
+        title: `${r.sistemaNombre} ${dispArea(geom.area)}`,
+        summary: `${qtyVal} | Anti-cuchillas: ${dispSmall(ac.x.edgeCm, 1)} × ${dispSmall(ac.y.edgeCm, 1)}`,
+        descuadreMaxCm: geom.descuadreMaxCm,
+        inputs: { f, c, i, d, d1, d2, sis, bast: $('plaf-bastidor').value },
+        result: r
+      });
     }
-    wrap.classList.remove('hidden');
-    drawGuideCanvas(kind);
   }
 
-  function drawGuideCanvas(kind) {
-    const img = kind === 'piso' ? state.images.pisoArea : state.images.plafTecho;
-    const canvas = $(kind === 'piso' ? 'canvas-piso-guide' : 'canvas-plaf-guide');
-    const pts = state.quads[kind].pts;
-    if (!img || !canvas || !pts) return;
+  /* ==========================================================================
+     6. FOTOMONTAJES: RECORTE LIMPIO + MALLA 4 ESQUINAS + HOMOGRAFÍA + IA
+     ========================================================================== */
+  function loadFileImg(file, cb) {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = (e) => { const im = new Image(); im.onload = () => cb(im); im.src = e.target.result; };
+    rd.readAsDataURL(file);
+  }
 
+  function updateSampleCrop(key) {
+    const cfg = state.sim[key];
+    if (!cfg.rawTex) return;
+    const canvas = $(`canvas-${P(key)}-crop`);
+    const S = 512; // mayor resolución para que la textura no se vea borrosa
+    if (canvas.width !== S) { canvas.width = S; canvas.height = S; }
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const zoom = parseInt($(`${P(key)}-crop-zoom`).value, 10) / 100;
+    const ox = parseInt($(`${P(key)}-crop-x`).value, 10) / 100;
+    const oy = parseInt($(`${P(key)}-crop-y`).value, 10) / 100;
 
+    const minSide = Math.min(cfg.rawTex.width, cfg.rawTex.height);
+    const cropSize = (minSide / zoom) * 0.94; // margen del 3% por lado: evita bordes blancos/sombras de la muestra
+    const cx = clamp(cfg.rawTex.width / 2 + ox * (cfg.rawTex.width - cropSize) * 0.5, cropSize / 2, cfg.rawTex.width - cropSize / 2);
+    const cy = clamp(cfg.rawTex.height / 2 + oy * (cfg.rawTex.height - cropSize) * 0.5, cropSize / 2, cfg.rawTex.height - cropSize / 2);
+
+    ctx.clearRect(0, 0, S, S);
+    ctx.drawImage(cfg.rawTex, cx - cropSize / 2, cy - cropSize / 2, cropSize, cropSize, 0, 0, S, S);
+    cfg.cropCanvas = canvas;
+  }
+
+  function createHomographyMapper(p0, p1, p2, p3) {
+    const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+    const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+    if (Math.abs(dx3) < 1e-5 && Math.abs(dy3) < 1e-5) {
+      return (u, v) => ({ x: p0.x + u * (p1.x - p0.x) + v * (p3.x - p0.x), y: p0.y + u * (p1.y - p0.y) + v * (p3.y - p0.y) });
+    }
+    const det = dx1 * dy2 - dx2 * dy1 || 1e-6;
+    const g = (dx3 * dy2 - dx2 * dy3) / det;
+    const h = (dx1 * dy3 - dx3 * dy1) / det;
+    const a = p1.x - p0.x + g * p1.x, b = p3.x - p0.x + h * p3.x, c = p0.x;
+    const d = p1.y - p0.y + g * p1.y, e = p3.y - p0.y + h * p3.y, f = p0.y;
+    return (u, v) => {
+      const w = g * u + h * v + 1 || 1e-6;
+      return { x: (a * u + b * v + c) / w, y: (d * u + e * v + f) / w };
+    };
+  }
+
+  function drawTriTex(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, x0, y0, x1, y1, x2, y2) {
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(6, 182, 212, 0.18)';
-    ctx.fill();
-    ctx.strokeStyle = '#06B6D4';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath(); ctx.clip();
+    const u1 = sx1 - sx0, v1 = sy1 - sy0, u2 = sx2 - sx0, v2 = sy2 - sy0;
+    const det = u1 * v2 - u2 * v1;
+    if (Math.abs(det) > 1e-5) {
+      const dx1 = x1 - x0, dy1 = y1 - y0, dx2 = x2 - x0, dy2 = y2 - y0;
+      const a = (dx1 * v2 - dx2 * v1) / det, c = (u1 * dx2 - u2 * dx1) / det, e = x0 - a * sx0 - c * sy0;
+      const b = (dy1 * v2 - dy2 * v1) / det, d = (u1 * dy2 - u2 * dy1) / det, f = y0 - b * sx0 - d * sy0;
+      ctx.transform(a, b, c, d, e, f);
+      ctx.drawImage(img, 0, 0);
+    }
+    ctx.restore();
+  }
 
-    const labels = ['1', '2', '3', '4'];
+  function drawMeshEditor(key) {
+    const canvas = $(`canvas-${P(key)}-mesh`);
+    const cfg = state.sim[key];
+    const W = 800, H = 520;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, W, H);
+
+    if (cfg.bgImg) {
+      const ir = cfg.bgImg.width / cfg.bgImg.height, dr = W / H;
+      let sx = 0, sy = 0, sw = cfg.bgImg.width, sh = cfg.bgImg.height;
+      if (ir > dr) { sw = cfg.bgImg.height * dr; sx = (cfg.bgImg.width - sw) / 2; }
+      else { sh = cfg.bgImg.width / dr; sy = (cfg.bgImg.height - sh) / 2; }
+      ctx.drawImage(cfg.bgImg, sx, sy, sw, sh, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(key === 'cat' ? 'Escena base (puedes subir tu foto del techo)' : 'Sube la foto del espacio y ajusta las 4 esquinas', W / 2, H / 2);
+    }
+
+    const pts = cfg.quad.map((p) => ({ x: p.x * W, y: p.y * H }));
+    const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 1.5;
+    for (let i = 1; i < 4; i++) {
+      const a = map(i / 4, 0), b = map(i / 4, 1), c = map(0, i / 4), d = map(1, i / 4);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+    }
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3;
+    ctx.beginPath(); pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.closePath(); ctx.stroke();
     pts.forEach((p, idx) => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
-      ctx.fillStyle = '#F59E0B';
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#0F172A';
-      ctx.stroke();
-
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 12px system-ui, Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(labels[idx], p.x, p.y);
+      ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0F172A'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(idx + 1), p.x, p.y + 5);
     });
-    ctx.restore();
   }
 
-  function drawCoverImage(ctx, img, dx, dy, dw, dh) {
-    const ir = img.width / img.height;
-    const dr = dw / dh;
-    let sx = 0, sy = 0, sw = img.width, sh = img.height;
-    if (ir > dr) {
-      sw = img.height * dr;
-      sx = (img.width - sw) / 2;
-    } else {
-      sh = img.width / dr;
-      sy = (img.height - sh) / 2;
-    }
-    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
-  }
-
-  function getCleanCenterCrop(img, pctVal) {
-    const ratio = clamp((parseInt(pctVal, 10) || 62) / 100, 0.25, 0.98);
-    const side = Math.min(img.width, img.height) * ratio;
-    return { sx: (img.width - side) / 2, sy: (img.height - side) / 2, sw: side, sh: side };
-  }
-
-  function buildRoomLightingMap(ctxBase, puntosQuad, ancho, alto) {
-    const [SI, SD, ID, II] = puntosQuad;
-    const minX = Math.max(0, Math.floor(Math.min(SI.x, SD.x, ID.x, II.x)));
-    const maxX = Math.min(ancho, Math.ceil(Math.max(SI.x, SD.x, ID.x, II.x)));
-    const minY = Math.max(0, Math.floor(Math.min(SI.y, SD.y, ID.y, II.y)));
-    const maxY = Math.min(alto, Math.ceil(Math.max(SI.y, SD.y, ID.y, II.y)));
-
-    const lienzoLuz = document.createElement('canvas');
-    lienzoLuz.width = ancho;
-    lienzoLuz.height = alto;
-    const ctxLuz = lienzoLuz.getContext('2d');
-
-    if (maxX <= minX || maxY <= minY) return lienzoLuz;
-
-    const datosImg = ctxBase.getImageData(minX, minY, maxX - minX, maxY - minY);
-    const pixeles = datosImg.data;
-
-    for (let i = 0; i < pixeles.length; i += 4) {
-      const luminancia = 0.299 * pixeles[i] + 0.587 * pixeles[i + 1] + 0.114 * pixeles[i + 2];
-      const sombreado = clamp(luminancia * 1.15, 35, 255);
-      pixeles[i] = sombreado;
-      pixeles[i + 1] = sombreado;
-      pixeles[i + 2] = sombreado;
-      pixeles[i + 3] = 255;
-    }
-
-    const parche = document.createElement('canvas');
-    parche.width = maxX - minX;
-    parche.height = maxY - minY;
-    parche.getContext('2d').putImageData(datosImg, 0, 0);
-
-    ctxLuz.filter = 'blur(7px)';
-    ctxLuz.drawImage(parche, minX, minY);
-    ctxLuz.filter = 'none';
-    return lienzoLuz;
-  }
-
-  function drawPerspectiveGrid(ctx, tileImg, crop, quadPts, cols, rows, groutCol, groutAlpha = 0.55, baseLineW = 1.8, blendMode = 'multiply', layerAlpha = 0.86) {
-    const [SI, SD, ID, II] = quadPts;
-    const interpolar = (u, v) => {
-      const supX = SI.x + (SD.x - SI.x) * u;
-      const supY = SI.y + (SD.y - SI.y) * u;
-      const infX = II.x + (ID.x - II.x) * u;
-      const infY = II.y + (ID.y - II.y) * u;
-      return { x: supX + (infX - supX) * v, y: supY + (infY - supY) * v };
-    };
-
-    const ancho = ctx.canvas.width;
-    const alto = ctx.canvas.height;
-
-    const capaOff = document.createElement('canvas');
-    capaOff.width = ancho;
-    capaOff.height = alto;
-    const ctxOff = capaOff.getContext('2d');
-
-    for (let fila = 0; fila < rows; fila++) {
-      const v0 = fila / rows;
-      const v1 = (fila + 1) / rows;
-      for (let col = 0; col < cols; col++) {
-        const u0 = col / cols;
-        const u1 = (col + 1) / cols;
-
-        const p00 = interpolar(u0, v0);
-        const p10 = interpolar(u1, v0);
-        const p11 = interpolar(u1, v1);
-        const p01 = interpolar(u0, v1);
-
-        const s00 = { x: crop.sx, y: crop.sy };
-        const s10 = { x: crop.sx + crop.sw, y: crop.sy };
-        const s11 = { x: crop.sx + crop.sw, y: crop.sy + crop.sh };
-        const s01 = { x: crop.sx, y: crop.sy + crop.sh };
-
-        const dibujarTriangulo = (tA, tB, tC, sA, sB, sC) => {
-          ctxOff.save();
-          ctxOff.beginPath();
-          ctxOff.moveTo(tA.x, tA.y);
-          ctxOff.lineTo(tB.x, tB.y);
-          ctxOff.lineTo(tC.x, tC.y);
-          ctxOff.closePath();
-          ctxOff.clip();
-
-          const denom = (sA.x - sC.x) * (sB.y - sC.y) - (sB.x - sC.x) * (sA.y - sC.y);
-          if (Math.abs(denom) > 1e-5) {
-            const m11 = ((tA.x - tC.x) * (sB.y - sC.y) - (tB.x - tC.x) * (sA.y - sC.y)) / denom;
-            const m12 = ((tB.x - tC.x) * (sA.x - sC.x) - (tA.x - tC.x) * (sB.x - sC.x)) / denom;
-            const m21 = ((tA.y - tC.y) * (sB.y - sC.y) - (tB.y - tC.y) * (sA.y - sC.y)) / denom;
-            const m22 = ((tB.y - tC.y) * (sA.x - sC.x) - (tA.y - tC.y) * (sB.x - sC.x)) / denom;
-            const dx = tC.x - m11 * sC.x - m12 * sC.y;
-            const dy = tC.y - m21 * sC.x - m22 * sC.y;
-            ctxOff.transform(m11, m21, m12, m22, dx, dy);
-            ctxOff.drawImage(tileImg, 0, 0);
-          }
-          ctxOff.restore();
-        };
-
-        dibujarTriangulo(p00, p10, p11, s00, s10, s11);
-        dibujarTriangulo(p00, p11, p01, s00, s11, s01);
-      }
-    }
-
-    ctxOff.save();
-    ctxOff.beginPath();
-    ctxOff.moveTo(SI.x, SI.y); ctxOff.lineTo(SD.x, SD.y); ctxOff.lineTo(ID.x, ID.y); ctxOff.lineTo(II.x, II.y);
-    ctxOff.closePath();
-    ctxOff.clip();
-    ctxOff.strokeStyle = groutCol;
-    for (let fila = 0; fila < rows; fila++) {
-      const v0 = fila / rows;
-      const v1 = (fila + 1) / rows;
-      const factorProfundidad = 0.35 + 0.65 * v1;
-      ctxOff.globalAlpha = groutAlpha * (0.45 + 0.55 * factorProfundidad);
-      ctxOff.lineWidth = Math.max(0.8, baseLineW * factorProfundidad);
-      for (let col = 0; col < cols; col++) {
-        const u0 = col / cols;
-        const u1 = (col + 1) / cols;
-        const p00 = interpolar(u0, v0);
-        const p10 = interpolar(u1, v0);
-        const p11 = interpolar(u1, v1);
-        const p01 = interpolar(u0, v1);
-        ctxOff.beginPath();
-        ctxOff.moveTo(p00.x, p00.y); ctxOff.lineTo(p10.x, p10.y);
-        ctxOff.lineTo(p11.x, p11.y); ctxOff.lineTo(p01.x, p01.y);
-        ctxOff.closePath();
-        ctxOff.stroke();
-      }
-    }
-    ctxOff.restore();
-
-    const mapaLuz = buildRoomLightingMap(ctx, quadPts, ancho, alto);
-    ctxOff.save();
-    ctxOff.beginPath();
-    ctxOff.moveTo(SI.x, SI.y); ctxOff.lineTo(SD.x, SD.y); ctxOff.lineTo(ID.x, ID.y); ctxOff.lineTo(II.x, II.y);
-    ctxOff.closePath();
-    ctxOff.clip();
-    ctxOff.globalCompositeOperation = 'multiply';
-    ctxOff.globalAlpha = 0.45;
-    ctxOff.drawImage(mapaLuz, 0, 0);
-    ctxOff.restore();
-
-    ctxOff.save();
-    ctxOff.globalCompositeOperation = 'destination-out';
-    ctxOff.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctxOff.lineWidth = 8;
-    ctxOff.beginPath();
-    ctxOff.moveTo(SI.x, SI.y); ctxOff.lineTo(SD.x, SD.y); ctxOff.lineTo(ID.x, ID.y); ctxOff.lineTo(II.x, II.y);
-    ctxOff.closePath();
-    ctxOff.stroke();
-    ctxOff.restore();
-
-    ctx.save();
-    ctx.globalCompositeOperation = blendMode;
-    ctx.globalAlpha = layerAlpha;
-    ctx.drawImage(capaOff, 0, 0);
-    ctx.restore();
-  }
-
-  function bindQuadDrag(kind) {
-    const canvas = $(kind === 'piso' ? 'canvas-piso-guide' : 'canvas-plaf-guide');
-    if (!canvas) return;
-
+  function attachQuadEditor(key) {
+    const canvas = $(`canvas-${P(key)}-mesh`);
+    let dragIdx = -1;
     const getPos = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      return { x: (e.clientX - rect.left) * (canvas.width / rect.width), y: (e.clientY - rect.top) * (canvas.height / rect.height) };
+      const r = canvas.getBoundingClientRect();
+      return { x: clamp((e.clientX - r.left) / r.width, 0.01, 0.99), y: clamp((e.clientY - r.top) / r.height, 0.01, 0.99) };
     };
-
     canvas.addEventListener('pointerdown', (e) => {
-      const pts = state.quads[kind].pts;
-      if (!pts) return;
-      const pos = getPos(e);
-      let best = -1, bestDist = 34;
-      pts.forEach((p, idx) => {
-        const d = Math.hypot(p.x - pos.x, p.y - pos.y);
-        if (d < bestDist) { bestDist = d; best = idx; }
+      const p = getPos(e);
+      let best = -1, bestD = 0.09;
+      state.sim[key].quad.forEach((q, idx) => {
+        const d = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d < bestD) { bestD = d; best = idx; }
       });
-      if (best !== -1) { state.quads[kind].dragIdx = best; canvas.setPointerCapture(e.pointerId); }
+      if (best >= 0) { dragIdx = best; canvas.setPointerCapture(e.pointerId); }
     });
-
     canvas.addEventListener('pointermove', (e) => {
-      const idx = state.quads[kind].dragIdx;
-      const pts = state.quads[kind].pts;
-      if (idx === -1 || !pts) return;
-      const pos = getPos(e);
-      pts[idx].x = clamp(pos.x, 0, canvas.width);
-      pts[idx].y = clamp(pos.y, 0, canvas.height);
-      drawGuideCanvas(kind);
+      if (dragIdx < 0) return;
+      state.sim[key].quad[dragIdx] = getPos(e);
+      drawMeshEditor(key);
     });
-
-    const stopDrag = () => { state.quads[kind].dragIdx = -1; };
-    canvas.addEventListener('pointerup', stopDrag);
-    canvas.addEventListener('pointercancel', stopDrag);
+    canvas.addEventListener('pointerup', () => { dragIdx = -1; });
   }
 
-  function drawLetterheadFrame(ctx, W, H, titleText, subtitleText) {
-    ctx.fillStyle = '#0F172A';
-    ctx.fillRect(0, 0, W, H);
-    drawLogoOnCanvas(ctx, 24, 16, 80);
-
-    ctx.fillStyle = '#F59E0B';
-    ctx.font = 'bold 26px system-ui, Arial, sans-serif';
-    ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 120, 44);
-
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = 'bold 18px system-ui, Arial, sans-serif';
-    ctx.fillText(titleText, 120, 72);
-
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '15px system-ui, Arial, sans-serif';
-    ctx.fillText(subtitleText, 120, 96);
-
-    const profName = state.profile.nombre || state.profile.empresa || 'Responsable Técnico de Obra';
-    const profTel = state.profile.tel || state.profile.telEmpresa || '';
-    const dateStr = new Date().toLocaleDateString('es-MX');
+  function drawLetterhead(ctx, W, H, title, sub) {
+    ctx.fillStyle = '#0F172A'; ctx.fillRect(0, 0, W, H);
+    drawLogoCanvas(ctx, 24, 16, 78);
+    ctx.fillStyle = '#F59E0B'; ctx.font = 'bold 24px system-ui'; ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 118, 44);
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 17px system-ui'; ctx.fillText(title, 118, 70);
+    ctx.fillStyle = '#94A3B8'; ctx.font = '14px system-ui'; ctx.fillText(sub, 118, 92);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#06B6D4';
-    ctx.font = 'bold 17px system-ui, Arial, sans-serif';
-    ctx.fillText(profName, W - 24, 44);
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = '14px system-ui, Arial, sans-serif';
-    if (state.profile.empresa && state.profile.nombre) ctx.fillText(state.profile.empresa, W - 24, 68);
-    ctx.fillText(`${profTel ? 'Tel: ' + profTel + ' | ' : ''}${dateStr}`, W - 24, 92);
+    ctx.fillStyle = '#06B6D4'; ctx.font = 'bold 16px system-ui'; ctx.fillText(state.profile.nombre || state.profile.empresa || 'Profesional de Obra', W - 24, 46);
+    ctx.fillStyle = '#CBD5E1'; ctx.font = '14px system-ui'; ctx.fillText(new Date().toLocaleDateString('es-MX'), W - 24, 72);
     ctx.textAlign = 'left';
-
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(0, 112, W, 4);
-
-    ctx.fillStyle = '#0B1220';
-    ctx.fillRect(0, H - 52, W, 52);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(0, H - 52, W, 2);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 15px system-ui, Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Documento técnico generado con 90 Grados — Herramienta de Precisión en Obra', W / 2, H - 20);
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(0, 108, W, 4);
+    ctx.fillStyle = '#0B1220'; ctx.fillRect(0, H - 48, W, 48);
+    ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('Documento técnico generado con 90 Grados — Herramienta de Precisión en Obra', W / 2, H - 18);
     ctx.textAlign = 'left';
   }
 
-  function mapQuadToBox(quadPts, guideW, guideH, boxX, boxY, boxW, boxH) {
-    const base = quadPts || defaultQuadForKind('piso', guideW || 800, guideH || 600);
-    const gw = guideW || 800;
-    const gh = guideH || 600;
-    return base.map((p) => ({ x: boxX + (p.x / gw) * boxW, y: boxY + (p.y / gh) * boxH }));
-  }
-
-  function renderPisoSimulation() {
-    if (!state.images.pisoArea || !state.images.pisoPieza) {
-      showToast('Sube las 2 fotos: foto del piso actual y foto de la pieza.');
-      return;
-    }
-    const canvas = $('canvas-piso-sim');
-    const guide = $('canvas-piso-guide');
-    const W = 1200, H = 920;
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-
-    drawLetterheadFrame(ctx, W, H, 'SIMULACIÓN VISUAL DE COLOCACIÓN DE PISO', 'Integración con iluminación real del espacio');
-
-    const imgX = 28, imgY = 134, imgW = W - 56, imgH = H - 210;
-    ctx.save();
-    roundRectPath(ctx, imgX, imgY, imgW, imgH, 12);
-    ctx.clip();
-
-    drawCoverImage(ctx, state.images.pisoArea, imgX, imgY, imgW, imgH);
-
-    const cols = Math.max(2, parseInt($('piso-sim-scale').value, 10));
-    const rows = Math.max(3, Math.round(cols * 0.85));
-    const groutCol = $('piso-sim-grout').value;
-    const crop = getCleanCenterCrop(state.images.pisoPieza, $('piso-sim-crop').value);
-    const mappedQuad = mapQuadToBox(state.quads.piso.pts, guide.width, guide.height, imgX, imgY, imgW, imgH);
-
-    drawPerspectiveGrid(ctx, state.images.pisoPieza, crop, mappedQuad, cols, rows, groutCol, 0.58, 1.8, 'multiply', 0.82);
-    ctx.restore();
-
-    $('piso-sim-output').classList.remove('hidden');
-    showToast('Fotomontaje de piso generado');
-  }
-
-  function renderPlafonSimulation() {
-    if (!state.images.plafPanel || !state.images.plafTecho) {
-      showToast('Sube las 2 fotos: placa/panel y techo destino.');
-      return;
-    }
-    const canvas = $('canvas-plaf-sim');
-    const guide = $('canvas-plaf-guide');
-    const W = 1200, H = 920;
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-
-    drawLetterheadFrame(ctx, W, H, 'SIMULACIÓN VISUAL DE FALSO PLAFÓN', 'Integración en cielo raso conservando iluminación');
-
-    const imgX = 28, imgY = 134, imgW = W - 56, imgH = H - 210;
-    ctx.save();
-    roundRectPath(ctx, imgX, imgY, imgW, imgH, 12);
-    ctx.clip();
-
-    drawCoverImage(ctx, state.images.plafTecho, imgX, imgY, imgW, imgH);
-
-    const cols = Math.max(2, parseInt($('plaf-sim-scale').value, 10));
-    const rows = Math.max(2, Math.round(cols * 0.65));
-    const crop = getCleanCenterCrop(state.images.plafPanel, $('plaf-sim-crop').value);
-    const mappedQuad = mapQuadToBox(state.quads.plaf.pts, guide.width, guide.height, imgX, imgY, imgW, imgH);
-
-    drawPerspectiveGrid(ctx, state.images.plafPanel, crop, mappedQuad, cols, rows, 'rgba(226, 232, 240, 0.55)', 0.52, 1.5, 'multiply', 0.76);
-    ctx.restore();
-
-    $('plaf-sim-output').classList.remove('hidden');
-    showToast('Fotomontaje de plafón generado');
-  }
-
-  /* ==========================================================================
-     9. CATÁLOGO DECORATIVO DE PLAFÓN (FUSIÓN SUAVE CON ILUMINACIÓN REAL)
+  /* ==========================================================================  
+     6b. MOTOR DE REALISMO: homografía inversa por píxel + iluminación tomada
+         de la propia foto (sombras, brillo de lámpara) + volumen y luz LED
      ========================================================================== */
-  function getCatalogThumbSVG(id) {
-    const svgs = {
-      cajillo: `<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#1E293B"/><rect x="12" y="10" width="136" height="70" fill="#E2E8F0"/><rect x="28" y="22" width="104" height="46" fill="#94A3B8" stroke="#FDE68A" stroke-width="3"/></svg>`,
-      isla: `<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#334155"/><rect x="34" y="20" width="92" height="50" rx="4" fill="#F8FAFC" stroke="#FDE68A" stroke-width="4"/></svg>`,
-      reticula: `<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#475569"/><g fill="#F1F5F9" stroke="#1E293B" stroke-width="2"><rect x="15" y="12" width="40" height="30"/><rect x="60" y="12" width="40" height="30"/><rect x="105" y="12" width="40" height="30"/><rect x="15" y="48" width="40" height="30"/><rect x="60" y="48" width="40" height="30"/><rect x="105" y="48" width="40" height="30"/></g></svg>`,
-      boveda: `<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#334155"/><path d="M22 72 Q80 12 138 72 Z" fill="#F8FAFC" stroke="#FDE68A" stroke-width="3"/></svg>`,
-      listones: `<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#1E293B"/><g fill="#D97706"><rect x="18" y="12" width="124" height="10"/><rect x="18" y="30" width="124" height="10"/><rect x="18" y="48" width="124" height="10"/><rect x="18" y="66" width="124" height="10"/></g></svg>`
+  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const hash2 = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = ((h ^ (h >>> 13)) * 1274126177) | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  const hexToRgb = (hex) => {
+    const m = String(hex || '').replace('#', '').match(/^([0-9a-f]{6})$/i);
+    if (!m) return [220, 225, 230];
+    const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+
+  function getHomography(p0, p1, p2, p3) {
+    const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+    const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+    if (Math.abs(dx3) < 1e-5 && Math.abs(dy3) < 1e-5) {
+      return { a: p1.x - p0.x, b: p3.x - p0.x, c: p0.x, d: p1.y - p0.y, e: p3.y - p0.y, f: p0.y, g: 0, h: 0 };
+    }
+    const det = dx1 * dy2 - dx2 * dy1 || 1e-6;
+    const g = (dx3 * dy2 - dx2 * dy3) / det, h = (dx1 * dy3 - dx3 * dy1) / det;
+    return { a: p1.x - p0.x + g * p1.x, b: p3.x - p0.x + h * p3.x, c: p0.x, d: p1.y - p0.y + g * p1.y, e: p3.y - p0.y + h * p3.y, f: p0.y, g, h };
+  }
+
+  // Devuelve los 9 coeficientes de la homografía inversa (píxel → u,v)
+  function inverseCoeffs(p0, p1, p2, p3) {
+    const { a, b, c, d, e, f, g, h } = getHomography(p0, p1, p2, p3);
+    return [e - f * h, c * h - b, b * f - c * e, f * g - d, a - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d];
+  }
+
+  function boxBlur(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h), n = 2 * r + 1;
+    for (let y = 0; y < h; y++) {
+      const row = y * w; let sum = 0;
+      for (let x = -r; x <= r; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        tmp[row + x] = sum / n;
+        sum += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = sum / n;
+        sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+      }
+    }
+    return out;
+  }
+
+  // Lee la luz de la foto: mapa suave de iluminación + máscara de objetos muy brillantes (lámparas)
+  function analyzeLighting(img, iw, ih) {
+    const lw = Math.max(2, iw >> 1), lh = Math.max(2, ih >> 1), d = img.data;
+    const Lh = new Float32Array(lw * lh);
+    for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+      const i = ((y * 2) * iw + (x * 2)) * 4;
+      Lh[y * lw + x] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    }
+    const soft = boxBlur(boxBlur(Lh, lw, lh, 6), lw, lh, 6);
+    const big = boxBlur(Lh, lw, lh, 16);
+    const raw = new Float32Array(lw * lh);
+    for (let i = 0; i < raw.length; i++) raw[i] = sstep(30, 70, Lh[i] - big[i]) * sstep(165, 210, Lh[i]);
+    const mask = boxBlur(raw, lw, lh, 2);
+    for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, mask[i] * 2.2);
+    return { lw, lh, soft, mask, at: (x, y) => Math.min(lh - 1, y >> 1) * lw + Math.min(lw - 1, x >> 1) };
+  }
+
+  // Luminosidad media de la zona del cuadrilátero (muestreo en rejilla u,v)
+  function quadAverageLight(light, map, iw, ih) {
+    let sum = 0, n = 0;
+    for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) {
+      const p = map((a + 0.5) / 16, (b + 0.5) / 16);
+      const x = Math.round(p.x), y = Math.round(p.y);
+      if (x < 0 || y < 0 || x >= iw || y >= ih) continue;
+      sum += light.soft[light.at(x, y)]; n++;
+    }
+    return n ? sum / n : 128;
+  }
+
+  function drawCover(ctx, im, ix, iy, iw, ih, r) {
+    ctx.save(); roundRect(ctx, ix, iy, iw, ih, r); ctx.clip();
+    const ir = im.width / im.height, dr = iw / ih;
+    let sx = 0, sy = 0, sw = im.width, sh = im.height;
+    if (ir > dr) { sw = im.height * dr; sx = (im.width - sw) / 2; } else { sh = im.width / dr; sy = (im.height - sh) / 2; }
+    ctx.drawImage(im, sx, sy, sw, sh, ix, iy, iw, ih);
+    ctx.restore();
+  }
+
+  function renderPerspectiveSim(key) {
+    const cfg = state.sim[key];
+    if (!cfg.bgImg || !cfg.cropCanvas) { toast('Sube ambas fotos y ajusta el recorte limpio.'); return false; }
+    const k = P(key), isFloor = key === 'piso';
+    const out = $(`canvas-${k}-final`), W = 1200, H = 900;
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d');
+    drawLetterhead(ctx, W, H, isFloor ? 'FOTOMONTAJE DE PISO EN PERSPECTIVA' : 'FOTOMONTAJE DE PLAFÓN EN PERSPECTIVA', 'Proyección realista con la iluminación de tu foto');
+
+    const ix = 28, iy = 126, iw = W - 56, ih = H - 190;
+    drawCover(ctx, cfg.bgImg, ix, iy, iw, ih, 12);
+    const img = ctx.getImageData(ix, iy, iw, ih);
+    const src = new Uint8ClampedArray(img.data), dst = img.data;
+
+    const pts = cfg.quad.map((p) => ({ x: p.x * iw, y: p.y * ih }));
+    const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
+    const M = inverseCoeffs(pts[0], pts[1], pts[2], pts[3]);
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const avgW = (dist(pts[0], pts[1]) + dist(pts[3], pts[2])) / 2, avgH = (dist(pts[0], pts[3]) + dist(pts[1], pts[2])) / 2;
+    const minX = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.x)))), maxX = Math.min(iw - 1, Math.ceil(Math.max(...pts.map((p) => p.x))));
+    const minY = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.y)))), maxY = Math.min(ih - 1, Math.ceil(Math.max(...pts.map((p) => p.y))));
+
+    const cols = parseInt($(`${k}-sim-cols`).value, 10) || 4, rows = parseInt($(`${k}-sim-rows`).value, 10) || 4;
+    const alpha = (parseInt($(`${k}-sim-alpha`).value, 10) || 88) / 100;
+    const groutRgb = hexToRgb(isFloor ? $('piso-sim-grout').value : '#eef2f6');
+    const gHalf = isFloor ? 0.012 : 0.009, ring = isFloor ? 0 : 0.03;
+
+    const tc = cfg.cropCanvas, S = tc.width, T = tc.getContext('2d').getImageData(0, 0, S, S).data;
+    const light = analyzeLighting(img, iw, ih);
+    const ref = Math.max(20, quadAverageLight(light, map, iw, ih));
+
+    for (let y = minY; y <= maxY; y++) {
+      let prevFu = 0, prevFv = 0, first = true;
+      for (let x = minX; x <= maxX; x++) {
+        const w = M[6] * x + M[7] * y + M[8];
+        if (Math.abs(w) < 1e-9) { first = true; continue; }
+        const u = (M[0] * x + M[1] * y + M[2]) / w, v = (M[3] * x + M[4] * y + M[5]) / w;
+        if (u < -0.003 || u > 1.003 || v < -0.003 || v > 1.003) { first = true; continue; }
+        const ea = clamp(Math.min(u * avgW, (1 - u) * avgW, v * avgH, (1 - v) * avgH) + 0.5, 0, 1);
+        if (ea <= 0) continue;
+
+        const fu = clamp(u, 0, 0.99999) * cols, fv = clamp(v, 0, 0.99999) * rows;
+        const ti = Math.floor(fu), tj = Math.floor(fv), tu = fu - ti, tv = fv - tj;
+        const aa = first ? 0.01 : Math.max(Math.abs(fu - prevFu), Math.abs(fv - prevFv), 0.002);
+        prevFu = fu; prevFv = fv; first = false;
+
+        // textura (bilinear) con ligera variación por pieza
+        const fx = tu * (S - 1), fy = tv * (S - 1), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(S - 1, x0 + 1), y1 = Math.min(S - 1, y0 + 1), wx = fx - x0, wy = fy - y0;
+        const i00 = (y0 * S + x0) * 4, i10 = (y0 * S + x1) * 4, i01 = (y1 * S + x0) * 4, i11 = (y1 * S + x1) * 4;
+        const tvar = 0.965 + 0.07 * hash2(ti, tj);
+        let r = ((T[i00] * (1 - wx) + T[i10] * wx) * (1 - wy) + (T[i01] * (1 - wx) + T[i11] * wx) * wy) * tvar;
+        let g = ((T[i00 + 1] * (1 - wx) + T[i10 + 1] * wx) * (1 - wy) + (T[i01 + 1] * (1 - wx) + T[i11 + 1] * wx) * wy) * tvar;
+        let b = ((T[i00 + 2] * (1 - wx) + T[i10 + 2] * wx) * (1 - wy) + (T[i01 + 2] * (1 - wx) + T[i11 + 2] * wx) * wy) * tvar;
+
+        // junta/perfil + sombra de la junta
+        const de = Math.min(tu, 1 - tu, tv, 1 - tv);
+        const gm = 1 - sstep(gHalf - aa, gHalf + aa, de);
+        if (ring > 0) { const sh = (1 - sstep(gHalf, gHalf + ring, de)) * (1 - gm) * 0.2; r *= 1 - sh; g *= 1 - sh; b *= 1 - sh; }
+        r += (groutRgb[0] - r) * gm; g += (groutRgb[1] - g) * gm; b += (groutRgb[2] - b) * gm;
+
+        // iluminación tomada de la foto
+        const li = light.at(x, y);
+        const shade = 1 + (clamp(light.soft[li] / ref, 0.35, 1.8) - 1) * 0.92;
+        const edge = 1 - 0.12 * (1 - clamp(Math.min(u * avgW, (1 - u) * avgW, v * avgH, (1 - v) * avgH) / 16, 0, 1));
+        const grain = (hash2(x, y) - 0.5) * 5;
+        r = r * shade * edge + grain; g = g * shade * edge + grain; b = b * shade * edge + grain;
+
+        const a = alpha * ea * (1 - light.mask[li]);
+        const o = (y * iw + x) * 4;
+        dst[o] = src[o] * (1 - a) + r * a; dst[o + 1] = src[o + 1] * (1 - a) + g * a; dst[o + 2] = src[o + 2] * (1 - a) + b * a;
+      }
+    }
+    ctx.putImageData(img, ix, iy);
+
+    const tx = ix + iw - 170, ty = iy + 16;
+    ctx.fillStyle = 'rgba(15,23,42,0.88)'; roundRect(ctx, tx - 6, ty - 6, 152, 166, 8); ctx.fill();
+    ctx.drawImage(cfg.cropCanvas, tx, ty, 140, 140);
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 12px system-ui'; ctx.fillText('MUESTRA AISLADA', tx + 14, ty + 153);
+
+    $(`${k}-sim-output`).classList.remove('hidden');
+    toast('Fotomontaje realista listo');
+    return true;
+  }
+
+  function renderCatDecor() {
+    const out = $('canvas-cat-final'), W = 1200, H = 900;
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d');
+    const des = CATALOG.find((d) => d.id === state.selectedCatalog) || CATALOG[0];
+    drawLetterhead(ctx, W, H, `DISEÑO DECORATIVO: ${des.name.toUpperCase()}`, des.desc);
+
+    const ix = 28, iy = 126, iw = W - 56, ih = H - 190;
+    if (state.sim.cat.bgImg) drawCover(ctx, state.sim.cat.bgImg, ix, iy, iw, ih, 12);
+    else {
+      ctx.save(); roundRect(ctx, ix, iy, iw, ih, 12); ctx.clip();
+      const gr = ctx.createLinearGradient(0, iy, 0, iy + ih); gr.addColorStop(0, '#4b5563'); gr.addColorStop(1, '#1f2937');
+      ctx.fillStyle = gr; ctx.fillRect(ix, iy, iw, ih); ctx.restore();
+    }
+    const pre = ctx.getImageData(ix, iy, iw, ih);
+    const light = analyzeLighting(pre, iw, ih);
+
+    const pts = state.sim.cat.quad.map((p) => ({ x: p.x * iw, y: p.y * ih }));
+    const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
+    const ledHex = $('cat-led-color').value || '#ffd9a0', glow = parseInt($('cat-led-glow').value, 10) / 100;
+    const mk = () => { const c = document.createElement('canvas'); c.width = iw; c.height = ih; return c; };
+    const shadC = mk(), matC = mk(), ledC = mk();
+    const sc = shadC.getContext('2d'), mc = matC.getContext('2d'), lc = ledC.getContext('2d');
+
+    const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    const tracePoly = (c, arr, dx = 0) => { arr.forEach(([u, v], i) => { const p = map(u, v); i ? c.lineTo(p.x + dx, p.y) : c.moveTo(p.x + dx, p.y); }); c.closePath(); };
+    const trace = (c, polys, dx = 0) => { c.beginPath(); polys.forEach((arr) => tracePoly(c, arr, dx)); };
+    const fillMat = (polys, color) => { trace(mc, polys); mc.fillStyle = color; mc.fill('evenodd'); };
+    const castShadow = (polys, blur, dy, alpha) => {
+      sc.save(); sc.shadowColor = `rgba(0,0,0,${alpha})`; sc.shadowBlur = blur; sc.shadowOffsetX = 10000; sc.shadowOffsetY = dy;
+      sc.fillStyle = '#000'; trace(sc, polys, -10000); sc.fill('evenodd'); sc.restore();
     };
-    return svgs[id] || svgs.cajillo;
-  }
+    const darken = (polys, alpha) => { trace(sc, polys); sc.fillStyle = `rgba(0,0,0,${alpha})`; sc.fill('evenodd'); };
+    const ledLine = (polys, width, blur, alpha) => {
+      lc.save(); lc.globalCompositeOperation = 'lighter'; lc.globalAlpha = clamp(alpha, 0, 1);
+      lc.strokeStyle = ledHex; lc.shadowColor = ledHex; lc.shadowBlur = blur; lc.lineWidth = width; lc.lineJoin = 'round';
+      trace(lc, polys); lc.stroke(); lc.restore();
+    };
+    const ledSeg = (a, b, width, blur, alpha) => {
+      const p = map(a[0], a[1]), q = map(b[0], b[1]);
+      lc.save(); lc.globalCompositeOperation = 'lighter'; lc.globalAlpha = clamp(alpha, 0, 1);
+      lc.strokeStyle = ledHex; lc.shadowColor = ledHex; lc.shadowBlur = blur; lc.lineWidth = width; lc.lineCap = 'round';
+      lc.beginPath(); lc.moveTo(p.x, p.y); lc.lineTo(q.x, q.y); lc.stroke(); lc.restore();
+    };
+    const spill = (polys, clipPolys, inside) => {
+      lc.save();
+      if (clipPolys) { trace(lc, clipPolys); lc.clip(); }
+      [[64, 0.05], [38, 0.08], [20, 0.14]].forEach(([w, a]) => ledLine(polys, w, 0, a * glow * 1.6));
+      lc.restore();
+    };
+    const lip = (polys, color, width) => { trace(mc, polys); mc.strokeStyle = color; mc.lineWidth = width; mc.stroke(); };
+    const FULL = rect(0, 0, 1, 1);
 
-  function renderCatalogGrid() {
-    $('catalog-grid').innerHTML = CATALOG_DESIGNS.map((d) => `
-      <button type="button" class="cat-card ${d.id === state.selectedCatalog ? 'active' : ''}" data-cat="${d.id}">
-        ${getCatalogThumbSVG(d.id)}
-        <strong>${escapeHtml(d.name)}</strong>
-        <small>${escapeHtml(d.desc)}</small>
-      </button>
-    `).join('');
-
-    $('catalog-grid').querySelectorAll('.cat-card').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedCatalog = btn.dataset.cat;
-        renderCatalogGrid();
+    if (des.id === 'cajillo') {
+      const fu = 0.075, fv = 0.16, inner = rect(fu, fv, 1 - fu, 1 - fv);
+      darken([inner], 0.04);
+      castShadow([FULL, inner], 22, 6, 0.38);
+      fillMat([FULL, inner], '#f2f0eb'); lip([inner], '#cdc8bd', 2);
+      const led = rect(fu + 0.008, fv + 0.014, 1 - fu - 0.008, 1 - fv - 0.014);
+      spill([led], [inner]); ledLine([led], 3.5, 8 + 24 * glow, 1);
+    } else if (des.id === 'isla') {
+      const panel = rect(0.11, 0.15, 0.89, 0.85);
+      castShadow([panel], 24, 9, 0.6);
+      fillMat([panel], '#f3f1ec'); lip([panel], '#d2cdc3', 2);
+      [[100, 0.04], [62, 0.07], [34, 0.12], [14, 0.25]].forEach(([w, a]) => ledLine([panel], w, 0, a * glow * 1.5));
+      ledLine([panel], 3, 10 + 24 * glow, 1);
+      lc.save(); lc.globalCompositeOperation = 'destination-out'; trace(lc, [rect(0.118, 0.158, 0.882, 0.842)]); lc.fill(); lc.restore();
+    } else if (des.id === 'reticula') {
+      const cols = 4, rows = 3, hu = 0.011, hv = 0.017, beams = [];
+      for (let c = 0; c <= cols; c++) { const u = c / cols; beams.push(rect(Math.max(0, u - hu), 0, Math.min(1, u + hu), 1)); }
+      for (let r = 0; r <= rows; r++) { const v = r / rows; beams.push(rect(0, Math.max(0, v - hv), 1, Math.min(1, v + hv))); }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const cell = rect(c / cols + hu, r / rows + hv, (c + 1) / cols - hu, (r + 1) / rows - hv);
+        darken([cell], 0.14);
+        const led = rect(c / cols + hu + 0.014, r / rows + hv + 0.022, (c + 1) / cols - hu - 0.014, (r + 1) / rows - hv - 0.022);
+        ledLine([led], 2.2, 8 + 12 * glow, 0.85);
+      }
+      beams.forEach((b) => castShadow([b], 10, 5, 0.55));
+      beams.forEach((b) => fillMat([b], '#f1efea'));
+    } else if (des.id === 'boveda') {
+      const N = 96;
+      castShadow([FULL], 26, 10, 0.55);
+      for (let i = 0; i < N; i++) {
+        const u0 = i / N, u1 = (i + 1) / N, val = 0.66 + 0.34 * Math.sin(Math.PI * (u0 + u1) / 2), c = Math.round(244 * val);
+        fillMat([rect(Math.max(0, u0 - 0.002), 0, Math.min(1, u1 + 0.002), 1)], `rgb(${c},${c},${Math.max(0, c - 3)})`);
+      }
+      lip([FULL], '#bdb8ad', 2);
+      [0.035, 0.965].forEach((v) => {
+        [[70, 0.05], [40, 0.08], [20, 0.14]].forEach(([w, a]) => ledSeg([0.03, v], [0.97, v], w, 0, a * glow * 1.5));
+        ledSeg([0.03, v], [0.97, v], 3, 8 + 22 * glow, 1);
       });
-    });
+    } else {
+      const n = 5;
+      for (let k = 0; k < n; k++) {
+        const v0 = k / n + 0.035, v1 = k / n + 0.15, bar = rect(0.03, v0, 0.97, v1);
+        castShadow([bar], 12, 9, 0.62);
+        const p0 = map(0.5, v0), p1 = map(0.5, v1), grd = mc.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+        grd.addColorStop(0, '#d29957'); grd.addColorStop(0.5, '#b07638'); grd.addColorStop(1, '#7d4d25');
+        trace(mc, [bar]); mc.fillStyle = grd; mc.fill();
+        for (let j = 1; j < 6; j++) { const vv = v0 + (v1 - v0) * j / 6, a = map(0.03, vv), b = map(0.97, vv); mc.beginPath(); mc.moveTo(a.x, a.y); mc.lineTo(b.x, b.y); mc.strokeStyle = 'rgba(60,32,12,0.16)'; mc.lineWidth = 1; mc.stroke(); }
+        const ha = map(0.03, v0 + 0.004), hb = map(0.97, v0 + 0.004); mc.beginPath(); mc.moveTo(ha.x, ha.y); mc.lineTo(hb.x, hb.y); mc.strokeStyle = 'rgba(255,230,190,0.35)'; mc.lineWidth = 1.5; mc.stroke();
+        ledSeg([0.06, v1 + 0.016], [0.94, v1 + 0.016], 2, 6 + 10 * glow, 0.55);
+      }
+    }
+
+    // composición final: sombras → material iluminado como tu foto → luz LED
+    ctx.drawImage(shadC, ix, iy);
+    const base = ctx.getImageData(ix, iy, iw, ih), bd = base.data;
+    const md = mc.getImageData(0, 0, iw, ih).data;
+    const refHi = Math.max(20, quadAverageLight(light, map, iw, ih) * 1.12);
+    for (let y = 0, i = 0; y < ih; y++) for (let x = 0; x < iw; x++, i += 4) {
+      const a0 = md[i + 3]; if (!a0) continue;
+      const li = light.at(x, y), sh = clamp(light.soft[li] / refHi, 0.3, 1);
+      const a = (a0 / 255) * (1 - light.mask[li]);
+      bd[i] = bd[i] * (1 - a) + md[i] * sh * a; bd[i + 1] = bd[i + 1] * (1 - a) + md[i + 1] * sh * a; bd[i + 2] = bd[i + 2] * (1 - a) + md[i + 2] * sh * a;
+    }
+    ctx.putImageData(base, ix, iy);
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = clamp(0.4 + 0.6 * glow, 0, 1);
+    ctx.drawImage(ledC, ix, iy); ctx.restore();
+
+    $('cat-output').classList.remove('hidden');
+    toast('Propuesta decorativa lista');
+    return true;
   }
 
-  function renderDecorativeCatalog() {
-    const canvas = $('canvas-cat-sim');
-    const W = 1200, H = 920;
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
+  const formatAiText = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
-    const designObj = CATALOG_DESIGNS.find((d) => d.id === state.selectedCatalog) || CATALOG_DESIGNS[0];
-    drawLetterheadFrame(ctx, W, H, `PROPUESTA DECORATIVA: ${designObj.name.toUpperCase()}`, designObj.desc);
-
-    const imgX = 28, imgY = 134, imgW = W - 56, imgH = H - 210;
-    ctx.save();
-    roundRectPath(ctx, imgX, imgY, imgW, imgH, 12);
-    ctx.clip();
-
-    if (state.images.catTecho) {
-      drawCoverImage(ctx, state.images.catTecho, imgX, imgY, imgW, imgH);
-    } else {
-      const grad = ctx.createLinearGradient(0, imgY, 0, imgY + imgH);
-      grad.addColorStop(0, '#334155');
-      grad.addColorStop(1, '#0F172A');
-      ctx.fillStyle = grad;
-      ctx.fillRect(imgX, imgY, imgW, imgH);
+  async function reviewSimWithAI(key, canvasId, outputWrapId, contextPrompt) {
+    const ready = key === 'cat' ? renderCatDecor() : renderPerspectiveSim(key);
+    if (!ready) return;
+    const wrap = $(outputWrapId);
+    let box = $(`ai-review-${key}`);
+    if (!box) {
+      box = document.createElement('div');
+      box.id = `ai-review-${key}`;
+      box.className = 'status-banner status-info mt-sm';
+      box.style.textAlign = 'left';
+      wrap.appendChild(box);
     }
-
-    const posY = parseInt($('cat-pos-y').value, 10) / 100;
-    const posX = parseInt($('cat-pos-x').value, 10) / 100;
-    const scale = parseInt($('cat-scale').value, 10) / 100;
-    const skew = (parseInt($('cat-skew').value, 10) || 0) * 3.2;
-    const ledColor = $('cat-led-color').value;
-
-    const cx = imgX + imgW * (0.5 + posX);
-    const cy = imgY + imgH * posY;
-    const dw = imgW * 0.58 * scale;
-    const dh = imgH * 0.20 * scale;
-    const left = cx - dw / 2;
-    const top = cy - dh / 2;
-    const inset = dw * 0.08;
-
-    const lightMap = buildRoomLightingMap(ctx, [
-      { x: left + skew, y: top },
-      { x: left + dw + skew, y: top },
-      { x: left + dw, y: top + dh },
-      { x: left, y: top + dh }
-    ], W, H);
-
-    const off = document.createElement('canvas');
-    off.width = W;
-    off.height = H;
-    const octx = off.getContext('2d');
-
-    octx.save();
-    if (state.selectedCatalog === 'cajillo') {
-      octx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
-      octx.lineWidth = Math.max(12, inset * 0.65);
-      octx.beginPath();
-      octx.moveTo(left + inset + skew, top);
-      octx.lineTo(left + dw - inset + skew, top);
-      octx.lineTo(left + dw, top + dh);
-      octx.lineTo(left, top + dh);
-      octx.closePath();
-      octx.stroke();
-    } else if (state.selectedCatalog === 'isla') {
-      octx.fillStyle = 'rgba(241, 245, 249, 0.42)';
-      octx.strokeStyle = 'rgba(203, 213, 225, 0.8)';
-      octx.lineWidth = 4;
-      octx.beginPath();
-      octx.moveTo(left + inset + skew, top);
-      octx.lineTo(left + dw - inset + skew, top);
-      octx.lineTo(left + dw, top + dh);
-      octx.lineTo(left, top + dh);
-      octx.closePath();
-      octx.fill();
-      octx.stroke();
-    } else if (state.selectedCatalog === 'reticula') {
-      const cols = 4, rows = 2;
-      for (let r = 0; r < rows; r++) {
-        const v0 = r / rows, v1 = (r + 1) / rows;
-        const y0 = top + dh * v0, y1 = top + dh * v1;
-        const s0 = skew * (1 - v0), s1 = skew * (1 - v1);
-        for (let c = 0; c < cols; c++) {
-          const u0 = c / cols, u1 = (c + 1) / cols;
-          octx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
-          octx.lineWidth = 3;
-          octx.beginPath();
-          octx.moveTo(left + dw * u0 + s0, y0);
-          octx.lineTo(left + dw * u1 + s0, y0);
-          octx.lineTo(left + dw * u1 + s1, y1);
-          octx.lineTo(left + dw * u0 + s1, y1);
-          octx.closePath();
-          octx.stroke();
-        }
-      }
-    } else if (state.selectedCatalog === 'boveda') {
-      octx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
-      octx.lineWidth = 5;
-      octx.beginPath();
-      octx.moveTo(left, top + dh);
-      octx.quadraticCurveTo(cx + skew, top - dh * 0.35, left + dw, top + dh);
-      octx.stroke();
-    } else {
-      const count = 5;
-      for (let k = 0; k < count; k++) {
-        const v = k / count;
-        const ly = top + dh * v;
-        const s = skew * (1 - v);
-        octx.fillStyle = 'rgba(180, 83, 9, 0.58)';
-        octx.fillRect(left + s, ly, dw, Math.max(4, dh / (count * 2.4)));
-      }
+    box.innerHTML = '<strong>Revisión técnica con IA:</strong> analizando tu fotomontaje...';
+    try {
+      const dataUrl = $(canvasId).toDataURL('image/jpeg', 0.85);
+      const res = await callConstructionAI({ prompt: contextPrompt, imageBase64: dataUrl });
+      box.innerHTML = `<strong>Revisión técnica con IA</strong><br>${formatAiText(res.text || 'La IA no devolvió comentarios.')}`;
+      toast('Revisión con IA lista');
+    } catch (err) {
+      box.textContent = err.message;
+      toast(err.message);
     }
-
-    octx.save();
-    octx.globalCompositeOperation = 'multiply';
-    octx.globalAlpha = 0.35;
-    octx.drawImage(lightMap, 0, 0);
-    octx.restore();
-
-    octx.shadowColor = ledColor;
-    octx.shadowBlur = 12;
-    octx.strokeStyle = ledColor;
-    octx.lineWidth = 2;
-    if (state.selectedCatalog === 'cajillo' || state.selectedCatalog === 'isla') {
-      octx.beginPath();
-      octx.moveTo(left + inset + skew, top);
-      octx.lineTo(left + dw - inset + skew, top);
-      octx.lineTo(left + dw, top + dh);
-      octx.lineTo(left, top + dh);
-      octx.closePath();
-      octx.stroke();
-    }
-    octx.restore();
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = 0.88;
-    ctx.drawImage(off, 0, 0);
-    ctx.restore();
-
-    ctx.restore();
-    $('cat-output').classList.remove('hidden');
-    showToast(`Diseño "${designObj.name}" integrado con luz real`);
   }
 
   /* ==========================================================================
-     10. MÓDULO 3: MUROS, VANOS, COLUMNAS Y FOTO CALIBRADA
+     7. MÓDULO 3: MUROS, BOQUILLAS, COLUMNAS Y FOTO CALIBRADA (SHOELACE)
      ========================================================================== */
-  function recalculateMuros(saveToHistory = false) {
-    const criterio = document.querySelector('input[name="muro-criterio"]:checked').value;
-    const sumarCols = $('col-sumar-acabado').checked;
-
-    const areaBrutaMuros = state.murosItems.reduce((acc, m) => acc + m.area, 0);
-    const areaVanos = state.vanosItems.reduce((acc, v) => acc + v.areaTotal, 0);
-    const mlBoquillas = state.vanosItems.reduce((acc, v) => acc + v.boquillaTotal, 0);
-    const areaCols = state.colsItems.reduce((acc, c) => acc + c.areaLateral, 0);
-    const volCols = state.colsItems.reduce((acc, c) => acc + c.volumen, 0);
-    const mlAristasCols = state.colsItems.reduce((acc, c) => acc + c.aristasMl, 0);
-
-    const areaDescontada = criterio === 'descontar' ? areaVanos : 0;
-    const areaNetMuros = Math.max(0, areaBrutaMuros - areaDescontada);
-    const areaTotalAcabados = areaNetMuros + (sumarCols ? areaCols : 0);
-
-    const litrosPintura = Math.ceil((areaTotalAcabados * 2) / 9);
-    const bultosYesoPasta = Math.ceil(areaTotalAcabados / 10);
-    const totalEsquinerosM = mlBoquillas + mlAristasCols;
-    const piezasEsquinero = Math.ceil(totalEsquinerosM / 2.44);
-
-    const res = {
-      type: 'muros', timestamp: Date.now(), criterio, sumarCols,
-      areaBrutaMuros, areaVanos, areaDescontada, areaCols, volCols,
-      mlBoquillas, mlAristasCols, totalEsquinerosM, piezasEsquinero,
-      areaTotalAcabados, litrosPintura, bultosYesoPasta,
+  function recalcMuros() {
+    const crit = document.querySelector('input[name="muro-criterio"]:checked').value;
+    const sumCols = $('col-sumar-acabado').checked;
+    const bruta = state.murosItems.reduce((a, m) => a + m.area, 0);
+    const vanosA = state.vanosItems.reduce((a, v) => a + v.areaTotal, 0);
+    const mlBoq = state.vanosItems.reduce((a, v) => a + v.boquillaTotal, 0);
+    const colA = state.colsItems.reduce((a, c) => a + c.areaLateral, 0);
+    const colV = state.colsItems.reduce((a, c) => a + c.volumen, 0);
+    const colAr = state.colsItems.reduce((a, c) => a + c.aristasMl, 0);
+    const desc = crit === 'descontar' ? vanosA : 0;
+    const neta = Math.max(0, bruta - desc) + (sumCols ? colA : 0);
+    const r = {
+      type: 'muros', timestamp: Date.now(), criterio: crit, sumarCols: sumCols,
+      areaBrutaMuros: bruta, areaDescontada: desc, areaCols: colA, volCols: colV,
+      mlBoquillas: mlBoq, totalEsquinerosMl: mlBoq + colAr,
+      piezasEsquinero: Math.ceil((mlBoq + colAr) / 2.44), areaTotalAcabados: neta,
+      litrosPintura: Math.ceil((neta * 2) / 9), bultosYeso: Math.ceil(neta / 10),
       muros: [...state.murosItems], vanos: [...state.vanosItems], cols: [...state.colsItems]
     };
-
-    state.lastMurosCalc = res;
-
+    state.lastMuros = r;
     $('muros-metrics-grid').innerHTML = `
-      <div class="metric-item"><span class="m-label">Muros/Techos Brutos</span><span class="m-val">${fmtArea(areaBrutaMuros)}</span></div>
-      <div class="metric-item"><span class="m-label">Vanos (${criterio === 'descontar' ? 'Descontados' : 'Parejo'})</span><span class="m-val">${fmtArea(areaDescontada)}</span></div>
-      <div class="metric-item highlight"><span class="m-label">Total Netos Acabados</span><span class="m-val">${fmtArea(areaTotalAcabados)}</span></div>
-      <div class="metric-item highlight"><span class="m-label">Boquillas Vanos</span><span class="m-val">${fmtLen(mlBoquillas)}</span></div>
-      <div class="metric-item"><span class="m-label">Área Lateral Columnas</span><span class="m-val">${fmtArea(areaCols)}</span></div>
-      <div class="metric-item"><span class="m-label">Concreto Columnas</span><span class="m-val">${fmtVol(volCols)}</span></div>
+      <div class="metric-item"><span class="m-label">Muros Brutos</span><span class="m-val">${dispArea(bruta)}</span></div>
+      <div class="metric-item"><span class="m-label">Descuento Vanos</span><span class="m-val">${dispArea(desc)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">Total Netos</span><span class="m-val">${dispArea(neta)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">Boquillas</span><span class="m-val">${dispLen(mlBoq)}</span></div>
+      <div class="metric-item"><span class="m-label">Área Columnas</span><span class="m-val">${dispArea(colA)}</span></div>
+      <div class="metric-item"><span class="m-label">Concreto Cols.</span><span class="m-val">${dispVol(colV)}</span></div>
     `;
-
-    $('muros-yields').innerHTML = `
-      <p><strong>Rendimientos orientativos sobre ${fmtArea(areaTotalAcabados)} netos:</strong></p>
-      <ul>
-        <li>Pintura vinílica (2 manos): <strong>~${litrosPintura} litros</strong></li>
-        <li>Yeso / Estuco / Pasta (bulto 40 kg): <strong>~${bultosYesoPasta} bultos</strong></li>
-        <li>Boquillas + aristas columnas: <strong>${fmtLen(totalEsquinerosM)}</strong> (~${piezasEsquinero} esquineros de 2.44 m / 8')</li>
-      </ul>
-    `;
-
-    if (saveToHistory && (state.murosItems.length || state.colsItems.length)) {
-      pushHistory({
-        id: `H-${Date.now()}`,
-        module: 'muros',
-        title: `Muros y Columnas ${fmtArea(areaTotalAcabados)}`,
-        summary: `Boquillas: ${fmtLen(mlBoquillas)} | Concreto: ${fmtVol(volCols, 2)}`,
-        descuadreMaxM: 0,
-        inputs: {
-          criterio, sumarCols,
-          muros: JSON.parse(JSON.stringify(state.murosItems)),
-          vanos: JSON.parse(JSON.stringify(state.vanosItems)),
-          cols: JSON.parse(JSON.stringify(state.colsItems))
-        },
-        result: res
-      });
-      bumpUsage('muros');
-    }
+    $('muros-yields').innerHTML = `<ul>
+      <li>Pintura (2 manos): <strong>~${r.litrosPintura} L</strong> (${fmt(r.litrosPintura * 0.264, 1)} gal)</li>
+      <li>Yeso / Pasta (40 kg): <strong>~${r.bultosYeso} bultos</strong></li>
+      <li>Esquineros (2.44 m / 8'): <strong>${dispLen(r.totalEsquinerosMl)}</strong> (~${r.piezasEsquinero} pzas)</li>
+    </ul>`;
   }
 
   function renderMurosLists() {
-    $('lista-muros').innerHTML = state.murosItems.map((m, idx) => `
-      <div class="item-chip">
-        <span><strong>${escapeHtml(m.nombre)}</strong> (${fmtLen(m.largo)} × ${fmtLen(m.alto)}) = <strong>${fmtArea(m.area)}</strong></span>
-        <button type="button" data-del-muro="${idx}">Quitar</button>
-      </div>
-    `).join('') || '<p class="small-note">Sin muros o techos agregados.</p>';
-
-    $('lista-vanos').innerHTML = state.vanosItems.map((v, idx) => `
-      <div class="item-chip">
-        <span><strong>${escapeHtml(v.nombre)}</strong> ×${v.cant} (${v.tipo === 'puerta' ? '3 lados' : '4 lados'}) | -${fmtArea(v.areaTotal)} | Boquilla: <strong>${fmtLen(v.boquillaTotal)}</strong></span>
-        <button type="button" data-del-vano="${idx}">Quitar</button>
-      </div>
-    `).join('') || '<p class="small-note">Sin puertas o ventanas registradas.</p>';
-
-    $('lista-cols').innerHTML = state.colsItems.map((c, idx) => `
-      <div class="item-chip">
-        <span><strong>Col. ${c.tipo}</strong> ×${c.cant} (H=${fmtLen(c.alto)}) | Forro: <strong>${fmtArea(c.areaLateral)}</strong> | Concreto: ${fmtVol(c.volumen)}</span>
-        <button type="button" data-del-col="${idx}">Quitar</button>
-      </div>
-    `).join('') || '<p class="small-note">Sin columnas registradas.</p>';
-
-    $('lista-muros').querySelectorAll('[data-del-muro]').forEach((b) => {
-      b.onclick = () => { state.murosItems.splice(Number(b.dataset.delMuro), 1); renderMurosLists(); recalculateMuros(false); };
-    });
-    $('lista-vanos').querySelectorAll('[data-del-vano]').forEach((b) => {
-      b.onclick = () => { state.vanosItems.splice(Number(b.dataset.delVano), 1); renderMurosLists(); recalculateMuros(false); };
-    });
-    $('lista-cols').querySelectorAll('[data-del-col]').forEach((b) => {
-      b.onclick = () => { state.colsItems.splice(Number(b.dataset.delCol), 1); renderMurosLists(); recalculateMuros(false); };
-    });
+    $('lista-muros').innerHTML = state.murosItems.map((m, i) => `<div class="item-chip"><span><strong>${esc(m.nombre)}</strong> = ${dispArea(m.area)}</span><button type="button" data-dm="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin muros agregados.</p>';
+    $('lista-vanos').innerHTML = state.vanosItems.map((v, i) => `<div class="item-chip"><span><strong>${esc(v.nombre)}</strong> x${v.cant} | Boq: ${dispLen(v.boquillaTotal)}</span><button type="button" data-dv="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin vanos.</p>';
+    $('lista-cols').innerHTML = state.colsItems.map((c, i) => `<div class="item-chip"><span><strong>Col. ${c.tipo}</strong> x${c.cant} | ${dispArea(c.areaLateral)} | ${dispVol(c.volumen)}</span><button type="button" data-dc="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin columnas.</p>';
+    $('lista-muros').querySelectorAll('[data-dm]').forEach((b) => { b.onclick = () => { state.murosItems.splice(+b.dataset.dm, 1); renderMurosLists(); recalcMuros(); }; });
+    $('lista-vanos').querySelectorAll('[data-dv]').forEach((b) => { b.onclick = () => { state.vanosItems.splice(+b.dataset.dv, 1); renderMurosLists(); recalcMuros(); }; });
+    $('lista-cols').querySelectorAll('[data-dc]').forEach((b) => { b.onclick = () => { state.colsItems.splice(+b.dataset.dc, 1); renderMurosLists(); recalcMuros(); }; });
   }
 
   function drawCalibCanvas() {
-    const canvas = $('canvas-muro-foto');
-    const cp = state.calibPhoto;
-    if (!cp.img) {
-      canvas.width = 640; canvas.height = 360;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 18px system-ui, Arial, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Sube una foto frontal del muro aquí', 320, 185);
-      return;
-    }
-
-    const maxW = 900;
-    const scale = Math.min(1, maxW / cp.img.width);
-    canvas.width = Math.round(cp.img.width * scale);
-    canvas.height = Math.round(cp.img.height * scale);
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(cp.img, 0, 0, canvas.width, canvas.height);
-
-    if (cp.refPts.length > 0) {
-      ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 4;
-      if (cp.refPts.length === 2) {
-        ctx.beginPath(); ctx.moveTo(cp.refPts[0].x, cp.refPts[0].y); ctx.lineTo(cp.refPts[1].x, cp.refPts[1].y); ctx.stroke();
-      }
-      cp.refPts.forEach((p, idx) => {
-        ctx.fillStyle = '#06B6D4'; ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0F172A'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`R${idx + 1}`, p.x, p.y + 4);
-      });
-    }
-
-    if (cp.wallPts.length > 0) {
-      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 4;
-      ctx.beginPath();
-      cp.wallPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      if (cp.wallPts.length === 4) { ctx.closePath(); ctx.fillStyle = 'rgba(245, 158, 11, 0.24)'; ctx.fill(); }
-      ctx.stroke();
-
-      cp.wallPts.forEach((p, idx) => {
-        ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0F172A'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${idx + 1}`, p.x, p.y + 5);
-      });
+    const c = $('canvas-muro-foto'), cp = state.calibPhoto;
+    if (!cp.img) { c.width = 640; c.height = 340; const x = c.getContext('2d'); x.fillStyle = '#0B1220'; x.fillRect(0, 0, 640, 340); x.fillStyle = '#94A3B8'; x.font = 'bold 17px system-ui'; x.textAlign = 'center'; x.fillText('Sube una foto frontal del muro', 320, 175); return; }
+    const s = Math.min(1, 900 / cp.img.width);
+    c.width = Math.round(cp.img.width * s); c.height = Math.round(cp.img.height * s);
+    const x = c.getContext('2d'); x.drawImage(cp.img, 0, 0, c.width, c.height);
+    if (cp.refPts.length === 2) { x.strokeStyle = '#06B6D4'; x.lineWidth = 4; x.beginPath(); x.moveTo(cp.refPts[0].x, cp.refPts[0].y); x.lineTo(cp.refPts[1].x, cp.refPts[1].y); x.stroke(); }
+    cp.refPts.forEach((p, idx) => { x.fillStyle = '#06B6D4'; x.beginPath(); x.arc(p.x, p.y, 12, 0, Math.PI * 2); x.fill(); x.fillStyle = '#0F172A'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText(`R${idx + 1}`, p.x, p.y + 4); });
+    if (cp.wallPts.length) {
+      x.strokeStyle = '#F59E0B'; x.lineWidth = 4; x.beginPath(); cp.wallPts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
+      if (cp.wallPts.length === 4) { x.closePath(); x.fillStyle = 'rgba(245,158,11,0.22)'; x.fill(); }
+      x.stroke();
+      cp.wallPts.forEach((p, idx) => { x.fillStyle = '#F59E0B'; x.beginPath(); x.arc(p.x, p.y, 12, 0, Math.PI * 2); x.fill(); x.fillStyle = '#0F172A'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText(String(idx + 1), p.x, p.y + 4); });
     }
     updateCalibStatus();
   }
 
   function updateCalibStatus() {
-    const cp = state.calibPhoto;
-    const status = $('calib-status');
-    const resBox = $('foto-muro-result');
-    if (!cp.img) {
-      status.className = 'status-banner status-info mt-sm';
-      status.textContent = 'Sube una foto frontal para calibrar.';
-      resBox.classList.add('hidden');
-      return;
-    }
-    if (cp.refPts.length < 2) {
-      status.className = 'status-banner status-info mt-sm';
-      status.textContent = `Paso 1: Toca los 2 extremos del objeto de referencia (${cp.refPts.length}/2).`;
-      resBox.classList.add('hidden');
-      return;
-    }
-    if (cp.wallPts.length < 4) {
-      status.className = 'status-banner status-warn mt-sm';
-      status.textContent = `Paso 2: Toca las 4 esquinas del muro en orden (${cp.wallPts.length}/4).`;
-      resBox.classList.add('hidden');
-      return;
-    }
-
-    const refMeters = Math.max(0.02, userLenToMeters($('ref-meters').value) || 0.28);
-    const pxRef = Math.hypot(cp.refPts[1].x - cp.refPts[0].x, cp.refPts[1].y - cp.refPts[0].y);
-    if (pxRef < 5) {
-      status.className = 'status-banner status-crit mt-sm';
-      status.textContent = 'Los puntos de referencia están muy juntos. Reinicia y márcalos de nuevo.';
-      return;
-    }
-    const mPerPx = refMeters / pxRef;
-    const ptsM = cp.wallPts.map((p) => ({ x: p.x * mPerPx, y: p.y * mPerPx }));
-    let sum = 0;
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      sum += ptsM[i].x * ptsM[j].y - ptsM[j].x * ptsM[i].y;
-    }
+    const cp = state.calibPhoto, st = $('calib-status'), box = $('foto-muro-result');
+    if (!cp.img) { st.className = 'status-banner status-info mt-sm'; st.textContent = 'Sube una foto para calibrar.'; box.classList.add('hidden'); return; }
+    if (cp.refPts.length < 2) { st.className = 'status-banner status-info mt-sm'; st.textContent = `Paso 1: Toca 2 puntos de referencia (${cp.refPts.length}/2).`; box.classList.add('hidden'); return; }
+    if (cp.wallPts.length < 4) { st.className = 'status-banner status-warn mt-sm'; st.textContent = `Paso 2: Toca 4 esquinas del muro (${cp.wallPts.length}/4).`; box.classList.add('hidden'); return; }
+    const refM = Math.max(0.05, inToM(parseFloat($('ref-meters').value) || 0.28));
+    const px = Math.hypot(cp.refPts[1].x - cp.refPts[0].x, cp.refPts[1].y - cp.refPts[0].y);
+    if (px < 5) return;
+    const mPx = refM / px, pts = cp.wallPts.map((p) => ({ x: p.x * mPx, y: p.y * mPx }));
+    let sum = 0; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; sum += pts[i].x * pts[j].y - pts[j].x * pts[i].y; }
     const areaM2 = Math.abs(sum) / 2;
-    const xs = ptsM.map((p) => p.x);
-    const ys = ptsM.map((p) => p.y);
-    const estW = Math.max(...xs) - Math.min(...xs);
-    const estH = Math.max(...ys) - Math.min(...ys);
-
+    const estW = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x));
+    const estH = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y));
     cp.lastResult = { areaM2, estW, estH };
-    status.className = 'status-banner status-ok mt-sm';
-    status.textContent = `Área calibrada lista: ${fmtArea(areaM2)} (Aprox. ${fmtLen(estW)} × ${fmtLen(estH)}).`;
-
+     st.className = 'status-banner status-ok mt-sm'; st.textContent = `Área calibrada: ${dispArea(areaM2)}`;
     $('foto-muro-metrics').innerHTML = `
-      <div class="metric-item highlight"><span class="m-label">Área (Shoelace)</span><span class="m-val">${fmtArea(areaM2)}</span></div>
-      <div class="metric-item"><span class="m-label">Ancho Aprox.</span><span class="m-val">${fmtLen(estW)}</span></div>
-      <div class="metric-item"><span class="m-label">Alto Aprox.</span><span class="m-val">${fmtLen(estH)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">Área (Shoelace)</span><span class="m-val">${dispArea(areaM2)}</span></div>
+      <div class="metric-item"><span class="m-label">Ancho aprox.</span><span class="m-val">${dispLen(estW)}</span></div>
+      <div class="metric-item"><span class="m-label">Alto aprox.</span><span class="m-val">${dispLen(estH)}</span></div>
     `;
-    resBox.classList.remove('hidden');
+    box.classList.remove('hidden');
   }
 
   /* ==========================================================================
-     11. ASISTENTE IA DE OBRA Y FLUJO SIN BLOQUEOS
+     8. CONSEJOS CONTEXTUALES, HISTORIAL E INFORME MEMBRETADO
      ========================================================================== */
-  function isQuestionInDomain(text) {
-    const clean = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return DOMAIN_KEYWORDS.some((kw) => clean.includes(kw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
-  }
-
-  function appendAiMessage(role, text) {
-    const box = $('ai-chat-messages');
-    const div = document.createElement('div');
-    div.className = `ai-msg ${role}`;
-    div.textContent = text;
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function buildLocalExpertFallback(question) {
-    const q = question.toLowerCase();
-    if (q.includes('descuadr') || q.includes('piso') || q.includes('arranc')) {
-      return `Cómo arrancar a pegar piso cuando el cuarto está descuadrado:\n1. Mide los 4 muros y las 2 diagonales en cruz en 90 Grados.\n2. Si el descuadre pasa de 3 cm (1.2 in), NO pegues la primera hilada pegada al muro chueco; traza tu hilo maestro.\n3. Presenta piezas en seco en las orillas para evitar cortes menores a 15 cm (6 in).\n4. Usa llana dentada acorde al formato y doble encolado en piezas grandes.`;
-    }
-    if (q.includes('tablaroca') || q.includes('plafon') || q.includes('plafón') || q.includes('bastidor')) {
-      return `Paso a paso para armar bastidor de plafón / tablaroca:\n1. Marca la altura de nivel con láser o manguera en los 4 muros y fija el ángulo perimetral.\n2. Traza el eje maestro al centro y aplica el cálculo Anti-Cuchillas.\n3. Fija colgantes y nivela la canaleta de carga.\n4. Coloca canal listón cada 61 cm (24 in) o 40.6 cm (16 in), atornilla las hojas sin aplastar el cartón y encinta juntas.`;
-    }
-    return `En 90 Grados puedes calcular descuadres, materiales y modulación de piso, falso plafón/tablaroca y muros/boquillas/columnas, además de generar informes membretados en PDF o WhatsApp.`;
-  }
-
-  async function askAiAssistant(question) {
-    if (!state.online) {
-      showToast('El Asistente IA requiere conexión a Internet.');
-      return;
-    }
-    const trimmed = (question || '').trim();
-    if (!trimmed) return;
-
-    appendAiMessage('user', trimmed);
-    $('ai-user-input').value = '';
-
-    if (!isQuestionInDomain(trimmed)) {
-      appendAiMessage(
-        'bot',
-        'Soy el asistente técnico de 90 Grados. Solo puedo ayudarte con dudas sobre colocación de pisos, plafones, tablaroca, muros, albañilería y el uso de esta aplicación.'
-      );
-      return;
-    }
-
-    const apiKey = (state.aiKey || '').trim();
-    if (!apiKey) {
-      appendAiMessage('bot', buildLocalExpertFallback(trimmed));
-      return;
-    }
-
-    appendAiMessage('bot', 'Consultando guía técnica de obra...');
-    const box = $('ai-chat-messages');
-    const pendingEl = box.lastChild;
-
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_GUARDRAIL_PROMPT }] },
-          contents: [{ role: 'user', parts: [{ text: trimmed }] }]
-        })
-      });
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      pendingEl.textContent = reply ? reply.trim() : buildLocalExpertFallback(trimmed);
-    } catch {
-      pendingEl.textContent = buildLocalExpertFallback(trimmed);
-    }
-  }
-
-  function enhanceSimulationWithAi(kind) {
-    if (!state.online) {
-      showToast('Requiere conexión a Internet.');
-      return;
-    }
-    if (kind === 'piso') renderPisoSimulation();
-    else renderPlafonSimulation();
-    showToast('Fotomontaje actualizado con fusión de iluminación en tu foto real');
-  }
-
-  /* ==========================================================================
-     12. CONSEJOS CONTEXTUALES
-     ========================================================================== */
-  function getActiveViewId() {
-    const active = document.querySelector('.module-view.active');
-    return active ? active.id : 'view-home';
-  }
-
   function openContextualTips() {
-    const viewId = getActiveViewId();
-    const lastCrit = state.history.find((h) => h.descuadreMaxM > 0.03);
-    let html = '';
+    const crit = state.history.find((h) => h.descuadreMaxCm > 3);
+    const v = state.currentView, sub = state.currentSubtab;
+    let title = 'Consejos Técnicos', body = '';
 
-    if (lastCrit) {
-      html += `<div class="status-banner status-crit">Alerta en historial: Descuadre de ${fmtSmall(lastCrit.descuadreMaxM, 1)} en "${escapeHtml(lastCrit.title)}". Prevé merma adicional y traza hilo maestro limpio.</div>`;
-    }
-
-    if (viewId === 'view-piso') {
-      html += `
-        <h4>Consejos de Colocación de Piso</h4>
-        <ul>
-          <li><strong>Mide en cruz (diagonales):</strong> Si las dos diagonales difieren más de 3 cm (1.2 in), el área está descuadrada.</li>
-          <li><strong>Hilo maestro:</strong> No pegues la primera hilada pegada a una pared chueca; tira tu hilo guía a escuadra.</li>
-          <li><strong>Evita cuchillas:</strong> Presenta en seco las orillas para evitar recortes menores a 15 cm (6 in).</li>
-        </ul>
-      `;
-    } else if (viewId === 'view-plafon') {
-      html += `
-        <h4>Consejos de Falso Plafón y Tablaroca</h4>
-        <ul>
-          <li><strong>Anti-cuchillas:</strong> Evita recortes menores a 15 cm (6 in) en perímetros.</li>
-          <li><strong>Nivel perimetral:</strong> Marca primero el nivel en los muros con láser o manguera antes de fijar el ángulo.</li>
-          <li><strong>Bastidor:</strong> Usa 61 cm (24") estándar o 40.6 cm (16") reforzado.</li>
-        </ul>
-      `;
-    } else if (viewId === 'view-muros') {
-      html += `
-        <h4>Consejos de Muros, Boquillas y Columnas</h4>
-        <ul>
-          <li><strong>Criterio de vanos:</strong> Define si descontarás puertas/ventanas o si cobrarás parejo.</li>
-          <li><strong>Boquillas:</strong> Cuenta 3 lados en puertas y 4 lados en ventanas.</li>
-          <li><strong>Foto calibrada:</strong> Coloca la referencia al mismo plano del muro.</li>
-        </ul>
-      `;
+    if (v === 'view-piso' && sub === 'piso-sim') {
+      title = 'Consejos: Fotomontaje de Piso';
+      body = `<h4>Cómo lograr un montaje realista</h4><ul><li>En el recortador, haz zoom sobre el centro de la loseta para quitar dedos o bordes.</li><li>Coloca los nodos 1 y 2 en los extremos del fondo del piso y los nodos 3 y 4 abajo frente a la cámara.</li><li>Ajusta opacidad al 80-90% para conservar las sombras reales del cuarto.</li></ul>`;
+    } else if (v === 'view-piso') {
+      title = 'Consejos: Descuadre y Colocación de Piso';
+      body = `<h4>Reglas de oro en piso</h4><ul><li>Nunca arranques pegando contra un muro chueco; corre tu <strong>Hilo Maestro</strong> a 90° en la zona más visible.</li><li>Para porcelanato 60×60 cm (24"×24") o duela, usa doble encolado (en firme y espalda de pieza) y niveladores.</li><li>Paso a paso aprendiz: 1) Barre y humedece firme. 2) Presenta en seco. 3) Peina adhesivo en un solo sentido con llana dentada.</li></ul>`;
+    } else if (v === 'view-plafon' && (sub === 'plafon-sim' || sub === 'plafon-cat')) {
+      title = 'Consejos: Simulación y Catálogo de Plafón';
+      body = `<h4>Integración visual en techo</h4><ul><li>Arrastra las 4 esquinas siguiendo la línea real de las trabes o muros superiores.</li><li>Usa tonos LED cálidos (3000K) en recámaras o salas y luz neutra (4500K) en cocinas y oficinas.</li></ul>`;
+    } else if (v === 'view-plafon') {
+      title = 'Consejos: Falso Plafón y Tablaroca';
+      body = `<h4>Control Anti-Cuchillas y Niveles</h4><ul><li>Evita recortes perimetrales menores a 15 cm (6") desplazando medio módulo desde el Eje Maestro.</li><li>Traza primero el perímetro con nivel láser o manguera antes de fijar ángulos perimetrales.</li><li>Cuatrapea las juntas de tablaroca para evitar fisuras en el encintado con Redimix.</li></ul>`;
+    } else if (v === 'view-muros' && sub === 'muros-foto') {
+      title = 'Consejos: Foto Calibrada de Muro';
+      body = `<h4>Máxima precisión fotográfica</h4><ul><li>Toma la foto lo más frontal posible al muro (sin inclinación lateral).</li><li>Coloca la referencia (hoja carta o flexómetro) pegada al mismo plano de la pared.</li></ul>`;
+    } else if (v === 'view-muros') {
+      title = 'Consejos: Muros, Boquillas y Columnas';
+      body = `<h4>Acuerdo de obra y precisión</h4><ul><li>Define con tu cliente si el presupuesto es <strong>descontando vanos</strong> o <strong>parejo</strong> antes de empezar.</li><li>Refuerza esquinas de vanos y columnas cuadradas con esquinero metálico o plástico.</li></ul>`;
+    } else if (v === 'view-historial') {
+      title = 'Consejos: Historial y Reportes';
+      body = `<h4>Ahorra tiempo en cuartos repetitivos</h4><ul><li>Usa el botón <strong>Duplicar</strong> en cuartos tipo o departamentos iguales para no capturar todo desde cero.</li></ul>`;
     } else {
-      html += `
-        <h4>Consejos Generales de Obra (90 Grados)</h4>
-        <ul>
-          <li><strong>Funciona Con y Sin Internet:</strong> Cálculos, planos, fotomontajes y reportes funcionan sin conexión; cuando hay internet se habilita el botón <strong>IA Obra</strong>.</li>
-          <li><strong>Unidades:</strong> Alterna entre <strong>Metros (m/cm)</strong> y <strong>Pulgadas (ft/in)</strong> cuando lo necesites.</li>
-        </ul>
-      `;
+      title = 'Consejos Rápidos — 90 Grados';
+      body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Usa el botón <strong>m/cm ↔ ft/in</strong> si trabajas con pulgadas o formatos estadounidenses.</li><li>Con internet, toca <strong>IA de Obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
     }
 
-    $('tips-content').innerHTML = html;
+    $('tips-title').textContent = title;
+    $('tips-content').innerHTML = `${crit ? `<div class="status-banner status-crit">Alerta reciente: Se registró un descuadre de ${dispSmall(crit.descuadreMaxCm, 1)} en "${esc(crit.title)}". Prevé 15% de merma.</div>` : ''}${body}`;
     $('tips-modal').classList.remove('hidden');
-  }
-
-  /* ==========================================================================
-     13. HISTORIAL E INFORME MEMBRETADO
-     ========================================================================== */
-  function bumpUsage(mod) {
-    state.usage[mod] = (state.usage[mod] || 0) + 1;
-    safeWrite(STORAGE_KEYS.USAGE, state.usage);
   }
 
   function pushHistory(entry) {
     state.history.unshift(entry);
     if (state.history.length > 40) state.history = state.history.slice(0, 40);
-    safeWrite(STORAGE_KEYS.HISTORY, state.history);
+    writeLS(KEYS.HISTORY, state.history);
     renderHistory();
   }
 
   function renderHistory() {
-    const list = $('history-list');
-    if (!state.history.length) {
-      list.innerHTML = '<div class="card"><p class="muted-text">Aún no hay mediciones guardadas.</p></div>';
-      return;
-    }
-    list.innerHTML = state.history.map((h, idx) => `
+    const el = $('history-list');
+    if (!state.history.length) { el.innerHTML = '<div class="card"><p class="muted-text">Aún no hay mediciones guardadas.</p></div>'; return; }
+    el.innerHTML = state.history.map((h, idx) => `
       <div class="history-card">
-        <div class="history-top">
-          <span class="hist-tag">${h.module.toUpperCase()}</span>
-          <small class="muted-text">${new Date(h.result.timestamp).toLocaleString('es-MX')}</small>
-        </div>
-        <strong>${escapeHtml(h.title)}</strong>
-        <p class="muted-text">${escapeHtml(h.summary)}</p>
+        <div class="history-top"><span class="hist-tag">${h.module.toUpperCase()}</span><small class="muted-text">${new Date(h.result.timestamp).toLocaleString('es-MX')}</small></div>
+        <strong>${esc(h.title)}</strong><p class="muted-text">${esc(h.summary)}</p>
         <div class="hist-actions">
           <button type="button" class="btn btn-primary small-btn" data-dup="${idx}">Duplicar</button>
           <button type="button" class="btn btn-cyan small-btn" data-rpt="${idx}">Ver Informe</button>
           <button type="button" class="btn btn-ghost small-btn" data-del="${idx}">Eliminar</button>
         </div>
-      </div>
-    `).join('');
-
-    list.querySelectorAll('[data-dup]').forEach((b) => { b.onclick = () => duplicateHistoryItem(Number(b.dataset.dup)); });
-    list.querySelectorAll('[data-rpt]').forEach((b) => { b.onclick = () => openClientPrompt(state.history[Number(b.dataset.rpt)].result); });
-    list.querySelectorAll('[data-del]').forEach((b) => {
-      b.onclick = () => {
-        state.history.splice(Number(b.dataset.del), 1);
-        safeWrite(STORAGE_KEYS.HISTORY, state.history);
-        renderHistory();
-        showToast('Registro eliminado');
-      };
-    });
+      </div>`).join('');
+    el.querySelectorAll('[data-dup]').forEach((b) => { b.onclick = () => dupHistory(+b.dataset.dup); });
+    el.querySelectorAll('[data-rpt]').forEach((b) => { b.onclick = () => { state.activeReport = state.history[+b.dataset.rpt].result; $('client-prompt-modal').classList.remove('hidden'); }; });
+    el.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { state.history.splice(+b.dataset.del, 1); writeLS(KEYS.HISTORY, state.history); renderHistory(); }; });
   }
 
-  function duplicateHistoryItem(idx) {
-    const h = state.history[idx];
-    if (!h) return;
-    const inp = h.inputs;
+  function dupHistory(idx) {
+    const h = state.history[idx]; if (!h) return;
+    const f = isImp() ? FT_PER_M : 1, smF = isImp() ? IN_PER_CM : 1, arF = isImp() ? FT2_PER_M2 : 1;
     if (h.module === 'piso') {
-      $('piso-frente').value = metersToUserLen(inp.frente).toFixed(2);
-      $('piso-fondo').value = metersToUserLen(inp.fondo).toFixed(2);
-      $('piso-izq').value = metersToUserLen(inp.izq).toFixed(2);
-      $('piso-der').value = metersToUserLen(inp.der).toFixed(2);
-      $('piso-d1').value = metersToUserLen(inp.d1).toFixed(2);
-      $('piso-d2').value = metersToUserLen(inp.d2).toFixed(2);
-      $('piso-formato').value = inp.formato || '60x60';
-      switchNav('view-piso'); switchSubtab('piso', 'piso-calc'); calculatePiso(false);
+      $('piso-frente').value = (h.inputs.f * f).toFixed(2); $('piso-fondo').value = (h.inputs.c * f).toFixed(2);
+      $('piso-izq').value = (h.inputs.i * f).toFixed(2); $('piso-der').value = (h.inputs.d * f).toFixed(2);
+      $('piso-d1').value = (h.inputs.d1 * f).toFixed(2); $('piso-d2').value = (h.inputs.d2 * f).toFixed(2);
+      $('piso-formato').value = h.inputs.fmtVal;
+      $('piso-custom-dims').classList.toggle('hidden', h.inputs.fmtVal !== 'custom');
+      if (h.inputs.cw) $('piso-custom-w').value = (h.inputs.cw * smF).toFixed(1);
+      if (h.inputs.cl) $('piso-custom-l').value = (h.inputs.cl * smF).toFixed(1);
+      $('piso-caja-m2').value = h.inputs.cajaM2 ? (h.inputs.cajaM2 * arF).toFixed(2) : '';
+      $('piso-puertas').value = h.inputs.puertasM ? (h.inputs.puertasM * f).toFixed(2) : '';
+      $('piso-desnivel').value = h.inputs.desnivelCm ? (h.inputs.desnivelCm * smF).toFixed(1) : '';
+      navTo('view-piso'); switchSubtab('piso', 'piso-calc'); calculatePiso(false);
     } else if (h.module === 'plafon') {
-      $('plaf-frente').value = metersToUserLen(inp.frente).toFixed(2);
-      $('plaf-fondo').value = metersToUserLen(inp.fondo).toFixed(2);
-      $('plaf-izq').value = metersToUserLen(inp.izq).toFixed(2);
-      $('plaf-der').value = metersToUserLen(inp.der).toFixed(2);
-      $('plaf-d1').value = metersToUserLen(inp.d1).toFixed(2);
-      $('plaf-d2').value = metersToUserLen(inp.d2).toFixed(2);
-      $('plaf-sistema').value = inp.sistema || 'tablaroca';
-      switchNav('view-plafon'); switchSubtab('plafon', 'plafon-calc'); calculatePlafon(false);
+      $('plaf-frente').value = (h.inputs.f * f).toFixed(2); $('plaf-fondo').value = (h.inputs.c * f).toFixed(2);
+      $('plaf-izq').value = (h.inputs.i * f).toFixed(2); $('plaf-der').value = (h.inputs.d * f).toFixed(2);
+      $('plaf-d1').value = (h.inputs.d1 * f).toFixed(2); $('plaf-d2').value = (h.inputs.d2 * f).toFixed(2);
+      $('plaf-sistema').value = h.inputs.sis; $('plaf-bastidor').value = h.inputs.bast;
+      navTo('view-plafon'); switchSubtab('plafon', 'plafon-calc'); calculatePlafon(false);
     } else if (h.module === 'muros') {
-      state.murosItems = JSON.parse(JSON.stringify(inp.muros || []));
-      state.vanosItems = JSON.parse(JSON.stringify(inp.vanos || []));
-      state.colsItems = JSON.parse(JSON.stringify(inp.cols || []));
-      renderMurosLists(); recalculateMuros(false);
-      switchNav('view-muros'); switchSubtab('muros', 'muros-rapidas');
+      state.murosItems = JSON.parse(JSON.stringify(h.inputs.muros || []));
+      state.vanosItems = JSON.parse(JSON.stringify(h.inputs.vanos || []));
+      state.colsItems = JSON.parse(JSON.stringify(h.inputs.cols || []));
+      if (h.inputs.criterio) {
+        const rad = document.querySelector(`input[name="muro-criterio"][value="${h.inputs.criterio}"]`);
+        if (rad) rad.checked = true;
+      }
+      if (typeof h.inputs.sumarCols === 'boolean') $('col-sumar-acabado').checked = h.inputs.sumarCols;
+      renderMurosLists(); recalcMuros(); navTo('view-muros'); switchSubtab('muros', 'muros-rapidas');
     }
-    showToast('Medición duplicada');
+    toast('Medición duplicada');
   }
 
-  function openClientPrompt(reportData) {
-    if (!reportData) { showToast('Primero realiza un cálculo para generar el informe.'); return; }
-    state.activeReportData = reportData;
-    $('client-prompt-modal').classList.remove('hidden');
-  }
-
-  function buildMurosDiagramSVG(r) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180">
-      <rect width="600" height="180" fill="#FFFFFF"/>
-      <rect x="20" y="20" width="230" height="130" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
-      <rect x="60" y="50" width="60" height="55" fill="#FFFFFF" stroke="#0284C7" stroke-width="2" stroke-dasharray="4 3"/>
-      <rect x="155" y="45" width="55" height="105" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
-      <text x="135" y="168" font-size="12" fill="#0F172A" text-anchor="middle" font-weight="bold">Muros Netos: ${fmtArea(r.areaTotalAcabados)}</text>
-      <rect x="320" y="30" width="65" height="120" fill="#E2E8F0" stroke="#0F172A" stroke-width="2"/>
-      <circle cx="480" cy="90" r="45" fill="#E2E8F0" stroke="#0F172A" stroke-width="2"/>
-      <text x="420" y="168" font-size="12" fill="#0F172A" text-anchor="middle" font-weight="bold">Cols: ${fmtArea(r.areaCols)} | ${fmtVol(r.volCols)}</text>
-    </svg>`;
-  }
-
-  function renderReportPreview(cliente, espacio) {
-    const r = state.activeReportData;
-    if (!r) return;
-
-    const now = new Date();
-    const folio = `90G-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getTime()).slice(-4)}`;
+  function renderReport(cli, esp) {
+    const r = state.activeReport; if (!r) return;
+    const now = new Date(), folio = `90G-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getTime()).slice(-4)}`;
     const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
-    const profNombre = state.profile.nombre || 'Responsable Técnico de Obra';
-    const profEmpresa = state.profile.empresa || '90 Grados — Precisión en Obra';
-    const profTel = [state.profile.tel, state.profile.telEmpresa].filter(Boolean).join(' / ') || 'Uso local';
-
-    let rowsHtml = '', diagramHtml = '', dictamen = '';
-    let waText = `*INFORME TÉCNICO 90 GRADOS*\nFolio: ${folio}\nFecha: ${fecha}\nResponsable: ${profNombre}\n`;
-    if (cliente) waText += `Cliente: ${cliente}\n`;
-    if (espacio) waText += `Espacio: ${espacio}\n`;
+    const prof = state.profile.nombre || 'Profesional de Obra', emp = state.profile.empresa || '90 Grados — Precisión en Obra';
+    const tel = [state.profile.tel, state.profile.telEmpresa].filter(Boolean).join(' / ') || 'Local';
+    let rows = '', diag = '', dict = '', wa = `*INFORME TÉCNICO 90 GRADOS*\nFolio: ${folio}\nFecha: ${fecha}\n`;
+    if (cli) wa += `Cliente: ${cli}\n`;
+    if (esp) wa += `Espacio: ${esp}\n`;
 
     if (r.type === 'piso') {
-      diagramHtml = renderRoomSVG(r.geom, { light: true, tileW: r.tile.w, tileL: r.tile.l, mode: 'piso' });
-      rowsHtml = `
-        <tr><th>Concepto</th><th>Resultado Técnico</th></tr>
-        <tr><td>Superficie real (Herón)</td><td><strong>${fmtArea(r.geom.area)}</strong></td></tr>
-        <tr><td>Descuadre máximo</td><td><strong>${fmtSmall(r.geom.descuadreMaxM, 1)}</strong> — ${escapeHtml(r.geom.status.label)}</td></tr>
-        <tr><td>Formato y merma</td><td>${escapeHtml(r.tile.name)} | Merma: <strong>${r.mermaPct}%</strong> (${fmtArea(r.areaConMerma)})</td></tr>
-        <tr><td>Material requerido</td><td><strong>${r.piezas} piezas</strong> (~<strong>${r.cajas} cajas</strong> de ${fmtArea(r.m2Caja)})</td></tr>
-        <tr><td>Zoclo / Rodapié</td><td><strong>${fmtLen(r.zocloM)}</strong></td></tr>
-        <tr><td>Adhesivo y llana</td><td><strong>${r.sacosAdhesivo} sacos</strong> (20 kg) | Llana ${escapeHtml(r.tile.llana)}</td></tr>
-      `;
-      dictamen = `Descuadre de ${fmtSmall(r.geom.descuadreMaxM, 1)} (${r.geom.status.label}). Trazar hilo maestro y aplicar ${r.mermaPct}% de merma.`;
-      waText += `\n*PISO*\n• Área: ${fmtArea(r.geom.area)}\n• Descuadre máx: ${fmtSmall(r.geom.descuadreMaxM, 1)}\n• Material: ${r.piezas} pzas (${r.cajas} cajas)\n• Zoclo: ${fmtLen(r.zocloM)}\n• Adhesivo: ${r.sacosAdhesivo} sacos`;
+      diag = renderRoomSVG(r.geom, { light: true, tileW: r.tile.w / 100, tileL: r.tile.l / 100, mode: 'piso' });
+      rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
+        <tr><td>Superficie real</td><td><strong>${dispArea(r.geom.area)}</strong></td></tr>
+        <tr><td>Descuadre máximo</td><td><strong>${dispSmall(r.geom.descuadreMaxCm, 1)}</strong> — ${esc(r.geom.status.label)}</td></tr>
+        <tr><td>Formato y merma (${r.mermaPct}%)</td><td>${esc(r.tile.name)} | ${r.piezas} pzas (${r.cajas} cajas)</td></tr>
+        <tr><td>Zoclo y adhesivo</td><td>Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos (20 kg) | Llana: ${esc(r.tile.llana)}</td></tr>`;
+      dict = `Superficie evaluada de ${dispArea(r.geom.area)} con descuadre máximo de ${dispSmall(r.geom.descuadreMaxCm, 1)}. Trazar Hilo Maestro y aplicar ${r.mermaPct}% de merma.`;
+      wa += `\n• Área: ${dispArea(r.geom.area)}\n• Descuadre: ${dispSmall(r.geom.descuadreMaxCm, 1)}\n• Material: ${r.piezas} pzas (${r.cajas} cajas)\n• Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos`;
     } else if (r.type === 'plafon') {
-      diagramHtml = renderRoomSVG(r.geom, { light: true, mode: 'plafon', antiCut: r.antiCut });
-      rowsHtml = `
-        <tr><th>Concepto</th><th>Resultado Técnico</th></tr>
-        <tr><td>Sistema</td><td><strong>${escapeHtml(r.sistemaNombre)}</strong></td></tr>
-        <tr><td>Área real</td><td><strong>${fmtArea(r.geom.area)}</strong> | Perímetro: ${fmtLen(r.geom.perimetro)}</td></tr>
-        <tr><td>Descuadre máximo</td><td><strong>${fmtSmall(r.geom.descuadreMaxM, 1)}</strong></td></tr>
-        <tr><td>Anti-Cuchillas</td><td>Ancho: ${escapeHtml(r.antiCut.x.modeText)} (${fmtSmall(r.antiCut.x.edgeCutM, 1)}) | Largo: ${escapeHtml(r.antiCut.y.modeText)} (${fmtSmall(r.antiCut.y.edgeCutM, 1)})</td></tr>
-        <tr><td>Materiales (${r.mermaPct}% merma)</td><td><ul>${r.materials.map((m) => `<li>${m}</li>`).join('')}</ul></td></tr>
-      `;
-      dictamen = `Modulación Anti-Cuchillas calculada para remates perimetrales de ${fmtSmall(r.antiCut.x.edgeCutM, 1)} y ${fmtSmall(r.antiCut.y.edgeCutM, 1)}.`;
-      waText += `\n*${r.sistemaNombre.toUpperCase()}*\n• Área: ${fmtArea(r.geom.area)}\n• ${r.mainQtyLabel}: ${r.mainQtyVal}\n• Descuadre: ${fmtSmall(r.geom.descuadreMaxM, 1)}`;
+      diag = renderRoomSVG(r.geom, { light: true, mode: 'plafon', antiCut: r.antiCut });
+      rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
+        <tr><td>Sistema</td><td><strong>${esc(r.sistemaNombre)}</strong></td></tr>
+        <tr><td>Superficie real</td><td><strong>${dispArea(r.geom.area)}</strong> | Descuadre: ${dispSmall(r.geom.descuadreMaxCm, 1)}</td></tr>
+        <tr><td>Anti-Cuchillas</td><td>Ancho: ${dispSmall(r.antiCut.x.edgeCm, 1)} | Largo: ${dispSmall(r.antiCut.y.edgeCm, 1)}</td></tr>
+        <tr><td>Materiales</td><td><ul>${r.materials.map((m) => `<li>${m}</li>`).join('')}</ul></td></tr>`;
+      dict = `Modulación simétrica Anti-Cuchillas con remates de ${dispSmall(r.antiCut.x.edgeCm, 1)} × ${dispSmall(r.antiCut.y.edgeCm, 1)}.`;
+      wa += `\n• ${r.sistemaNombre}: ${dispArea(r.geom.area)}\n• ${r.mainQtyLabel}: ${r.mainQtyVal}\n• Remates: ${dispSmall(r.antiCut.x.edgeCm, 1)} × ${dispSmall(r.antiCut.y.edgeCm, 1)}`;
     } else {
-      diagramHtml = buildMurosDiagramSVG(r);
-      rowsHtml = `
-        <tr><th>Concepto</th><th>Resultado Técnico</th></tr>
-        <tr><td>Criterio vanos</td><td><strong>${r.criterio === 'descontar' ? 'Descontando vanos' : 'Cobrar parejo'}</strong></td></tr>
-        <tr><td>Área neta acabados</td><td><strong>${fmtArea(r.areaTotalAcabados)}</strong></td></tr>
-        <tr><td>Boquillas vanos</td><td><strong>${fmtLen(r.mlBoquillas)}</strong></td></tr>
-        <tr><td>Esquineros totales</td><td><strong>${fmtLen(r.totalEsquinerosM)}</strong> (~${r.piezasEsquinero} pzas de 2.44 m / 8')</td></tr>
-        <tr><td>Columnas</td><td>Lateral: <strong>${fmtArea(r.areaCols)}</strong> | Concreto: <strong>${fmtVol(r.volCols)}</strong></td></tr>
-        <tr><td>Rendimiento est.</td><td>Pintura (2 manos): ~${r.litrosPintura} L | Yeso/Pasta: ~${r.bultosYesoPasta} bultos (40 kg)</td></tr>
-      `;
-      dictamen = `Cuantificación neta de ${fmtArea(r.areaTotalAcabados)}, ${fmtLen(r.mlBoquillas)} de boquillas en vanos y ${fmtVol(r.volCols)} de concreto en columnas.`;
-      waText += `\n*MUROS Y COLUMNAS*\n• Área neta: ${fmtArea(r.areaTotalAcabados)}\n• Boquillas: ${fmtLen(r.mlBoquillas)}\n• Concreto cols: ${fmtVol(r.volCols)}`;
+      diag = `<svg viewBox="0 0 500 130"><rect width="500" height="130" fill="#FFF"/><rect x="20" y="15" width="180" height="95" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/><rect x="65" y="38" width="50" height="45" fill="#FFF" stroke="#0284C7" stroke-dasharray="4 2"/><rect x="270" y="22" width="55" height="88" fill="#E2E8F0" stroke="#0F172A"/><circle cx="400" cy="66" r="38" fill="#E2E8F0" stroke="#0F172A"/></svg>`;
+      rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
+        <tr><td>Criterio</td><td>${r.criterio === 'descontar' ? 'Descontando vanos' : 'Medir parejo'}</td></tr>
+        <tr><td>Área neta total</td><td><strong>${dispArea(r.areaTotalAcabados)}</strong> (Bruta ${dispArea(r.areaBrutaMuros)})</td></tr>
+        <tr><td>Boquillas y esquineros</td><td>Boquillas: ${dispLen(r.mlBoquillas)} | Total esquineros: ${dispLen(r.totalEsquinerosMl)} (~${r.piezasEsquinero} pzas)</td></tr>
+        <tr><td>Columnas</td><td>Área lateral: ${dispArea(r.areaCols)} | Concreto: ${dispVol(r.volCols)}</td></tr>`;
+      dict = `Cuantificación de ${dispArea(r.areaTotalAcabados)} netos, ${dispLen(r.mlBoquillas)} de boquillas y ${dispVol(r.volCols)} de concreto en columnas.`;
+      wa += `\n• Muros netos: ${dispArea(r.areaTotalAcabados)}\n• Boquillas: ${dispLen(r.mlBoquillas)}\n• Concreto cols.: ${dispVol(r.volCols)}`;
     }
-
-    state.currentWaText = waText;
-
+    state.waText = wa;
     $('report-sheet').innerHTML = `
       <header class="rpt-header">
-        <div class="rpt-brand">
-          <div style="width:54px;height:54px;flex-shrink:0;">${getLogoSVG(54)}</div>
-          <div>
-            <h1>${escapeHtml(profEmpresa)}</h1>
-            <p><strong>Profesional:</strong> ${escapeHtml(profNombre)}</p>
-            <p><strong>Contacto:</strong> ${escapeHtml(profTel)}</p>
-          </div>
-        </div>
-        <div class="rpt-meta">
-          <p><strong>FOLIO:</strong> ${folio}</p>
-          <p><strong>FECHA:</strong> ${fecha}</p>
-          <p><strong>OFICIO:</strong> ${escapeHtml(TRADE_META[state.theme].label)}</p>
-        </div>
+        <div class="rpt-brand"><div style="width:52px;height:52px;">${getLogoSVG(52)}</div><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
+        <div class="rpt-meta"><p><strong>FOLIO:</strong> ${folio}</p><p><strong>FECHA:</strong> ${fecha}</p></div>
       </header>
-      <section class="rpt-client-box">
-        <div><strong>Cliente:</strong> ${escapeHtml(cliente || 'Público en general / Obra')}</div>
-        <div><strong>Espacio:</strong> ${escapeHtml(espacio || 'Área general')}</div>
-      </section>
-      <section class="rpt-diagram">${diagramHtml}</section>
-      <table class="rpt-table">${rowsHtml}</table>
-      <section class="rpt-dictamen"><strong>Dictamen Técnico:</strong> ${escapeHtml(dictamen)}</section>
-      <footer class="rpt-footer">Documento técnico generado con 90 Grados — Herramienta de Precisión en Obra</footer>
-    `;
-
+      <section class="rpt-client-box"><div><strong>Cliente:</strong> ${esc(cli || 'General')}</div><div><strong>Espacio:</strong> ${esc(esp || 'Área de obra')}</div></section>
+      <section class="rpt-diagram">${diag}</section>
+      <table class="rpt-table">${rows}</table>
+      <section class="rpt-dictamen"><strong>Dictamen Técnico:</strong> ${esc(dict)}</section>
+      <footer class="rpt-footer">Documento técnico generado con 90 Grados — Herramienta de Precisión en Obra</footer>`;
     $('report-modal').classList.remove('hidden');
   }
 
   /* ==========================================================================
-     14. NAVEGACIÓN, BLOQUEO, MODALES Y ARRANQUE
+     9. NAVEGACIÓN, EVENTOS Y ARRANQUE
      ========================================================================== */
-  function switchNav(viewId) {
+  function navTo(viewId) {
+    state.currentView = viewId;
     document.querySelectorAll('.module-view').forEach((v) => v.classList.toggle('active', v.id === viewId));
-    const backBtn = $('btn-back-home');
-    if (backBtn) backBtn.classList.toggle('hidden', viewId === 'view-home');
+    const activeBtn = document.querySelector(`#${viewId} .subtab-btn.active`);
+    state.currentSubtab = activeBtn ? activeBtn.dataset.subtab : '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function switchSubtab(group, panelId) {
+    state.currentSubtab = panelId;
     const bar = document.querySelector(`.subtab-bar[data-group="${group}"]`);
     if (!bar) return;
     bar.querySelectorAll('.subtab-btn').forEach((b) => b.classList.toggle('active', b.dataset.subtab === panelId));
     bar.parentElement.querySelectorAll('.subtab-panel').forEach((p) => p.classList.toggle('active', p.id === panelId));
   }
 
-  function syncProfileUI() {
-    $('cfg-nombre').value = state.profile.nombre || '';
-    $('cfg-tel').value = state.profile.tel || '';
-    $('cfg-empresa').value = state.profile.empresa || '';
-    $('cfg-tel-empresa').value = state.profile.telEmpresa || '';
-    $('cfg-ai-key').value = state.aiKey || '';
-    $('cfg-lock-enabled').checked = !!state.security.lockEnabled;
-    $('cfg-bio-enabled').checked = !!state.security.bioEnabled;
-  }
-
-  function renderPinDots() {
-    const len = state.pinBuffer.length;
-    let html = '';
-    for (let i = 0; i < 6; i++) html += `<span class="pin-dot ${i < len ? 'filled' : ''}"></span>`;
-    $('pin-dots').innerHTML = html;
-  }
-
-  function enterMainApp() {
+  function enterApp() {
     $('splash-screen').classList.add('hidden');
     $('onboarding-screen').classList.add('hidden');
     $('lock-screen').classList.add('hidden');
     $('app-shell').classList.remove('hidden');
-    syncConnectivityUI();
   }
 
-  function showLockScreen() {
+  function showLock() {
     $('splash-screen').classList.add('hidden');
-    $('onboarding-screen').classList.add('hidden');
     $('lock-screen').classList.remove('hidden');
-    state.pinBuffer = '';
-    state.bioAttempts = 0;
-    renderPinDots();
-
-    const bioBox = $('biometric-box');
-    const pinBox = $('pin-pad-box');
-    if (state.security.bioEnabled && state.security.credId) {
-      bioBox.classList.remove('hidden'); pinBox.classList.add('hidden');
-      $('lock-status').textContent = 'Usa Huella / FaceID o ingresa tu PIN';
-      $('bio-attempts-text').textContent = 'Intentos disponibles: 3';
-    } else {
-      bioBox.classList.add('hidden'); pinBox.classList.remove('hidden');
-      $('lock-status').textContent = 'Ingresa tu PIN de seguridad';
-    }
-  }
-
-  function openInfoModalCustom(title, htmlBody) {
-    $('info-modal-title').textContent = title;
-    $('info-modal-body').innerHTML = htmlBody;
-    $('info-modal').classList.remove('hidden');
-  }
-
-  function openInfoModal(mode) {
-    if (mode === 'privacy') {
-      openInfoModalCustom(
-        'Privacidad Online / Offline',
-        `<p><strong>Funciona Con Internet y Sin Internet:</strong> Todos los cálculos, planos, fotomontajes y reportes funcionan 100% sin conexión.</p>
-         <ul>
-           <li><strong>Datos locales:</strong> Tu membrete, historial, PIN y ajustes se guardan únicamente en tu teléfono y nunca se comparten.</li>
-           <li><strong>Modo Online con IA:</strong> Solo cuando usas el Asistente IA se envía tu consulta para generar la respuesta.</li>
-         </ul>`
-      );
-    } else {
-      openInfoModalCustom(
-        'Guía de Instalación y Empaquetado',
-        `<p>En Chrome, Android, iOS o Huawei, abre el menú del navegador y elige <strong>"Instalar aplicación"</strong> o <strong>"Agregar a pantalla principal"</strong>.</p>
-         <p>Para generar tu APK en PWABuilder, ingresa la URL de tu GitHub Pages y descarga el paquete Android.</p>`
-      );
-    }
+    state.pinBuffer = ''; state.bioAttempts = 0;
+    $('pin-dots').innerHTML = '<span class="pin-dot"></span>'.repeat(6);
+    const hasBio = state.security.bioEnabled && state.security.credId;
+    $('biometric-box').classList.toggle('hidden', !hasBio);
+    $('pin-pad-box').classList.toggle('hidden', hasBio);
   }
 
   function bindEvents() {
-    window.addEventListener('online', syncConnectivityUI);
-    window.addEventListener('offline', syncConnectivityUI);
+    window.addEventListener('online', updateNetworkUI);
+    window.addEventListener('offline', updateNetworkUI);
 
-    document.querySelectorAll('.unit-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.unit = btn.dataset.unit === 'imperial' ? 'imperial' : 'metric';
-        safeWrite(STORAGE_KEYS.UNIT, state.unit);
-        updateUnitLabelsAndInputs();
-        showToast(state.unit === 'imperial' ? 'Unidades: Pies y Pulgadas (ft / in)' : 'Unidades: Metros y Centímetros (m / cm)');
-      });
+    $('btn-brand-home').onclick = () => navTo('view-home');
+    document.querySelectorAll('[data-nav]').forEach((b) => { b.onclick = () => navTo(b.dataset.nav); });
+    $('btn-go-settings').onclick = () => navTo('view-ajustes');
+    $('btn-open-tips').onclick = openContextualTips;
+    $('btn-open-ai').onclick = () => { renderChatLog(); $('ai-modal').classList.remove('hidden'); };
+
+    document.querySelectorAll('.unit-btn').forEach((b) => { b.onclick = () => setUnitSystem(b.dataset.unit); });
+    document.querySelectorAll('.subtab-bar .subtab-btn').forEach((b) => {
+      b.onclick = () => switchSubtab(b.closest('.subtab-bar').dataset.group, b.dataset.subtab);
     });
 
-    $('onboarding-form').addEventListener('submit', (e) => {
+    $('onboarding-form').onsubmit = (e) => {
       e.preventDefault();
-      state.profile = {
-        nombre: $('ob-nombre').value.trim(),
-        tel: $('ob-tel').value.trim(),
-        empresa: $('ob-empresa').value.trim(),
-        telEmpresa: $('ob-tel-empresa').value.trim()
+      state.profile = { nombre: $('ob-nombre').value.trim(), tel: $('ob-tel').value.trim(), empresa: $('ob-empresa').value.trim(), telEmpresa: $('ob-tel-empresa').value.trim() };
+      writeLS(KEYS.PROFILE, state.profile); writeLS(KEYS.ONBOARDED, true); syncCfgUI(); enterApp();
+    };
+    $('btn-ob-skip').onclick = () => { writeLS(KEYS.ONBOARDED, true); enterApp(); };
+
+    document.querySelectorAll('.keypad .key-btn').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.key;
+        if (k === 'clear') state.pinBuffer = ''; else if (k === 'back') state.pinBuffer = state.pinBuffer.slice(0, -1); else if (state.pinBuffer.length < 6) state.pinBuffer += k;
+        $('pin-dots').innerHTML = Array.from({ length: 6 }, (_, i) => `<span class="pin-dot ${i < state.pinBuffer.length ? 'filled' : ''}"></span>`).join('');
       };
-      safeWrite(STORAGE_KEYS.PROFILE, state.profile);
-      safeWrite(STORAGE_KEYS.ONBOARDED, true);
-      syncProfileUI();
-      enterMainApp();
-      showToast('Membrete guardado en tu equipo');
     });
+    $('btn-switch-pin').onclick = () => { $('biometric-box').classList.add('hidden'); $('pin-pad-box').classList.remove('hidden'); };
+    $('btn-try-biometric').onclick = async () => {
+      if (await verifyWebAuthn()) enterApp();
+      else if (++state.bioAttempts >= 3) { $('biometric-box').classList.add('hidden'); $('pin-pad-box').classList.remove('hidden'); $('lock-status').textContent = 'Usa tu PIN.'; }
+      else $('bio-attempts-text').textContent = `Intento fallido (${3 - state.bioAttempts} restantes)`;
+    };
+    $('btn-pin-enter').onclick = async () => {
+      if (await hashPin(state.pinBuffer) === state.security.pinHash) enterApp();
+      else { state.pinBuffer = ''; $('lock-status').textContent = 'PIN incorrecto'; }
+    };
 
-    $('btn-ob-skip').addEventListener('click', () => {
-      safeWrite(STORAGE_KEYS.ONBOARDED, true);
-      enterMainApp();
-    });
+    $('piso-formato').onchange = (e) => $('piso-custom-dims').classList.toggle('hidden', e.target.value !== 'custom');
+    $('btn-calc-piso').onclick = () => calculatePiso(true);
+    $('btn-piso-report').onclick = () => { state.activeReport = state.lastPiso; $('client-prompt-modal').classList.remove('hidden'); };
+    $('btn-calc-plafon').onclick = () => calculatePlafon(true);
+    $('btn-plafon-report').onclick = () => { state.activeReport = state.lastPlafon; $('client-prompt-modal').classList.remove('hidden'); };
 
-    document.querySelectorAll('.keypad .key-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const k = btn.dataset.key;
-        if (k === 'clear') state.pinBuffer = '';
-        else if (k === 'back') state.pinBuffer = state.pinBuffer.slice(0, -1);
-        else if (state.pinBuffer.length < 6) state.pinBuffer += k;
-        renderPinDots();
-      });
-    });
+    attachQuadEditor('piso'); attachQuadEditor('plafon'); attachQuadEditor('cat');
+    $('piso-foto-area').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('piso-foto-area-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.piso.bgImg = im; drawMeshEditor('piso'); }); };
+    $('piso-foto-pieza').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('piso-foto-pieza-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.piso.rawTex = im; $('piso-crop-wrap').classList.remove('hidden'); updateSampleCrop('piso'); }); };
+    ['piso-crop-zoom', 'piso-crop-x', 'piso-crop-y'].forEach((id) => { $(id).oninput = () => updateSampleCrop('piso'); });
+    $('btn-render-piso-sim').onclick = () => renderPerspectiveSim('piso');
+    $('btn-dl-piso-sim').onclick = () => downloadDataUrl($('canvas-piso-final').toDataURL('image/png'), 'fotomontaje-piso-90g.png');
+    $('btn-ai-piso-sim').onclick = () => reviewSimWithAI('piso', 'canvas-piso-final', 'piso-sim-output', 'Revisa este fotomontaje de piso. Dime en máximo 120 palabras: (1) si la malla de 4 esquinas sigue bien la perspectiva real del cuarto, (2) si el tamaño de loseta y la opacidad se ven creíbles, (3) tres recomendaciones prácticas de colocación (dirección, junta, llana).');
 
-    $('btn-switch-pin').addEventListener('click', () => {
-      $('biometric-box').classList.add('hidden');
-      $('pin-pad-box').classList.remove('hidden');
-      $('lock-status').textContent = 'Ingresa tu PIN de seguridad';
-    });
+    $('plaf-foto-techo').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('plaf-foto-techo-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.plafon.bgImg = im; drawMeshEditor('plafon'); }); };
+    $('plaf-foto-panel').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('plaf-foto-panel-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.plafon.rawTex = im; $('plaf-crop-wrap').classList.remove('hidden'); updateSampleCrop('plafon'); }); };
+    ['plaf-crop-zoom', 'plaf-crop-x', 'plaf-crop-y'].forEach((id) => { $(id).oninput = () => updateSampleCrop('plafon'); });
+    $('btn-render-plaf-sim').onclick = () => renderPerspectiveSim('plafon');
+    $('btn-dl-plaf-sim').onclick = () => downloadDataUrl($('canvas-plaf-final').toDataURL('image/png'), 'fotomontaje-plafon-90g.png');
+    $('btn-ai-plaf-sim').onclick = () => reviewSimWithAI('plafon', 'canvas-plaf-final', 'plaf-sim-output', 'Revisa este fotomontaje de falso plafón. Dime en máximo 120 palabras: (1) si las 4 esquinas siguen la perspectiva del techo, (2) si la modulación se ve creíble, (3) tres recomendaciones prácticas de instalación (nivel, perimetral, anti-cuchillas).');
 
-    $('btn-try-biometric').addEventListener('click', async () => {
-      const ok = await verifyLocalWebAuthn();
-      if (ok) { enterMainApp(); showToast('Acceso biométrico concedido'); }
-      else {
-        state.bioAttempts += 1;
-        const left = 3 - state.bioAttempts;
-        if (left <= 0) {
-          $('biometric-box').classList.add('hidden');
-          $('pin-pad-box').classList.remove('hidden');
-          $('lock-status').textContent = '3 intentos biométricos fallidos. Ingresa tu PIN.';
-        } else {
-          $('bio-attempts-text').textContent = `Intento fallido. Restan ${left} intentos.`;
-        }
-      }
-    });
+    $('cat-foto-techo').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('cat-foto-techo-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.cat.bgImg = im; drawMeshEditor('cat'); }); };
+    $('btn-render-cat').onclick = renderCatDecor;
+    $('btn-dl-cat-sim').onclick = () => downloadDataUrl($('canvas-cat-final').toDataURL('image/png'), `plafon-${state.selectedCatalog}-90g.png`);
+    $('btn-ai-cat-sim').onclick = () => reviewSimWithAI('cat', 'canvas-cat-final', 'cat-output', 'Revisa esta propuesta decorativa de plafón con luz LED. Dime en máximo 120 palabras: (1) si el diseño encaja con el techo de la foto, (2) qué temperatura de luz LED conviene, (3) tres recomendaciones de ejecución en tablaroca.');
 
-    $('btn-pin-enter').addEventListener('click', async () => {
-      if (state.pinBuffer.length < 4) { showToast('Ingresa de 4 a 6 dígitos'); return; }
-      const h = await hashPin(state.pinBuffer);
-      if (h === state.security.pinHash) enterMainApp();
-      else { state.pinBuffer = ''; renderPinDots(); $('lock-status').textContent = 'PIN incorrecto. Intenta de nuevo.'; }
-    });
-
-    $('brand-home-btn').addEventListener('click', () => switchNav('view-home'));
-    $('btn-back-home').addEventListener('click', () => switchNav('view-home'));
-    document.querySelectorAll('[data-nav]').forEach((el) => { el.addEventListener('click', () => switchNav(el.dataset.nav)); });
-
-    $('btn-go-settings').addEventListener('click', () => switchNav('view-ajustes'));
-    $('btn-open-tips').addEventListener('click', openContextualTips);
-
-    $('btn-open-ai').addEventListener('click', () => {
-      if (!state.online) { showToast('Sin conexión a Internet'); return; }
-      const box = $('ai-chat-messages');
-      if (!box.children.length) {
-        appendAiMessage('bot', 'Hola, soy el Asistente IA de 90 Grados. Pregúntame sobre colocación de pisos, plafones, tablaroca, muros, boquillas, columnas o cómo usar la app.');
-      }
-      $('ai-modal').classList.remove('hidden');
-    });
-
-    $('ai-chat-form').addEventListener('submit', (e) => { e.preventDefault(); askAiAssistant($('ai-user-input').value); });
-    document.querySelectorAll('.quick-q').forEach((chip) => { chip.addEventListener('click', () => askAiAssistant(chip.dataset.q)); });
-
-    document.querySelectorAll('.subtab-bar .subtab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const group = btn.closest('.subtab-bar').dataset.group;
-        switchSubtab(group, btn.dataset.subtab);
-      });
-    });
-
-    $('piso-formato').addEventListener('change', (e) => { $('piso-custom-dims').classList.toggle('hidden', e.target.value !== 'custom'); });
-    $('btn-calc-piso').addEventListener('click', () => calculatePiso(true));
-    $('btn-piso-report').addEventListener('click', () => openClientPrompt(state.lastPisoCalc));
-
-    $('piso-foto-area').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('piso-foto-area-name').textContent = f.name;
-      loadImageFile(f, (img) => { state.images.pisoArea = img; state.quads.piso.pts = null; setupGuideCanvas('piso'); });
-    });
-    $('piso-foto-pieza').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('piso-foto-pieza-name').textContent = f.name;
-      loadImageFile(f, (img) => { state.images.pisoPieza = img; });
-    });
-    $('btn-reset-piso-quad').addEventListener('click', () => {
-      const c = $('canvas-piso-guide');
-      state.quads.piso.pts = defaultQuadForKind('piso', c.width, c.height);
-      drawGuideCanvas('piso');
-    });
-    bindQuadDrag('piso');
-
-    $('btn-render-piso-sim').addEventListener('click', renderPisoSimulation);
-    $('btn-ai-piso-sim').addEventListener('click', () => enhanceSimulationWithAi('piso'));
-    $('btn-dl-piso-sim').addEventListener('click', () => downloadDataUrl($('canvas-piso-sim').toDataURL('image/png'), 'simulacion-piso-90grados.png'));
-
-    $('btn-calc-plafon').addEventListener('click', () => calculatePlafon(true));
-    $('btn-plafon-report').addEventListener('click', () => openClientPrompt(state.lastPlafonCalc));
-
-    $('plaf-foto-panel').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('plaf-foto-panel-name').textContent = f.name;
-      loadImageFile(f, (img) => { state.images.plafPanel = img; });
-    });
-    $('plaf-foto-techo').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('plaf-foto-techo-name').textContent = f.name;
-      loadImageFile(f, (img) => { state.images.plafTecho = img; state.quads.plaf.pts = null; setupGuideCanvas('plaf'); });
-    });
-    $('btn-reset-plaf-quad').addEventListener('click', () => {
-      const c = $('canvas-plaf-guide');
-      state.quads.plaf.pts = defaultQuadForKind('plaf', c.width, c.height);
-      drawGuideCanvas('plaf');
-    });
-    bindQuadDrag('plaf');
-
-    $('btn-render-plaf-sim').addEventListener('click', renderPlafonSimulation);
-    $('btn-ai-plaf-sim').addEventListener('click', () => enhanceSimulationWithAi('plaf'));
-    $('btn-dl-plaf-sim').addEventListener('click', () => downloadDataUrl($('canvas-plaf-sim').toDataURL('image/png'), 'simulacion-plafon-90grados.png'));
-
-    $('cat-foto-techo').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('cat-foto-techo-name').textContent = f.name;
-      loadImageFile(f, (img) => { state.images.catTecho = img; });
-    });
-    $('btn-render-cat').addEventListener('click', renderDecorativeCatalog);
-    $('btn-dl-cat-sim').addEventListener('click', () => downloadDataUrl($('canvas-cat-sim').toDataURL('image/png'), `plafon-decorativo-${state.selectedCatalog}-90grados.png`));
-
-    document.querySelectorAll('input[name="muro-criterio"]').forEach((r) => { r.addEventListener('change', () => recalculateMuros(false)); });
-    $('col-sumar-acabado').addEventListener('change', () => recalculateMuros(false));
-    $('col-tipo').addEventListener('change', (e) => {
-      const isRed = e.target.value === 'redonda';
-      $('col-dims-cuad').classList.toggle('hidden', isRed);
-      $('col-dims-red').classList.toggle('hidden', !isRed);
-    });
-
-    $('btn-add-muro').addEventListener('click', () => {
-      const largo = userLenToMeters($('muro-largo').value);
-      const alto = userLenToMeters($('muro-alto').value);
-      if (!(largo > 0 && alto > 0)) { showToast('Ingresa largo y alto válidos.'); return; }
-      const nombre = $('muro-nombre').value.trim() || `Muro ${state.murosItems.length + 1}`;
-      state.murosItems.push({ nombre, largo, alto, area: largo * alto });
+    document.querySelectorAll('input[name="muro-criterio"]').forEach((r) => { r.onchange = recalcMuros; });
+    $('col-sumar-acabado').onchange = recalcMuros;
+    $('col-tipo').onchange = (e) => { const r = e.target.value === 'redonda'; $('col-dims-cuad').classList.toggle('hidden', r); $('col-dims-red').classList.toggle('hidden', !r); };
+    $('btn-add-muro').onclick = () => {
+      const l = inToM(parseFloat($('muro-largo').value)), a = inToM(parseFloat($('muro-alto').value));
+      if (!(l > 0 && a > 0)) return toast('Medidas inválidas');
+      state.murosItems.push({ nombre: $('muro-nombre').value.trim() || `Muro ${state.murosItems.length + 1}`, largo: l, alto: a, area: l * a });
       $('muro-nombre').value = ''; $('muro-largo').value = ''; $('muro-alto').value = '';
-      renderMurosLists(); recalculateMuros(true);
-    });
-
-    $('btn-add-vano').addEventListener('click', () => {
-      const ancho = userLenToMeters($('vano-ancho').value);
-      const alto = userLenToMeters($('vano-alto').value);
-      const cant = Math.max(1, parseInt($('vano-cant').value, 10) || 1);
-      const tipo = $('vano-tipo').value;
-      if (!(ancho > 0 && alto > 0)) { showToast('Ingresa ancho y alto válidos del vano.'); return; }
-      const nombre = $('vano-nombre').value.trim() || (tipo === 'puerta' ? 'Puerta' : 'Ventana');
-      const areaUnit = ancho * alto;
-      const boqUnit = tipo === 'puerta' ? (2 * alto + ancho) : (2 * alto + 2 * ancho);
-      state.vanosItems.push({ nombre, tipo, ancho, alto, cant, areaTotal: areaUnit * cant, boquillaTotal: boqUnit * cant });
-      $('vano-nombre').value = ''; $('vano-ancho').value = ''; $('vano-alto').value = ''; $('vano-cant').value = '1';
-      renderMurosLists(); recalculateMuros(true);
-    });
-
-    $('btn-add-col').addEventListener('click', () => {
-      const tipo = $('col-tipo').value;
-      const alto = userLenToMeters($('col-alto').value);
-      const cant = Math.max(1, parseInt($('col-cant').value, 10) || 1);
-      if (!(alto > 0)) { showToast('Ingresa la altura de la columna.'); return; }
-      let perim = 0, areaSec = 0, aristasUnit = 0;
-      if (tipo === 'cuadrada') {
-        const a = userLenToMeters($('col-lado-a').value);
-        const b = userLenToMeters($('col-lado-b').value);
-        if (!(a > 0 && b > 0)) { showToast('Ingresa Lado A y Lado B.'); return; }
-        perim = 2 * (a + b); areaSec = a * b; aristasUnit = 4 * alto;
+      renderMurosLists(); recalcMuros();
+    };
+    $('btn-add-vano').onclick = () => {
+      const w = inToM(parseFloat($('vano-ancho').value)), h = inToM(parseFloat($('vano-alto').value)), k = Math.max(1, parseInt($('vano-cant').value, 10) || 1), t = $('vano-tipo').value;
+      if (!(w > 0 && h > 0)) return toast('Medidas inválidas');
+      state.vanosItems.push({ nombre: $('vano-nombre').value.trim() || t, tipo: t, cant: k, areaTotal: w * h * k, boquillaTotal: (t === 'puerta' ? 2 * h + w : 2 * h + 2 * w) * k });
+      renderMurosLists(); recalcMuros();
+    };
+    $('btn-add-col').onclick = () => {
+      const t = $('col-tipo').value, h = inToM(parseFloat($('col-alto').value)), k = Math.max(1, parseInt($('col-cant').value, 10) || 1);
+      if (!(h > 0)) return toast('Altura inválida');
+      let per = 0, sec = 0, ar = 0;
+      if (t === 'cuadrada') {
+        const a = inToM(parseFloat($('col-lado-a').value)), b = inToM(parseFloat($('col-lado-b').value));
+        if (!(a > 0 && b > 0)) return toast('Lados inválidos');
+        per = 2 * (a + b); sec = a * b; ar = 4 * h;
       } else {
-        const diam = userLenToMeters($('col-diametro').value);
-        if (!(diam > 0)) { showToast('Ingresa el diámetro.'); return; }
-        perim = Math.PI * diam; areaSec = Math.PI * Math.pow(diam / 2, 2);
+        const d = inToM(parseFloat($('col-diametro').value));
+        if (!(d > 0)) return toast('Diámetro inválido');
+        per = Math.PI * d; sec = Math.PI * (d / 2) ** 2;
       }
-      state.colsItems.push({ tipo, alto, cant, areaLateral: perim * alto * cant, volumen: areaSec * alto * cant, aristasMl: aristasUnit * cant });
-      $('col-alto').value = ''; $('col-cant').value = '1';
-      renderMurosLists(); recalculateMuros(true);
-    });
-
-    $('btn-muros-report').addEventListener('click', () => { recalculateMuros(false); openClientPrompt(state.lastMurosCalc); });
-
-    $('foto-muro-input').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('foto-muro-name').textContent = f.name;
-      loadImageFile(f, (img) => { state.calibPhoto = { img, refPts: [], wallPts: [], lastResult: null }; drawCalibCanvas(); });
-    });
-
-    $('ref-preset').addEventListener('change', (e) => {
-      if (e.target.value !== 'custom') {
-        const mVal = parseFloat(e.target.value) || 0.28;
-        $('ref-meters').value = isImp() ? (mVal * M_TO_FT).toFixed(2) : mVal.toFixed(2);
+      state.colsItems.push({ tipo: t, alto: h, cant: k, areaLateral: per * h * k, volumen: sec * h * k, aristasMl: ar * k });
+      renderMurosLists(); recalcMuros();
+    };
+    $('btn-muros-report').onclick = () => {
+      recalcMuros();
+      if (state.murosItems.length || state.colsItems.length) {
+        pushHistory({
+          id: `H-${Date.now()}`, module: 'muros',
+          title: `Muros ${dispArea(state.lastMuros.areaTotalAcabados)}`,
+          summary: `Boquillas: ${dispLen(state.lastMuros.mlBoquillas)}`,
+          descuadreMaxCm: 0,
+          inputs: {
+            criterio: state.lastMuros.criterio,
+            sumarCols: state.lastMuros.sumarCols,
+            muros: JSON.parse(JSON.stringify(state.murosItems)),
+            vanos: JSON.parse(JSON.stringify(state.vanosItems)),
+            cols: JSON.parse(JSON.stringify(state.colsItems))
+          },
+          result: state.lastMuros
+        });
       }
-      updateCalibStatus();
-    });
-    $('ref-meters').addEventListener('input', updateCalibStatus);
+      state.activeReport = state.lastMuros; $('client-prompt-modal').classList.remove('hidden');
+    };
 
+    $('foto-muro-input').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('foto-muro-name').textContent = f.name; loadFileImg(f, (im) => { state.calibPhoto = { img: im, refPts: [], wallPts: [], lastResult: null }; drawCalibCanvas(); }); };
+    $('ref-preset').onchange = (e) => { if (e.target.value !== 'custom') $('ref-meters').value = isImp() ? (parseFloat(e.target.value) * FT_PER_M).toFixed(2) : e.target.value; updateCalibStatus(); };
+    $('ref-meters').oninput = updateCalibStatus;
     $('canvas-muro-foto').addEventListener('pointerdown', (e) => {
       const cp = state.calibPhoto; if (!cp.img) return;
-      const canvas = $('canvas-muro-foto');
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-      if (cp.refPts.length < 2) cp.refPts.push({ x, y });
-      else if (cp.wallPts.length < 4) cp.wallPts.push({ x, y });
+      const c = $('canvas-muro-foto'), r = c.getBoundingClientRect();
+      const pt = { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+      if (cp.refPts.length < 2) cp.refPts.push(pt); else if (cp.wallPts.length < 4) cp.wallPts.push(pt);
       drawCalibCanvas();
     });
-
-    $('btn-foto-undo').addEventListener('click', () => {
-      const cp = state.calibPhoto;
-      if (cp.wallPts.length > 0) cp.wallPts.pop();
-      else if (cp.refPts.length > 0) cp.refPts.pop();
-      drawCalibCanvas();
-    });
-
-    $('btn-foto-reset').addEventListener('click', () => {
-      state.calibPhoto.refPts = []; state.calibPhoto.wallPts = []; state.calibPhoto.lastResult = null;
-      drawCalibCanvas();
-    });
-
-    $('btn-foto-to-list').addEventListener('click', () => {
+    $('btn-foto-undo').onclick = () => { const cp = state.calibPhoto; if (cp.wallPts.length) cp.wallPts.pop(); else cp.refPts.pop(); drawCalibCanvas(); };
+    $('btn-foto-reset').onclick = () => { state.calibPhoto.refPts = []; state.calibPhoto.wallPts = []; drawCalibCanvas(); };
+    $('btn-foto-to-list').onclick = () => {
       const r = state.calibPhoto.lastResult; if (!r) return;
-      state.murosItems.push({ nombre: `Muro Foto ${state.murosItems.length + 1}`, largo: r.estW, alto: r.areaM2 / Math.max(0.1, r.estW), area: r.areaM2 });
-      renderMurosLists(); recalculateMuros(true); switchSubtab('muros', 'muros-rapidas');
-      showToast(`Agregado muro de ${fmtArea(r.areaM2)}`);
-    });
-
-    $('btn-foto-report').addEventListener('click', () => {
+      state.murosItems.push({ nombre: `Muro Foto ${state.murosItems.length + 1}`, largo: r.estW, alto: r.estH, area: r.areaM2 });
+      renderMurosLists(); recalcMuros(); switchSubtab('muros', 'muros-rapidas'); toast('Agregado');
+    };
+    $('btn-foto-report').onclick = () => {
       const r = state.calibPhoto.lastResult; if (!r) return;
-      const prev = [...state.murosItems];
-      state.murosItems = [{ nombre: 'Muro por fotografía calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }];
-      recalculateMuros(false);
-      const reportCopy = JSON.parse(JSON.stringify(state.lastMurosCalc));
-      state.murosItems = prev;
-      recalculateMuros(false);
-      openClientPrompt(reportCopy);
-    });
+      const sM = state.murosItems, sV = state.vanosItems, sC = state.colsItems, sL = state.lastMuros;
+      state.murosItems = [{ nombre: 'Muro Foto Calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }];
+      state.vanosItems = []; state.colsItems = [];
+      recalcMuros();
+      const rptCopy = state.lastMuros;
+      state.murosItems = sM; state.vanosItems = sV; state.colsItems = sC; state.lastMuros = sL;
+      renderMurosLists(); recalcMuros();
+      state.activeReport = rptCopy; $('client-prompt-modal').classList.remove('hidden');
+    };
 
-    $('btn-clear-history').addEventListener('click', () => {
-      state.history = []; safeWrite(STORAGE_KEYS.HISTORY, []); renderHistory(); showToast('Historial borrado');
-    });
-
-    document.querySelectorAll('#theme-selector .theme-card').forEach((btn) => {
-      btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
-    });
-
-    $('btn-save-ai-key').addEventListener('click', () => {
-      state.aiKey = $('cfg-ai-key').value.trim();
-      safeWrite(STORAGE_KEYS.AI_KEY, state.aiKey);
-      showToast('Clave IA guardada en tu equipo');
-    });
-
-    $('profile-form').addEventListener('submit', (e) => {
+    $('ai-chat-form').onsubmit = async (e) => {
       e.preventDefault();
-      state.profile = {
-        nombre: $('cfg-nombre').value.trim(),
-        tel: $('cfg-tel').value.trim(),
-        empresa: $('cfg-empresa').value.trim(),
-        telEmpresa: $('cfg-tel-empresa').value.trim()
-      };
-      safeWrite(STORAGE_KEYS.PROFILE, state.profile);
-      showToast('Perfil y membrete actualizados');
-    });
-
-    $('cfg-lock-enabled').addEventListener('change', (e) => {
-      if (e.target.checked && !state.security.pinHash) {
-        e.target.checked = false;
-        $('sec-msg').textContent = 'Primero crea un PIN de 4 a 6 dígitos para activar el bloqueo.';
-        showToast('Crea un PIN primero');
-        return;
+      const q = $('ai-input').value.trim(); if (!q) return;
+      $('ai-input').value = '';
+      state.chat.push({ role: 'user', text: q }); renderChatLog();
+      if (!isConstructionDomain(q)) {
+        state.chat.push({ role: 'ai', text: AI_REFUSAL }); writeLS(KEYS.CHAT, state.chat); renderChatLog(); return;
       }
-      state.security.lockEnabled = e.target.checked;
-      safeWrite(STORAGE_KEYS.SECURITY, state.security);
-      showToast(e.target.checked ? 'Bloqueo al iniciar activado' : 'Bloqueo desactivado');
-    });
+      try {
+        const res = await callConstructionAI({ prompt: q, history: state.chat.slice(-9, -1) });
+        state.chat.push({ role: 'ai', text: res.text });
+      } catch (err) {
+        state.chat.push({ role: 'ai', text: `Aviso: ${err.message}` });
+      }
+      writeLS(KEYS.CHAT, state.chat.slice(-30)); renderChatLog();
+    };
+    $('btn-clear-chat').onclick = () => { state.chat = []; writeLS(KEYS.CHAT, []); renderChatLog(); };
 
-    $('cfg-bio-enabled').addEventListener('change', async (e) => {
+    document.querySelectorAll('#theme-selector .theme-card').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
+    $('cfg-ai-provider').onchange = (e) => $('cfg-ai-url-wrap').classList.toggle('hidden', e.target.value !== 'custom');
+    $('btn-save-ai').onclick = () => {
+      state.aiCfg = { provider: $('cfg-ai-provider').value, apiKey: $('cfg-ai-key').value.trim(), customUrl: $('cfg-ai-url').value.trim() };
+      writeLS(KEYS.AI, state.aiCfg); toast('Configuración IA guardada localmente');
+    };
+    $('profile-form').onsubmit = (e) => {
+      e.preventDefault();
+      state.profile = { nombre: $('cfg-nombre').value.trim(), tel: $('cfg-tel').value.trim(), empresa: $('cfg-empresa').value.trim(), telEmpresa: $('cfg-tel-empresa').value.trim() };
+      writeLS(KEYS.PROFILE, state.profile); toast('Membrete actualizado');
+    };
+    $('cfg-lock-enabled').onchange = (e) => {
+      if (e.target.checked && !state.security.pinHash) { e.target.checked = false; return toast('Crea primero un PIN'); }
+      state.security.lockEnabled = e.target.checked; writeLS(KEYS.SECURITY, state.security);
+    };
+    $('cfg-bio-enabled').onchange = async (e) => {
       if (e.target.checked) {
-        if (!state.security.pinHash) { e.target.checked = false; showToast('Primero guarda un PIN de respaldo'); return; }
-        const res = await registerLocalWebAuthn();
-        if (res.ok) {
-          state.security.bioEnabled = true; state.security.credId = res.credId;
-          safeWrite(STORAGE_KEYS.SECURITY, state.security);
-          $('sec-msg').textContent = 'Huella / FaceID local activado.'; showToast('Biometría activada');
-        } else {
-          e.target.checked = false; $('sec-msg').textContent = res.msg; showToast(res.msg);
-        }
-      } else {
-        state.security.bioEnabled = false; safeWrite(STORAGE_KEYS.SECURITY, state.security); showToast('Biometría desactivada');
-      }
-    });
+        if (!state.security.pinHash) { e.target.checked = false; return toast('Guarda un PIN primero'); }
+        const res = await registerWebAuthn();
+        if (res.ok) { state.security.bioEnabled = true; state.security.credId = res.credId; writeLS(KEYS.SECURITY, state.security); toast('Biometría activada'); }
+        else { e.target.checked = false; $('sec-msg').textContent = res.msg; }
+      } else { state.security.bioEnabled = false; writeLS(KEYS.SECURITY, state.security); }
+    };
+    $('btn-save-pin').onclick = async () => {
+      const p1 = $('cfg-pin-new').value.trim(), p2 = $('cfg-pin-confirm').value.trim();
+      if (!/^\d{4,6}$/.test(p1) || p1 !== p2) { $('sec-msg').textContent = 'PIN de 4-6 dígitos que coincida.'; return; }
+      state.security.pinHash = await hashPin(p1); state.security.lockEnabled = true; writeLS(KEYS.SECURITY, state.security);
+      $('cfg-lock-enabled').checked = true; $('cfg-pin-new').value = ''; $('cfg-pin-confirm').value = ''; $('sec-msg').textContent = 'PIN SHA-256 guardado.';
+    };
 
-    $('btn-save-pin').addEventListener('click', async () => {
-      const p1 = $('cfg-pin-new').value.trim();
-      const p2 = $('cfg-pin-confirm').value.trim();
-      if (!/^\d{4,6}$/.test(p1)) { $('sec-msg').textContent = 'El PIN debe tener entre 4 y 6 dígitos.'; return; }
-      if (p1 !== p2) { $('sec-msg').textContent = 'Los PIN no coinciden.'; return; }
-      state.security.pinHash = await hashPin(p1);
-      state.security.lockEnabled = true;
-      safeWrite(STORAGE_KEYS.SECURITY, state.security);
-      $('cfg-lock-enabled').checked = true;
-      $('cfg-pin-new').value = ''; $('cfg-pin-confirm').value = '';
-      $('sec-msg').textContent = 'PIN guardado con SHA-256 y bloqueo activado.';
-      showToast('PIN guardado');
-    });
+    $('btn-dl-icon-192').onclick = () => downloadDataUrl(state.icons.png192, 'icon-192.png');
+    $('btn-dl-icon-512').onclick = () => downloadDataUrl(state.icons.png512, 'icon-512.png');
+    $('btn-open-privacy').onclick = () => {
+      $('info-modal-title').textContent = 'Privacidad Online y Offline';
+      $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas \"IA de Obra\" o \"Revisar con IA\", se envía esa consulta/imagen a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos ni fotos privadas de clientes.</li></ul>`;
+      $('info-modal').classList.remove('hidden');
+    };
+    $('btn-open-install').onclick = () => {
+      $('info-modal-title').textContent = 'Instalación y Empaquetado';
+      $('info-modal-body').innerHTML = `<ul><li><strong>Android Chrome:</strong> Menú ⋮ → Instalar aplicación.</li><li><strong>iOS Safari:</strong> Compartir → Agregar a inicio.</li><li><strong>Huawei:</strong> Menú → Agregar a pantalla de inicio.</li><li><strong>APK / IPA:</strong> Descarga <code>icon-192.png</code> e <code>icon-512.png</code> y empaqueta con PWABuilder o Capacitor.</li></ul>`;
+      $('info-modal').classList.remove('hidden');
+    };
 
-    $('btn-dl-icon-192').addEventListener('click', () => downloadDataUrl(state.icons.png192, 'icon-192.png'));
-    $('btn-dl-icon-512').addEventListener('click', () => downloadDataUrl(state.icons.png512, 'icon-512.png'));
-    $('btn-open-install').addEventListener('click', () => openInfoModal('install'));
-    $('btn-open-privacy').addEventListener('click', () => openInfoModal('privacy'));
-
-    $('client-prompt-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const cli = $('rpt-cliente').value.trim();
-      const esp = $('rpt-espacio').value.trim();
-      $('client-prompt-modal').classList.add('hidden');
-      renderReportPreview(cli, esp);
-    });
-
-    $('btn-print-pdf').addEventListener('click', () => window.print());
-    $('btn-share-wa').addEventListener('click', () => {
-      const url = `https://wa.me/?text=${encodeURIComponent(state.currentWaText)}`;
-      window.open(url, '_blank', 'noopener');
-    });
-
-    document.querySelectorAll('[data-close]').forEach((btn) => {
-      btn.addEventListener('click', () => $(btn.dataset.close).classList.add('hidden'));
-    });
+    $('btn-clear-history').onclick = () => { state.history = []; writeLS(KEYS.HISTORY, []); renderHistory(); };
+    $('client-prompt-form').onsubmit = (e) => { e.preventDefault(); $('client-prompt-modal').classList.add('hidden'); renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim()); };
+    $('btn-print-pdf').onclick = () => window.print();
+    $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
+    document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => $(b.dataset.close).classList.add('hidden'); });
   }
 
-  function registerServiceWorker() {
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+  function syncCfgUI() {
+    $('cfg-nombre').value = state.profile.nombre || '';
+    $('cfg-tel').value = state.profile.tel || '';
+    $('cfg-empresa').value = state.profile.empresa || '';
+    $('cfg-tel-empresa').value = state.profile.telEmpresa || '';
+    $('cfg-lock-enabled').checked = !!state.security.lockEnabled;
+    $('cfg-bio-enabled').checked = !!state.security.bioEnabled;
+    $('cfg-ai-provider').value = state.aiCfg.provider || 'gemini';
+    $('cfg-ai-key').value = state.aiCfg.apiKey || '';
+    $('cfg-ai-url').value = state.aiCfg.customUrl || '';
+    $('cfg-ai-url-wrap').classList.toggle('hidden', state.aiCfg.provider !== 'custom');
+  }
+
+  function renderCatalogCards() {
+    const thumbs = {
+      cajillo: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#1E293B"/><rect x="10" y="10" width="100" height="50" fill="#E2E8F0"/><rect x="24" y="20" width="72" height="30" fill="#64748B" stroke="#FDE68A" stroke-width="2.5"/></svg>',
+      isla: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#334155"/><rect x="26" y="16" width="68" height="38" fill="#F8FAFC" stroke="#FDE68A" stroke-width="3"/></svg>',
+      reticula: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#475569"/><g fill="#F1F5F9" stroke="#1E293B" stroke-width="2"><rect x="12" y="10" width="28" height="22"/><rect x="46" y="10" width="28" height="22"/><rect x="80" y="10" width="28" height="22"/><rect x="12" y="38" width="28" height="22"/><rect x="46" y="38" width="28" height="22"/><rect x="80" y="38" width="28" height="22"/></g></svg>',
+      boveda: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#334155"/><path d="M16 56 Q60 10 104 56 Z" fill="#F8FAFC" stroke="#FDE68A" stroke-width="2.5"/></svg>',
+      listones: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#1E293B"/><g fill="#D97706"><rect x="14" y="10" width="92" height="8"/><rect x="14" y="24" width="92" height="8"/><rect x="14" y="38" width="92" height="8"/><rect x="14" y="52" width="92" height="8"/></g></svg>'
+    };
+    $('catalog-grid').innerHTML = CATALOG.map((d) => `<button type="button" class="cat-card ${d.id === state.selectedCatalog ? 'active' : ''}" data-cat="${d.id}">${thumbs[d.id]}<strong>${esc(d.name)}</strong><small>${esc(d.desc)}</small></button>`).join('');
+    $('catalog-grid').querySelectorAll('.cat-card').forEach((b) => { b.onclick = () => { state.selectedCatalog = b.dataset.cat; renderCatalogCards(); }; });
   }
 
   function init() {
-    state.profile = safeRead(STORAGE_KEYS.PROFILE, state.profile);
-    state.theme = safeRead(STORAGE_KEYS.THEME, 'ingenieria');
-    state.unit = safeRead(STORAGE_KEYS.UNIT, 'metric');
-    state.aiKey = safeRead(STORAGE_KEYS.AI_KEY, '');
-    state.security = safeRead(STORAGE_KEYS.SECURITY, state.security);
-    state.history = safeRead(STORAGE_KEYS.HISTORY, []);
-    state.usage = safeRead(STORAGE_KEYS.USAGE, { piso: 0, plafon: 0, muros: 0 });
+    state.profile = readLS(KEYS.PROFILE, state.profile);
+    state.theme = readLS(KEYS.THEME, 'ingenieria');
+    state.units = readLS(KEYS.UNITS, 'metric');
+    state.security = readLS(KEYS.SECURITY, state.security);
+    state.history = readLS(KEYS.HISTORY, []);
+    state.aiCfg = readLS(KEYS.AI, state.aiCfg);
+    state.chat = readLS(KEYS.CHAT, []);
 
-    initIconsAndManifest();
+    initIcons();
     applyTheme(state.theme);
-    syncProfileUI();
-    updateUnitLabelsAndInputs();
-    renderCatalogGrid();
+    syncUnitLabels();
+    syncCfgUI();
+    renderCatalogCards();
     renderMurosLists();
-    recalculateMuros(false);
+    recalcMuros();
     renderHistory();
     drawCalibCanvas();
+    drawMeshEditor('piso');
+    drawMeshEditor('plafon');
+    drawMeshEditor('cat');
+    updateNetworkUI();
     bindEvents();
-    registerServiceWorker();
-    syncConnectivityUI();
 
-    const finishSplash = () => {
-      const splashEl = $('splash-screen');
-      if (splashEl) splashEl.classList.add('hidden');
-      const onboarded = safeRead(STORAGE_KEYS.ONBOARDED, false);
-      if (state.security.lockEnabled && state.security.pinHash) {
-        showLockScreen();
-      } else if (!onboarded) {
-        const obEl = $('onboarding-screen');
-        if (obEl) obEl.classList.remove('hidden');
-        else enterMainApp();
-      } else {
-        enterMainApp();
-      }
-    };
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
-    setTimeout(finishSplash, 1000);
     setTimeout(() => {
-      const splashEl = $('splash-screen');
-      if (splashEl && !splashEl.classList.contains('hidden')) {
-        splashEl.classList.add('hidden');
-        enterMainApp();
-      }
-    }, 2600);
+      const ob = readLS(KEYS.ONBOARDED, false);
+      if (state.security.lockEnabled && state.security.pinHash) showLock();
+      else if (!ob) { $('splash-screen').classList.add('hidden'); $('onboarding-screen').classList.remove('hidden'); }
+      else enterApp();
+    }, 1000);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  document.addEventListener('DOMContentLoaded', init);
 })();
-```
