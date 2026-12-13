@@ -1,5 +1,5 @@
 /* 90 Grados — Precisión en Obra | Service Worker (red primero, caché de respaldo) */
-const CACHE_NAME = '90-grados-prod-v4';
+const CACHE_NAME = '90-grados-prod-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
