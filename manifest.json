@@ -1,7 +1,8 @@
 {
+  "id": "./index.html",
   "name": "90 Grados — Precisión en Obra",
   "short_name": "90 Grados",
-  "description": "Calculadora geométrica de obra, simulador visual offline, anti-cuchillas e informes membretados para la construcción en México.",
+  "description": "PWA híbrida Online/Offline de ingeniería y construcción en México: descuadre, anti-cuchillas, muros, fotomontaje en perspectiva e IA de obra.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
