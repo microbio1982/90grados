@@ -1,5 +1,5 @@
-/* 90 Grados — Precisión en Obra | Service Worker (red primero, caché de respaldo) */
-const CACHE_NAME = '90-grados-prod-v5';
+/* 90 Grados — Precisión en Obra (Híbrida Beta) | Service Worker */
+const CACHE_NAME = '90-grados-hybrid-beta-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,6 @@ const CORE_ASSETS = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      // Tolerante: si un archivo falta, no se cancela toda la instalación
       .then((c) => Promise.all(CORE_ASSETS.map((u) => c.add(u).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
@@ -30,7 +29,6 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // Las llamadas a la IA (otro dominio) nunca se interceptan
   if (url.origin !== self.location.origin) return;
 
   e.respondWith(
