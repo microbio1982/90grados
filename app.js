@@ -2545,14 +2545,35 @@ Explica siempre con claridad, paso a paso, con términos prácticos de obra y f�
     registerServiceWorker();
     syncConnectivityUI();
 
-    setTimeout(() => {
+    const finishSplash = () => {
+      const splashEl = $('splash-screen');
+      if (splashEl) splashEl.classList.add('hidden');
       const onboarded = safeRead(STORAGE_KEYS.ONBOARDED, false);
-      if (state.security.lockEnabled && state.security.pinHash) showLockScreen();
-      else if (!onboarded) { $('splash-screen').classList.add('hidden'); $('onboarding-screen').classList.remove('hidden'); }
-      else enterMainApp();
-    }, 1000);
+      if (state.security.lockEnabled && state.security.pinHash) {
+        showLockScreen();
+      } else if (!onboarded) {
+        const obEl = $('onboarding-screen');
+        if (obEl) obEl.classList.remove('hidden');
+        else enterMainApp();
+      } else {
+        enterMainApp();
+      }
+    };
+
+    setTimeout(finishSplash, 1000);
+    setTimeout(() => {
+      const splashEl = $('splash-screen');
+      if (splashEl && !splashEl.classList.contains('hidden')) {
+        splashEl.classList.add('hidden');
+        enterMainApp();
+      }
+    }, 2600);
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 ```
