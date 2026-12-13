@@ -1,18 +1,18 @@
 /* ============================================================================
-   90 Grados — Precisión en Obra (PWA Híbrida Online + Offline-First, es-MX)
+   90 Grados — Precisión en Obra (Híbrida Beta · Online + Offline-First, es-MX)
    ============================================================================ */
 (() => {
   'use strict';
 
   const KEYS = {
-    PROFILE: '90g_profile_v3',
-    ONBOARDED: '90g_onboarded_v3',
-    THEME: '90g_theme_v3',
-    UNITS: '90g_units_v3',
-    SECURITY: '90g_security_v3',
-    HISTORY: '90g_history_v3',
-    AI: '90g_ai_cfg_v3',
-    CHAT: '90g_ai_chat_v3'
+    PROFILE: '90g_profile_beta_v1',
+    ONBOARDED: '90g_onboarded_beta_v1',
+    THEME: '90g_theme_beta_v1',
+    UNITS: '90g_units_beta_v1',
+    SECURITY: '90g_security_beta_v1',
+    HISTORY: '90g_history_beta_v1',
+    AI: '90g_ai_cfg_beta_v1',
+    CHAT: '90g_ai_chat_beta_v1'
   };
 
   const FT_PER_M = 3.28084;
@@ -20,14 +20,12 @@
   const IN_PER_CM = 0.3937;
   const YD3_PER_M3 = 1.30795;
 
-  // Modelos Gemini del plan GRATIS, en orden de preferencia. Si uno falla (404/429) se prueba el siguiente.
-  // Si Google cambia nombres, edita solo esta lista.
   const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
 
   const AI_REFUSAL = 'Soy el asistente técnico de 90 Grados. Solo puedo ayudarte con dudas sobre colocación de pisos, plafones, tablaroca, muros, albañilería y el uso de esta aplicación.';
 
   const AI_SYSTEM_PROMPT = `Eres el asistente técnico oficial de "90 Grados — Precisión en Obra" (México).
-REGLA ESTRICTA DE DOMINIO: Responde ÚNICAMENTE sobre colocación de pisos (vitropiso, porcelanato, duela, adhesivos, llanas, boquillas, zoclo, descuadres), falsos plafones y tablaroca (canal listón, postes, retícula 61x61, anti-cuchillas, redimix), muros/albañilería (aplanados, pintura, vanos, columnas, plomada), guías paso a paso para aprendices o cómo usar la app 90 Grados.
+REGLA ESTRICTA DE DOMINIO: Responde ÚNICAMENTE sobre colocación de pisos (vitropiso, porcelanato, duela, entortado, adhesivos, llanas, boquillas, zoclo, descuadres), falsos plafones y muros de tablaroca (canal listón, postes, retícula 61x61, anti-cuchillas, redimix), muros/albañilería (yeso, mortero, estuco, pintura, impermeabilizante, vanos, columnas, plomada), guías paso a paso para aprendices o cómo usar la app 90 Grados.
 Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (política, deportes, recetas, chistes, programación general, etc.), niégate amablemente respondiendo EXACTAMENTE:
 "${AI_REFUSAL}"`;
 
@@ -39,9 +37,23 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     { id: 'listones', name: 'Listones / Vigas', desc: 'Vigas lineales contemporáneas' }
   ];
 
+  // 8 slots de imagen por tema:
+  // 0: Inicio / Principal | 1: Piso | 2: Plafón y Tablaroca | 3: Muros | 4: Historial | 5: Configuración | 6: Consejos | 7: Chat IA
+  const SCENE_SLOTS = [
+    'inicio',
+    'piso',
+    'plafon',
+    'muros',
+    'historial',
+    'ajustes',
+    'consejos',
+    'ia'
+  ];
+
   const state = {
     currentView: 'view-home',
     currentSubtab: 'piso-calc',
+    activeModal: '',
     units: 'metric',
     theme: 'ingenieria',
     profile: { nombre: '', tel: '', empresa: '', telEmpresa: '' },
@@ -53,6 +65,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     bioAttempts: 0,
     lastPiso: null,
     lastPlafon: null,
+    lastTablarocaMuro: null,
     lastMuros: null,
     activeReport: null,
     waText: '',
@@ -79,10 +92,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   };
 
   const $ = (id) => document.getElementById(id);
-  // El HTML usa el prefijo 'plaf-' para el plafón; el estado interno usa 'plafon'
   const P = (key) => (key === 'plafon' ? 'plaf' : key);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const fmt = (n, d = 2) => Number(n || 0).toFixed(d);
+  const fmtMoney = (n) => `$${Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function toast(msg) {
@@ -132,9 +145,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
     ['piso-frente', 'piso-fondo', 'piso-izq', 'piso-der', 'piso-d1', 'piso-d2', 'piso-puertas',
      'plaf-frente', 'plaf-fondo', 'plaf-izq', 'plaf-der', 'plaf-d1', 'plaf-d2',
+     'tr-muro-largo', 'tr-muro-alto',
      'muro-largo', 'muro-alto', 'vano-ancho', 'vano-alto', 'col-alto', 'col-lado-a', 'col-lado-b', 'col-diametro', 'ref-meters'
     ].forEach((id) => convertInputValue(id, lenF));
-    ['piso-custom-w', 'piso-custom-l', 'piso-desnivel'].forEach((id) => convertInputValue(id, smF));
+    ['piso-custom-w', 'piso-custom-l', 'piso-desnivel', 'tr-muro-descuadre'].forEach((id) => convertInputValue(id, smF));
     convertInputValue('piso-caja-m2', arF);
 
     state.units = newUnit;
@@ -142,22 +156,28 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     syncUnitLabels();
     if (state.lastPiso) calculatePiso(false);
     if (state.lastPlafon) calculatePlafon(false);
+    if (state.lastTablarocaMuro) calculateTablarocaMuro();
     recalcMuros();
     updateCalibStatus();
     toast(toImp ? 'Unidades: Imperial (ft / in)' : 'Unidades: Métrico (m / cm)');
   }
 
   /* ==========================================================================
-     2. LOGOTIPO OFICIAL, ÍCONOS PNG Y FONDOS SVG DETALLADOS POR OFICIO
+     2. ESCUADRA 90° + CEREBRO TECNOLÓGICO + 8 IMÁGENES POR TEMA
      ========================================================================== */
   function getLogoSVG(size = 120) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-      <rect width="120" height="120" rx="22" fill="#0F172A"/>
+      <rect width="120" height="120" rx="22" fill="#0B1220"/>
       <g stroke="#1E293B" stroke-width="1"><path d="M20 0v120M40 0v120M60 0v120M80 0v120M100 0v120M0 20h120M0 40h120M0 60h120M0 80h120M0 100h120"/></g>
-      <path d="M24 20 H40 V80 H100 V96 H24 Z" fill="#F59E0B"/>
-      <g stroke="#0F172A" stroke-width="1.8"><line x1="24" y1="36" x2="31" y2="36"/><line x1="24" y1="52" x2="31" y2="52"/><line x1="24" y1="68" x2="31" y2="68"/><line x1="56" y1="96" x2="56" y2="89"/><line x1="72" y1="96" x2="72" y2="89"/><line x1="88" y1="96" x2="88" y2="89"/></g>
-      <path d="M40 54 A26 26 0 0 1 66 80" fill="none" stroke="#06B6D4" stroke-width="3.5" stroke-dasharray="4 3"/>
-      <text x="53" y="64" fill="#06B6D4" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="25">90°</text>
+      <path d="M58 22 C40 22 28 36 28 56 C28 74 36 88 46 95 L58 95 Z" fill="rgba(212,175,55,0.12)" stroke="#D4AF37" stroke-width="1.8"/>
+      <path d="M62 22 C80 22 92 36 92 56 C92 74 84 88 74 95 L62 95 Z" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.8"/>
+      <g stroke="#38BDF8" stroke-width="1.4" fill="none">
+        <circle cx="74" cy="40" r="3"/><circle cx="81" cy="52" r="3"/><circle cx="75" cy="68" r="3"/>
+        <path d="M65 34h6l3 6M65 52h13M65 74h7l3-6"/>
+      </g>
+      <path d="M22 22 H40 V78 H98 V96 H22 Z" fill="#D4AF37" stroke="#0B1220" stroke-width="1.5"/>
+      <g stroke="#0B1220" stroke-width="1.6"><line x1="22" y1="36" x2="29" y2="36"/><line x1="22" y1="50" x2="29" y2="50"/><line x1="22" y1="64" x2="29" y2="64"/><line x1="54" y1="96" x2="54" y2="89"/><line x1="68" y1="96" x2="68" y2="89"/><line x1="82" y1="96" x2="82" y2="89"/></g>
+      <text x="48" y="64" fill="#FDE68A" stroke="#0B1220" stroke-width="1.2" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="24">90°</text>
     </svg>`;
   }
 
@@ -170,28 +190,43 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   function drawLogoCanvas(ctx, x, y, size) {
     const s = size / 120;
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    ctx.fillStyle = '#0F172A'; roundRect(ctx, 0, 0, 120, 120, 22); ctx.fill();
+    ctx.fillStyle = '#0B1220'; roundRect(ctx, 0, 0, 120, 120, 22); ctx.fill();
     ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1;
     for (let g = 20; g < 120; g += 20) {
       ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 120); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(120, g); ctx.stroke();
     }
-    ctx.fillStyle = '#F59E0B';
-    ctx.beginPath(); ctx.moveTo(24, 20); ctx.lineTo(40, 20); ctx.lineTo(40, 80); ctx.lineTo(100, 80); ctx.lineTo(100, 96); ctx.lineTo(24, 96); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 1.8;
-    [36, 52, 68].forEach((yy) => { ctx.beginPath(); ctx.moveTo(24, yy); ctx.lineTo(31, yy); ctx.stroke(); });
-    [56, 72, 88].forEach((xx) => { ctx.beginPath(); ctx.moveTo(xx, 96); ctx.lineTo(xx, 89); ctx.stroke(); });
-    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 3.5; ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.arc(40, 80, 26, -Math.PI / 2, 0); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#06B6D4'; ctx.font = '900 25px system-ui, Arial, sans-serif'; ctx.fillText('90°', 52, 64);
+    // Hemisferio izquierdo (obra / precisión)
+    ctx.fillStyle = 'rgba(212,175,55,0.14)'; ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(58, 22); ctx.bezierCurveTo(36, 22, 26, 40, 28, 62); ctx.bezierCurveTo(29, 78, 37, 89, 46, 95); ctx.lineTo(58, 95); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Hemisferio derecho (IA / red neuronal)
+    ctx.fillStyle = 'rgba(56,189,248,0.14)'; ctx.strokeStyle = '#38BDF8';
+    ctx.beginPath(); ctx.moveTo(62, 22); ctx.bezierCurveTo(84, 22, 94, 40, 92, 62); ctx.bezierCurveTo(91, 78, 83, 89, 74, 95); ctx.lineTo(62, 95); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Nodos de red neuronal
+    ctx.strokeStyle = '#38BDF8'; ctx.fillStyle = '#38BDF8'; ctx.lineWidth = 1.5;
+    [[74, 38], [82, 52], [75, 68]].forEach(([nx, ny]) => {
+      ctx.beginPath(); ctx.arc(nx, ny, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(65, ny); ctx.lineTo(nx, ny); ctx.stroke();
+    });
+    // Escuadra dorada 90°
+    ctx.fillStyle = '#D4AF37';
+    ctx.beginPath(); ctx.moveTo(22, 22); ctx.lineTo(40, 22); ctx.lineTo(40, 78); ctx.lineTo(98, 78); ctx.lineTo(98, 96); ctx.lineTo(22, 96); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#0B1220'; ctx.lineWidth = 1.6;
+    [36, 50, 64].forEach((yy) => { ctx.beginPath(); ctx.moveTo(22, yy); ctx.lineTo(29, yy); ctx.stroke(); });
+    [54, 68, 82].forEach((xx) => { ctx.beginPath(); ctx.moveTo(xx, 96); ctx.lineTo(xx, 89); ctx.stroke(); });
+    ctx.fillStyle = '#FDE68A'; ctx.font = '900 24px system-ui, Arial, sans-serif';
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0B1220'; ctx.strokeText('90°', 48, 64);
+    ctx.fillText('90°', 48, 64);
     ctx.restore();
   }
 
   function initIcons() {
-    $('splash-logo').innerHTML = getLogoSVG(116);
-    $('onboarding-logo').innerHTML = getLogoSVG(56);
-    $('lock-logo').innerHTML = getLogoSVG(56);
-    $('header-logo').innerHTML = getLogoSVG(38);
+    $('splash-logo').innerHTML = getLogoSVG(124);
+    $('onboarding-logo').innerHTML = getLogoSVG(58);
+    $('lock-logo').innerHTML = getLogoSVG(58);
+    $('header-logo').innerHTML = getLogoSVG(40);
     const makePng = (sz) => {
       const c = document.createElement('canvas'); c.width = sz; c.height = sz;
       drawLogoCanvas(c.getContext('2d'), 0, 0, sz); return c.toDataURL('image/png');
@@ -203,8 +238,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     if (location.protocol.startsWith('http')) {
       try {
         const man = {
-          id: './index.html', name: '90 Grados — Precisión en Obra', short_name: '90 Grados',
-          start_url: location.href, display: 'standalone', background_color: '#0F172A', theme_color: '#0F172A', lang: 'es-MX',
+          id: './index.html', name: '90 Grados — Precisión en Obra (Híbrida Beta)', short_name: '90 Grados',
+          start_url: location.href, display: 'standalone', background_color: '#0D131F', theme_color: '#0D131F', lang: 'es-MX',
           icons: [
             { src: state.icons.png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
             { src: state.icons.png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
@@ -220,54 +255,111 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     document.body.appendChild(a); a.click(); a.remove(); toast(`Descargado: ${name}`);
   }
 
-  function getThemeToolSVG(theme) {
-    if (theme === 'albanileria') {
-      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#F97316" fill="none" stroke-width="2">
-        <rect x="40" y="390" width="130" height="60" rx="3"/><rect x="175" y="390" width="130" height="60" rx="3"/>
-        <rect x="105" y="325" width="130" height="60" rx="3"/><rect x="240" y="325" width="130" height="60" rx="3"/>
-        <path d="M460 190 L555 125 L595 165 L500 230 Z" stroke="#FACC15" stroke-width="2.6"/>
-        <path d="M575 145 L625 95" stroke="#FACC15" stroke-width="4"/><rect x="615" y="75" width="38" height="18" rx="6" transform="rotate(-45 625 90)" stroke="#F97316"/>
-        <line x1="690" y1="60" x2="690" y2="330" stroke="#FACC15" stroke-dasharray="6 4"/>
-        <polygon points="690,375 674,330 706,330" stroke="#FACC15" fill="rgba(250,204,21,0.2)"/>
-        <line x1="30" y1="320" x2="760" y2="320" stroke-dasharray="10 6"/>
-      </g></svg>`;
-    }
-    if (theme === 'tablaroca') {
-      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#38BDF8" fill="none" stroke-width="1.8">
-        <path d="M0 90h800M0 180h800M0 270h800M0 360h800M0 450h800"/><path d="M120 0v600M240 0v600M360 0v600M480 0v600M600 0v600M720 0v600"/>
-        <path d="M120 120 h380 v28 h-380 z" stroke="#F59E0B" stroke-width="2.4"/>
-        <path d="M540 170 L660 170 L690 195 L540 195 Z" stroke="#F59E0B" stroke-width="2.4"/>
-        <polygon points="690,195 725,180 690,170" fill="rgba(245,158,11,0.25)"/>
-        <line x1="360" y1="0" x2="360" y2="600" stroke="#F59E0B" stroke-dasharray="12 6"/>
-      </g></svg>`;
-    }
-    if (theme === 'piso') {
-      return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#10B981" fill="none" stroke-width="2">
-        <path d="M60 390 L400 220 L740 390 L400 560 Z"/>
-        <path d="M145 348 L485 518M230 305 L570 475M315 262 L655 432"/><path d="M145 432 L485 262M230 475 L570 305M315 518 L655 348"/>
-        <rect x="520" y="95" width="130" height="75" rx="4" stroke="#F59E0B" stroke-width="2.5"/>
-        <path d="M520 170 l13 14 13-14 13 14 13-14 13 14 13-14 13 14 13-14 13 14 13-14" stroke="#F59E0B" stroke-width="2.5"/>
-        <path d="M135 120 h46 M158 97 v46" stroke="#F59E0B" stroke-width="6"/>
-        <rect x="260" y="95" width="66" height="66" rx="14" stroke="#06B6D4"/><path d="M326 140 h65" stroke="#06B6D4" stroke-width="3"/>
-      </g></svg>`;
-    }
-    return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><g stroke="#06B6D4" fill="none" stroke-width="1.8">
-      <rect x="85" y="95" width="630" height="410"/>
-      <rect x="530" y="130" width="150" height="42" rx="6" stroke="#F59E0B" stroke-width="2.4"/>
-      <circle cx="575" cy="151" r="10" stroke="#F59E0B"/><circle cx="635" cy="151" r="10" stroke="#F59E0B"/>
-      <line x1="85" y1="65" x2="715" y2="65" stroke="#F59E0B"/><line x1="85" y1="53" x2="85" y2="77" stroke="#F59E0B"/><line x1="715" y1="53" x2="715" y2="77" stroke="#F59E0B"/>
-      <line x1="85" y1="300" x2="715" y2="300" stroke="#EF4444" stroke-dasharray="12 6"/>
-      <line x1="400" y1="95" x2="400" y2="505" stroke="#EF4444" stroke-dasharray="12 6"/>
-      <circle cx="400" cy="300" r="85" stroke-dasharray="6 5"/>
-    </g></svg>`;
+  // Genera 8 escenas SVG distintas por tema (32 escenas en total)
+  function getThemeSceneSVG(theme, slotIdx) {
+    const idx = clamp(slotIdx, 0, 7);
+    const palettes = {
+      ingenieria: { primary: '#D4AF37', secondary: '#64A6BD', grid: '#1E293B', tag: 'ING · 0' + (idx + 1) },
+      albanileria: { primary: '#F97316', secondary: '#FACC15', grid: '#2B1F19', tag: 'OBRA · 0' + (idx + 1) },
+      tablaroca: { primary: '#38BDF8', secondary: '#F59E0B', grid: '#162438', tag: 'TAB · 0' + (idx + 1) },
+      piso: { primary: '#10B981', secondary: '#F59E0B', grid: '#182433', tag: 'PISO · 0' + (idx + 1) }
+    };
+    const p = palettes[theme] || palettes.ingenieria;
+
+    // 8 composiciones distintas según el botón/sección
+    const compositions = [
+      // 0: Interfaz principal (escuadra 90° + ejes ortogonales)
+      `<rect x="90" y="95" width="620" height="410" rx="12" stroke="${p.grid}" stroke-width="2"/>
+       <path d="M150 430 V160 H420" stroke="${p.primary}" stroke-width="5"/>
+       <path d="M150 370 A60 60 0 0 1 210 430" stroke="${p.secondary}" stroke-width="3" stroke-dasharray="6 4"/>
+       <circle cx="540" cy="270" r="95" stroke="${p.secondary}" stroke-width="1.8" stroke-dasharray="5 5"/>
+       <line x1="90" y1="300" x2="710" y2="300" stroke="${p.primary}" stroke-width="1" stroke-dasharray="10 8"/>`,
+
+      // 1: Descuadre y Colocación de Piso (retícula isométrica + hilo maestro + entortado)
+      `<polygon points="400,150 700,300 400,450 100,300" stroke="${p.primary}" stroke-width="2.5"/>
+       <line x1="250" y1="225" x2="550" y2="375" stroke="${p.secondary}" stroke-width="2"/>
+       <line x1="550" y1="225" x2="250" y2="375" stroke="${p.secondary}" stroke-width="2"/>
+       <line x1="120" y1="490" x2="680" y2="490" stroke="${p.primary}" stroke-width="3.5" stroke-dasharray="12 6"/>
+       <rect x="130" y="110" width="90" height="50" rx="6" stroke="${p.secondary}" stroke-width="2"/>`,
+
+      // 2: Falso Plafón y Muros de Tablaroca (bastidor, modulación y postes)
+      `<g stroke="${p.secondary}" stroke-width="1.6">
+         <path d="M120 130H680M120 210H680M120 290H680M120 370H680"/>
+         <path d="M210 130V450M330 130V450M450 130V450M570 130V450"/>
+       </g>
+       <rect x="120" y="405" width="560" height="48" stroke="${p.primary}" stroke-width="3"/>
+       <line x1="400" y1="80" x2="400" y2="520" stroke="${p.primary}" stroke-width="2.5" stroke-dasharray="8 6"/>`,
+
+      // 3: m² de Muros, Boquillas y Columnas (alzado de muro, vano con boquilla y columna)
+      `<rect x="110" y="130" width="360" height="330" stroke="${p.primary}" stroke-width="2.5"/>
+       <rect x="195" y="205" width="110" height="125" stroke="${p.secondary}" stroke-width="2.5" stroke-dasharray="6 4"/>
+       <rect x="530" y="130" width="75" height="330" stroke="${p.primary}" stroke-width="2.5"/>
+       <circle cx="665" cy="295" r="42" stroke="${p.secondary}" stroke-width="2.5"/>`,
+
+      // 4: Historial y Reportes (hojas de reporte, cotas y sello técnico)
+      `<rect x="170" y="100" width="240" height="340" rx="10" stroke="${p.primary}" stroke-width="2.4"/>
+       <rect x="230" y="145" width="240" height="340" rx="10" fill="${p.grid}" stroke="${p.secondary}" stroke-width="2.4"/>
+       <line x1="265" y1="210" x2="435" y2="210" stroke="${p.primary}" stroke-width="3"/>
+       <line x1="265" y1="255" x2="420" y2="255" stroke="${p.secondary}" stroke-width="2"/>
+       <line x1="265" y1="295" x2="395" y2="295" stroke="${p.secondary}" stroke-width="2"/>`,
+
+      // 5: Configuración (engranes de precisión, calibración y ajustes)
+      `<circle cx="310" cy="290" r="95" stroke="${p.primary}" stroke-width="3" stroke-dasharray="18 10"/>
+       <circle cx="310" cy="290" r="52" stroke="${p.secondary}" stroke-width="2.2"/>
+       <circle cx="495" cy="210" r="62" stroke="${p.secondary}" stroke-width="2.6" stroke-dasharray="14 8"/>
+       <path d="M460 390 H660" stroke="${p.primary}" stroke-width="3"/>`,
+
+      // 6: Consejos Técnicos (foco técnico, regla de medición y notas de obra)
+      `<circle cx="400" cy="235" r="82" stroke="${p.primary}" stroke-width="3"/>
+       <path d="M365 305 H435 L422 350 H378 Z" stroke="${p.secondary}" stroke-width="2.5"/>
+       <line x1="400" y1="90" x2="400" y2="125" stroke="${p.primary}" stroke-width="3"/>
+       <line x1="260" y1="235" x2="295" y2="235" stroke="${p.secondary}" stroke-width="3"/>
+       <line x1="505" y1="235" x2="540" y2="235" stroke="${p.secondary}" stroke-width="3"/>`,
+
+      // 7: Chat de IA (nodos inteligentes, conexiones y escuadra analítica)
+      `<circle cx="240" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/>
+       <circle cx="400" cy="155" r="30" stroke="${p.primary}" stroke-width="3"/>
+       <circle cx="560" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/>
+       <circle cx="320" cy="375" r="26" stroke="${p.primary}" stroke-width="2.5"/>
+       <circle cx="480" cy="375" r="26" stroke="${p.secondary}" stroke-width="2.5"/>
+       <line x1="264" y1="210" x2="370" y2="162" stroke="${p.secondary}" stroke-width="1.8"/>
+       <line x1="430" y1="162" x2="536" y2="210" stroke="${p.primary}" stroke-width="1.8"/>
+       <line x1="255" y1="232" x2="305" y2="352" stroke="${p.primary}" stroke-width="1.8"/>
+       <line x1="545" y1="232" x2="495" y2="352" stroke="${p.secondary}" stroke-width="1.8"/>`
+    ];
+
+    return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" fill="none">
+      <g stroke="${p.grid}" stroke-width="1">
+        <path d="M0 100H800M0 200H800M0 300H800M0 400H800M0 500H800"/>
+        <path d="M160 0V600M320 0V600M480 0V600M640 0V600"/>
+      </g>
+      ${compositions[idx]}
+      <text x="760" y="568" fill="${p.secondary}" font-family="ui-monospace, monospace" font-size="14" font-weight="700" text-anchor="end" opacity="0.65">${p.tag}</text>
+    </svg>`;
+  }
+
+  function resolveSceneSlot() {
+    if (state.activeModal === 'ai-modal') return 7;
+    if (state.activeModal === 'tips-modal') return 6;
+    if (state.currentView === 'view-piso') return 1;
+    if (state.currentView === 'view-plafon') return 2;
+    if (state.currentView === 'view-muros') return 3;
+    if (state.currentView === 'view-historial') return 4;
+    if (state.currentView === 'view-ajustes') return 5;
+    return 0;
+  }
+
+  function refreshSceneBackground() {
+    const slot = resolveSceneSlot();
+    $('theme-bg-layer').innerHTML = getThemeSceneSVG(state.theme, slot);
   }
 
   function applyTheme(t) {
     state.theme = ['ingenieria', 'albanileria', 'tablaroca', 'piso'].includes(t) ? t : 'ingenieria';
     document.body.className = `theme-${state.theme}`;
-    $('theme-bg-layer').innerHTML = getThemeToolSVG(state.theme);
     document.querySelectorAll('#theme-selector .theme-card').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.theme));
     writeLS(KEYS.THEME, state.theme);
+    refreshSceneBackground();
   }
 
   /* ==========================================================================
@@ -288,7 +380,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   function renderChatLog() {
     const log = $('ai-chat-log');
     if (!state.chat.length) {
-      log.innerHTML = `<div class="chat-msg ai">Hola, soy el Asistente Técnico de 90 Grados. Pregúntame sobre pisos, adhesivos, llanas, plafones, tablaroca, muros, columnas, boquillas o cómo usar cualquier herramienta de la app.</div>`;
+      log.innerHTML = `<div class="chat-msg ai">Hola, soy el Asistente Técnico de 90 Grados (Híbrida Beta). Pregúntame sobre pisos, entortado, adhesivos, llanas, plafones, muros de tablaroca, yeso, mortero, estuco, pintura, impermeabilizante o cómo usar cualquier herramienta de la app.</div>`;
       return;
     }
     log.innerHTML = state.chat.map((m) => `<div class="chat-msg ${m.role}">${esc(m.text)}</div>`).join('');
@@ -296,7 +388,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   function buildHistory(history) {
-    // Solo turnos válidos, empezando por 'user' y alternando roles
     const out = [];
     (history || []).forEach((h) => {
       if (!h || !h.text || /^Aviso:/.test(h.text) || h.text === AI_REFUSAL) return;
@@ -330,14 +421,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       for (const model of GEMINI_MODELS) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
         let res;
-        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
         try {
-          res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
-        } catch (e) {
-          clearTimeout(timer);
-          throw new Error(e && e.name === 'AbortError' ? 'Gemini tardó demasiado en responder. Intenta de nuevo.' : 'No se pudo conectar con Gemini. Revisa tu internet.');
-        }
-        clearTimeout(timer);
+          res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        } catch { throw new Error('No se pudo conectar con Gemini. Revisa tu internet.'); }
 
         if (res.ok) {
           const data = await res.json();
@@ -397,8 +483,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       }
       H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
     }
-   return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
   }
+
   async function hashPin(pin) {
     const s = `90g_${pin}_mx`;
     if (window.crypto?.subtle) {
@@ -438,7 +525,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   /* ==========================================================================
-     5. MOTOR GEOMÉTRICO (HERÓN + SVG + PISO + PLAFÓN ANTI-CUCHILLAS)
+     5. MOTOR GEOMÉTRICO + ENTORADO + MUROS DE TABLAROCA + PLAFÓN
      ========================================================================== */
   const validTri = (a, b, c) => a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
   const heron = (a, b, c) => { const s = (a + b + c) / 2; return Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))); };
@@ -481,7 +568,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const pad = Math.max(spanX, spanY) * 0.22;
     const vb = `${(minX - pad).toFixed(2)} ${(-maxY - pad).toFixed(2)} ${(spanX + pad * 2).toFixed(2)} ${(spanY + pad * 2).toFixed(2)}`;
     const bg = light ? '#FFFFFF' : '#070D19', txt = light ? '#0F172A' : '#E2E8F0';
-    const grid = light ? '#CBD5E1' : '#1E293B', master = light ? '#0284C7' : '#06B6D4';
+    const grid = light ? '#CBD5E1' : '#1E293B', master = light ? '#0284C7' : '#38BDF8';
     const poly = pts.map((p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
     const idealW = (geom.sides.frente + geom.sides.fondo) / 2, idealH = (geom.sides.izq + geom.sides.der) / 2;
     const sw = Math.max(spanX, spanY) * 0.008, fs = Math.max(spanX, spanY) * 0.042;
@@ -507,7 +594,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       <rect x="${minX - pad}" y="${-maxY - pad}" width="${spanX + pad * 2}" height="${spanY + pad * 2}" fill="${bg}"/>
       <g clip-path="url(#${cid})">${gLines}</g>
       <rect x="0" y="${(-idealH).toFixed(2)}" width="${idealW.toFixed(2)}" height="${idealH.toFixed(2)}" fill="none" stroke="#10B981" stroke-width="${sw}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>
-      <polygon points="${poly}" fill="none" stroke="#F59E0B" stroke-width="${sw * 1.5}"/>
+      <polygon points="${poly}" fill="none" stroke="#D4AF37" stroke-width="${sw * 1.5}"/>
       ${maestro}
       <circle cx="${crit.x.toFixed(2)}" cy="${(-crit.y).toFixed(2)}" r="${(sw * 4.5).toFixed(2)}" fill="#EF4444" fill-opacity="0.28" stroke="#EF4444" stroke-width="${sw * 1.2}"/>
       <text x="${crit.x.toFixed(2)}" y="${(-crit.y - sw * 6).toFixed(2)}" fill="#EF4444" font-size="${fs * 0.85}" font-weight="bold" text-anchor="middle">${fmt(crit.angleDeg, 1)}° (${dispSmall(crit.devCm, 1)})</text>
@@ -548,7 +635,21 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const desnivelCm = Math.max(0, inToCm(parseFloat($('piso-desnivel').value) || 0));
     const sacos = Math.ceil((geom.area * (4.8 + desnivelCm * 1.4)) / 20);
 
-    const r = { type: 'piso', timestamp: Date.now(), geom, tile, mermaPct: Math.round(geom.status.merma * 100), areaMerma, piezas, m2Caja, cajas, puertasM, zocloMl, desnivelCm, sacos };
+    // Presupuesto estimado de entortado cuando existe desnivel en el piso
+    const precioM2 = Math.max(0, parseFloat($('piso-entortado-precio-m2').value) || 0);
+    const recargoCm = Math.max(0, parseFloat($('piso-entortado-recargo-cm').value) || 0);
+    const espesorPromedioM = desnivelCm > 0 ? Math.max(0.025, (desnivelCm / 2 + 1.5) / 100) : 0;
+    const volEntortadoM3 = geom.area * espesorPromedioM;
+    const presupuestoEntortado = desnivelCm > 0
+      ? geom.area * (precioM2 + desnivelCm * recargoCm)
+      : 0;
+
+    const r = {
+      type: 'piso', timestamp: Date.now(), geom, tile,
+      mermaPct: Math.round(geom.status.merma * 100), areaMerma, piezas, m2Caja, cajas,
+      puertasM, zocloMl, desnivelCm, sacos,
+      precioM2, recargoCm, espesorPromedioM, volEntortadoM3, presupuestoEntortado
+    };
     state.lastPiso = r;
     $('piso-results-wrap').classList.remove('hidden');
     $('piso-alert-box').className = `status-banner status-${geom.status.level}`;
@@ -560,15 +661,22 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       <div class="metric-item"><span class="m-label">Cajas (${dispArea(m2Caja)})</span><span class="m-val">${cajas} cajas</span></div>
       <div class="metric-item"><span class="m-label">Zoclo</span><span class="m-val">${dispLen(zocloMl)}</span></div>
       <div class="metric-item"><span class="m-label">Adhesivo 20kg</span><span class="m-val">${sacos} sacos</span></div>
+      <div class="metric-item ${desnivelCm > 0 ? 'highlight' : ''}"><span class="m-label">Entortado (${dispSmall(desnivelCm, 1)})</span><span class="m-val">${desnivelCm > 0 ? fmtMoney(presupuestoEntortado) : 'No requiere'}</span></div>
+      <div class="metric-item"><span class="m-label">Vol. Entortado</span><span class="m-val">${desnivelCm > 0 ? dispVol(volEntortadoM3) : dispVol(0)}</span></div>
     `;
-    $('piso-extra-notes').innerHTML = `<p><strong>Llana dentada:</strong> ${esc(tile.llana)}.</p><p><strong>Formato:</strong> ${esc(tile.name)}</p>`;
+    $('piso-extra-notes').innerHTML = `
+      <p><strong>Llana dentada:</strong> ${esc(tile.llana)} · <strong>Formato:</strong> ${esc(tile.name)}</p>
+      <p><strong>Presupuesto de entortado:</strong> ${desnivelCm > 0
+        ? `Estimado de <strong>${fmtMoney(presupuestoEntortado)}</strong> para ${dispArea(geom.area)} con desnivel de ${dispSmall(desnivelCm, 1)} (espesor prom. ${dispSmall(espesorPromedioM * 100, 1)}, volumen ${dispVol(volEntortadoM3)}). Ajusta tarifas según tu zona.`
+        : 'Sin desnivel capturado en el piso; no se requiere presupuesto de entortado.'}</p>
+    `;
     $('piso-svg-container').innerHTML = renderRoomSVG(geom, { tileW: tile.w / 100, tileL: tile.l / 100, mode: 'piso' });
 
     if (save) {
       pushHistory({
         id: `H-${Date.now()}`, module: 'piso',
         title: `Piso ${dispArea(geom.area)} (${tile.name})`,
-        summary: `Descuadre ${dispSmall(geom.descuadreMaxCm, 1)} | ${piezas} pzas (${cajas} cajas)`,
+        summary: `Descuadre ${dispSmall(geom.descuadreMaxCm, 1)} | ${piezas} pzas${desnivelCm > 0 ? ` | Entortado ${fmtMoney(presupuestoEntortado)}` : ''}`,
         descuadreMaxCm: geom.descuadreMaxCm,
         inputs: {
           f, c, i, d, d1, d2,
@@ -576,7 +684,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
           cw: tile.w, cl: tile.l,
           cajaM2: cajaIn > 0 ? m2Caja : '',
           puertasM: puertasM || '',
-          desnivelCm: desnivelCm || ''
+          desnivelCm: desnivelCm || '',
+          precioM2, recargoCm
         },
         result: r
       });
@@ -656,6 +765,74 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     }
   }
 
+  // Cálculo de Muros de Tablaroca: descuadre del muro, por dónde empezar y material
+  function calculateTablarocaMuro() {
+    const largo = inToM(parseFloat($('tr-muro-largo').value));
+    const alto = inToM(parseFloat($('tr-muro-alto').value));
+    const angulo = parseFloat($('tr-muro-angulo').value) || 90;
+    const pandeoCm = Math.max(0, inToCm(parseFloat($('tr-muro-descuadre').value) || 0));
+    const calibre = $('tr-muro-calibre').value;
+    const sepPoste = parseFloat($('tr-muro-poste-sep').value) || 0.61;
+    const caras = parseInt($('tr-muro-caras').value, 10) || 2;
+
+    if (!(largo > 0 && alto > 0)) {
+      toast('Ingresa largo y alto válidos del muro de tablaroca.');
+      return;
+    }
+
+    const desvAngCm = Math.abs(largo * Math.sin(((angulo - 90) * Math.PI) / 180)) * 100;
+    const descuadreTotalCm = Math.max(pandeoCm, desvAngCm);
+    const areaCara = largo * alto;
+    const areaPlacaTotal = areaCara * caras * 1.10; // 10% merma en cortes
+    const hojas = Math.ceil(areaPlacaTotal / 2.9768);
+    const canales = Math.ceil((largo * 2) / 3.05) + 1;
+    const postes = Math.ceil(largo / sepPoste) + 2;
+    const cintaRollos = Math.max(1, Math.ceil((areaCara * caras * 1.25) / 75));
+    const pastaCubetas = Math.max(1, Math.ceil((areaCara * caras) / 22));
+    const tornillosPzas = hojas * 34 + postes * 12;
+
+    const empiezaEnEsquinaAbierta = angulo < 90;
+    const dondeEmpezar = descuadreTotalCm > 1.0
+      ? (empiezaEnEsquinaAbierta
+        ? `Empieza a trazar y replantear desde la esquina de ${fmt(angulo, 1)}° (donde abre el ángulo) tirando línea recta a escuadra hacia el otro extremo, dejando el remate de ajuste al final.`
+        : `Empieza el trazado desde la esquina más cerrada (${fmt(angulo, 1)}°) hacia el remate libre, compensando el descuadre de ${dispSmall(descuadreTotalCm, 1)} antes de fijar el canal superior/inferior.`)
+      : `El muro está prácticamente a escuadra (${fmt(angulo, 1)}°). Empieza el replanteo desde cualquier extremo tirando reventón a plomo y colocando el primer poste a ${dispSmall(sepPoste * 100, 0)} del arranque.`;
+
+    const levelClass = descuadreTotalCm > 2.5 ? 'status-warn' : 'status-ok';
+    const r = { largo, alto, angulo, descuadreTotalCm, calibre, sepPoste, caras, areaCara, hojas, canales, postes, cintaRollos, pastaCubetas, tornillosPzas, dondeEmpezar };
+    state.lastTablarocaMuro = r;
+
+    $('tr-muro-results').classList.remove('hidden');
+    $('tr-muro-banner').className = `status-banner ${levelClass}`;
+    $('tr-muro-banner').textContent = `Descuadre estimado del muro: ${dispSmall(descuadreTotalCm, 1)} (Ángulo ${fmt(angulo, 1)}°) · Calibre ${calibre} · ${caras} cara(s)`;
+
+    $('tr-muro-metrics').innerHTML = `
+      <div class="metric-item highlight"><span class="m-label">Área de Muro</span><span class="m-val">${dispArea(areaCara)}</span></div>
+      <div class="metric-item ${descuadreTotalCm > 2.5 ? 'danger' : 'highlight'}"><span class="m-label">Descuadre Muro</span><span class="m-val">${dispSmall(descuadreTotalCm, 1)}</span></div>
+      <div class="metric-item highlight"><span class="m-label">Hojas Tablaroca</span><span class="m-val">${hojas} hojas</span></div>
+      <div class="metric-item"><span class="m-label">Canales (3.05 m)</span><span class="m-val">${canales} pzas</span></div>
+      <div class="metric-item"><span class="m-label">Postes (@ ${dispSmall(sepPoste * 100, 0)})</span><span class="m-val">${postes} pzas</span></div>
+      <div class="metric-item"><span class="m-label">Pasta Redimix</span><span class="m-val">${pastaCubetas} cub.</span></div>
+    `;
+
+    $('tr-muro-guide').innerHTML = `
+      <p><strong>Por dónde empezar:</strong> ${esc(dondeEmpezar)}</p>
+      <p class="small-note">Cuatrapea las juntas horizontales/verticales entre caras y coloca cinta de papel o malla en todas las uniones.</p>
+    `;
+
+    $('tr-muro-materials').innerHTML = `
+      <strong>Material estimado para muro de tablaroca (${caras} cara${caras > 1 ? 's' : ''}, cal. ${calibre}):</strong>
+      <ul>
+        <li>Hojas de tablaroca 1.22 × 2.44 m (incluye 10% merma): <strong>${hojas} hojas</strong></li>
+        <li>Canal de amarre 3.05 m (inferior + superior): <strong>${canales} piezas</strong></li>
+        <li>Poste metálico 3.05 m cada ${dispSmall(sepPoste * 100, 0)}: <strong>${postes} piezas</strong></li>
+        <li>Cinta para juntas (rollo 75 m): <strong>${cintaRollos} rollo(s)</strong></li>
+        <li>Pasta Redimix para encintado y resane: <strong>${pastaCubetas} cubeta(s)</strong></li>
+        <li>Tornillería estimada (estructura y placa): <strong>~${tornillosPzas} piezas</strong></li>
+      </ul>
+    `;
+  }
+
   /* ==========================================================================
      6. FOTOMONTAJES: RECORTE LIMPIO + MALLA 4 ESQUINAS + HOMOGRAFÍA + IA
      ========================================================================== */
@@ -670,15 +847,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const cfg = state.sim[key];
     if (!cfg.rawTex) return;
     const canvas = $(`canvas-${P(key)}-crop`);
-    const S = 512; // mayor resolución para que la textura no se vea borrosa
-    if (canvas.width !== S) { canvas.width = S; canvas.height = S; }
+    const S = 220;
     const ctx = canvas.getContext('2d');
     const zoom = parseInt($(`${P(key)}-crop-zoom`).value, 10) / 100;
     const ox = parseInt($(`${P(key)}-crop-x`).value, 10) / 100;
     const oy = parseInt($(`${P(key)}-crop-y`).value, 10) / 100;
 
     const minSide = Math.min(cfg.rawTex.width, cfg.rawTex.height);
-    const cropSize = (minSide / zoom) * 0.94; // margen del 3% por lado: evita bordes blancos/sombras de la muestra
+    const cropSize = minSide / zoom;
     const cx = clamp(cfg.rawTex.width / 2 + ox * (cfg.rawTex.width - cropSize) * 0.5, cropSize / 2, cfg.rawTex.width - cropSize / 2);
     const cy = clamp(cfg.rawTex.height / 2 + oy * (cfg.rawTex.height - cropSize) * 0.5, cropSize / 2, cfg.rawTex.height - cropSize / 2);
 
@@ -740,17 +916,17 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
     const pts = cfg.quad.map((p) => ({ x: p.x * W, y: p.y * H }));
     const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
-    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.5;
     for (let i = 1; i < 4; i++) {
       const a = map(i / 4, 0), b = map(i / 4, 1), c = map(0, i / 4), d = map(1, i / 4);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
     }
-    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 3;
     ctx.beginPath(); pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.closePath(); ctx.stroke();
     pts.forEach((p, idx) => {
-      ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0F172A'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(idx + 1), p.x, p.y + 5);
+      ctx.fillStyle = '#D4AF37'; ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0B1220'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(idx + 1), p.x, p.y + 5);
     });
   }
 
@@ -779,191 +955,80 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   function drawLetterhead(ctx, W, H, title, sub) {
-    ctx.fillStyle = '#0F172A'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, W, H);
     drawLogoCanvas(ctx, 24, 16, 78);
-    ctx.fillStyle = '#F59E0B'; ctx.font = 'bold 24px system-ui'; ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 118, 44);
+    ctx.fillStyle = '#D4AF37'; ctx.font = 'bold 24px system-ui'; ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 118, 44);
     ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 17px system-ui'; ctx.fillText(title, 118, 70);
     ctx.fillStyle = '#94A3B8'; ctx.font = '14px system-ui'; ctx.fillText(sub, 118, 92);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#06B6D4'; ctx.font = 'bold 16px system-ui'; ctx.fillText(state.profile.nombre || state.profile.empresa || 'Profesional de Obra', W - 24, 46);
+    ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 16px system-ui'; ctx.fillText(state.profile.nombre || state.profile.empresa || 'Profesional de Obra', W - 24, 46);
     ctx.fillStyle = '#CBD5E1'; ctx.font = '14px system-ui'; ctx.fillText(new Date().toLocaleDateString('es-MX'), W - 24, 72);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#F59E0B'; ctx.fillRect(0, 108, W, 4);
-    ctx.fillStyle = '#0B1220'; ctx.fillRect(0, H - 48, W, 48);
+    ctx.fillStyle = '#D4AF37'; ctx.fillRect(0, 108, W, 4);
+    ctx.fillStyle = '#070D19'; ctx.fillRect(0, H - 48, W, 48);
     ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('Documento técnico generado con 90 Grados — Herramienta de Precisión en Obra', W / 2, H - 18);
+    ctx.fillText('Documento técnico generado con 90 Grados (Híbrida Beta) — Precisión en Obra', W / 2, H - 18);
     ctx.textAlign = 'left';
-  }
-
-  /* ==========================================================================  
-     6b. MOTOR DE REALISMO: homografía inversa por píxel + iluminación tomada
-         de la propia foto (sombras, brillo de lámpara) + volumen y luz LED
-     ========================================================================== */
-  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const hash2 = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = ((h ^ (h >>> 13)) * 1274126177) | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
-  const hexToRgb = (hex) => {
-    const m = String(hex || '').replace('#', '').match(/^([0-9a-f]{6})$/i);
-    if (!m) return [220, 225, 230];
-    const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-
-  function getHomography(p0, p1, p2, p3) {
-    const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
-    const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
-    if (Math.abs(dx3) < 1e-5 && Math.abs(dy3) < 1e-5) {
-      return { a: p1.x - p0.x, b: p3.x - p0.x, c: p0.x, d: p1.y - p0.y, e: p3.y - p0.y, f: p0.y, g: 0, h: 0 };
-    }
-    const det = dx1 * dy2 - dx2 * dy1 || 1e-6;
-    const g = (dx3 * dy2 - dx2 * dy3) / det, h = (dx1 * dy3 - dx3 * dy1) / det;
-    return { a: p1.x - p0.x + g * p1.x, b: p3.x - p0.x + h * p3.x, c: p0.x, d: p1.y - p0.y + g * p1.y, e: p3.y - p0.y + h * p3.y, f: p0.y, g, h };
-  }
-
-  // Devuelve los 9 coeficientes de la homografía inversa (píxel → u,v)
-  function inverseCoeffs(p0, p1, p2, p3) {
-    const { a, b, c, d, e, f, g, h } = getHomography(p0, p1, p2, p3);
-    return [e - f * h, c * h - b, b * f - c * e, f * g - d, a - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d];
-  }
-
-  function boxBlur(src, w, h, r) {
-    const tmp = new Float32Array(w * h), out = new Float32Array(w * h), n = 2 * r + 1;
-    for (let y = 0; y < h; y++) {
-      const row = y * w; let sum = 0;
-      for (let x = -r; x <= r; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
-      for (let x = 0; x < w; x++) {
-        tmp[row + x] = sum / n;
-        sum += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
-      }
-    }
-    for (let x = 0; x < w; x++) {
-      let sum = 0;
-      for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
-      for (let y = 0; y < h; y++) {
-        out[y * w + x] = sum / n;
-        sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
-      }
-    }
-    return out;
-  }
-
-  // Lee la luz de la foto: mapa suave de iluminación + máscara de objetos muy brillantes (lámparas)
-  function analyzeLighting(img, iw, ih) {
-    const lw = Math.max(2, iw >> 1), lh = Math.max(2, ih >> 1), d = img.data;
-    const Lh = new Float32Array(lw * lh);
-    for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
-      const i = ((y * 2) * iw + (x * 2)) * 4;
-      Lh[y * lw + x] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    }
-    const soft = boxBlur(boxBlur(Lh, lw, lh, 6), lw, lh, 6);
-    const big = boxBlur(Lh, lw, lh, 16);
-    const raw = new Float32Array(lw * lh);
-    for (let i = 0; i < raw.length; i++) raw[i] = sstep(30, 70, Lh[i] - big[i]) * sstep(165, 210, Lh[i]);
-    const mask = boxBlur(raw, lw, lh, 2);
-    for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, mask[i] * 2.2);
-    return { lw, lh, soft, mask, at: (x, y) => Math.min(lh - 1, y >> 1) * lw + Math.min(lw - 1, x >> 1) };
-  }
-
-  // Luminosidad media de la zona del cuadrilátero (muestreo en rejilla u,v)
-  function quadAverageLight(light, map, iw, ih) {
-    let sum = 0, n = 0;
-    for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) {
-      const p = map((a + 0.5) / 16, (b + 0.5) / 16);
-      const x = Math.round(p.x), y = Math.round(p.y);
-      if (x < 0 || y < 0 || x >= iw || y >= ih) continue;
-      sum += light.soft[light.at(x, y)]; n++;
-    }
-    return n ? sum / n : 128;
-  }
-
-  function drawCover(ctx, im, ix, iy, iw, ih, r) {
-    ctx.save(); roundRect(ctx, ix, iy, iw, ih, r); ctx.clip();
-    const ir = im.width / im.height, dr = iw / ih;
-    let sx = 0, sy = 0, sw = im.width, sh = im.height;
-    if (ir > dr) { sw = im.height * dr; sx = (im.width - sw) / 2; } else { sh = im.width / dr; sy = (im.height - sh) / 2; }
-    ctx.drawImage(im, sx, sy, sw, sh, ix, iy, iw, ih);
-    ctx.restore();
   }
 
   function renderPerspectiveSim(key) {
     const cfg = state.sim[key];
     if (!cfg.bgImg || !cfg.cropCanvas) { toast('Sube ambas fotos y ajusta el recorte limpio.'); return false; }
-    const k = P(key), isFloor = key === 'piso';
-    const out = $(`canvas-${k}-final`), W = 1200, H = 900;
+    const out = $(`canvas-${P(key)}-final`), W = 1200, H = 900;
     out.width = W; out.height = H;
     const ctx = out.getContext('2d');
-    drawLetterhead(ctx, W, H, isFloor ? 'FOTOMONTAJE DE PISO EN PERSPECTIVA' : 'FOTOMONTAJE DE PLAFÓN EN PERSPECTIVA', 'Proyección realista con la iluminación de tu foto');
+    drawLetterhead(ctx, W, H, key === 'piso' ? 'FOTOMONTAJE DE PISO EN PERSPECTIVA' : 'FOTOMONTAJE DE PLAFÓN EN PERSPECTIVA', 'Proyección de muestra limpia sobre malla de 4 esquinas');
 
     const ix = 28, iy = 126, iw = W - 56, ih = H - 190;
-    drawCover(ctx, cfg.bgImg, ix, iy, iw, ih, 12);
-    const img = ctx.getImageData(ix, iy, iw, ih);
-    const src = new Uint8ClampedArray(img.data), dst = img.data;
+    ctx.save(); roundRect(ctx, ix, iy, iw, ih, 12); ctx.clip();
+    const ir = cfg.bgImg.width / cfg.bgImg.height, dr = iw / ih;
+    let sx = 0, sy = 0, sw = cfg.bgImg.width, sh = cfg.bgImg.height;
+    if (ir > dr) { sw = cfg.bgImg.height * dr; sx = (cfg.bgImg.width - sw) / 2; } else { sh = cfg.bgImg.width / dr; sy = (cfg.bgImg.height - sh) / 2; }
+    ctx.drawImage(cfg.bgImg, sx, sy, sw, sh, ix, iy, iw, ih);
 
-    const pts = cfg.quad.map((p) => ({ x: p.x * iw, y: p.y * ih }));
+    const pts = cfg.quad.map((p) => ({ x: ix + p.x * iw, y: iy + p.y * ih }));
     const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
-    const M = inverseCoeffs(pts[0], pts[1], pts[2], pts[3]);
-    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const avgW = (dist(pts[0], pts[1]) + dist(pts[3], pts[2])) / 2, avgH = (dist(pts[0], pts[3]) + dist(pts[1], pts[2])) / 2;
-    const minX = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.x)))), maxX = Math.min(iw - 1, Math.ceil(Math.max(...pts.map((p) => p.x))));
-    const minY = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.y)))), maxY = Math.min(ih - 1, Math.ceil(Math.max(...pts.map((p) => p.y))));
+    const cols = parseInt($(`${P(key)}-sim-cols`).value, 10);
+    const rows = parseInt($(`${P(key)}-sim-rows`).value, 10);
+    const alpha = parseInt($(`${P(key)}-sim-alpha`).value, 10) / 100;
+    const grout = key === 'piso' ? $('piso-sim-grout').value : 'rgba(226,232,240,0.8)';
+    const S = cfg.cropCanvas.width;
 
-    const cols = parseInt($(`${k}-sim-cols`).value, 10) || 4, rows = parseInt($(`${k}-sim-rows`).value, 10) || 4;
-    const alpha = (parseInt($(`${k}-sim-alpha`).value, 10) || 88) / 100;
-    const groutRgb = hexToRgb(isFloor ? $('piso-sim-grout').value : '#eef2f6');
-    const gHalf = isFloor ? 0.012 : 0.009, ring = isFloor ? 0 : 0.03;
-
-    const tc = cfg.cropCanvas, S = tc.width, T = tc.getContext('2d').getImageData(0, 0, S, S).data;
-    const light = analyzeLighting(img, iw, ih);
-    const ref = Math.max(20, quadAverageLight(light, map, iw, ih));
-
-    for (let y = minY; y <= maxY; y++) {
-      let prevFu = 0, prevFv = 0, first = true;
-      for (let x = minX; x <= maxX; x++) {
-        const w = M[6] * x + M[7] * y + M[8];
-        if (Math.abs(w) < 1e-9) { first = true; continue; }
-        const u = (M[0] * x + M[1] * y + M[2]) / w, v = (M[3] * x + M[4] * y + M[5]) / w;
-        if (u < -0.003 || u > 1.003 || v < -0.003 || v > 1.003) { first = true; continue; }
-        const ea = clamp(Math.min(u * avgW, (1 - u) * avgW, v * avgH, (1 - v) * avgH) + 0.5, 0, 1);
-        if (ea <= 0) continue;
-
-        const fu = clamp(u, 0, 0.99999) * cols, fv = clamp(v, 0, 0.99999) * rows;
-        const ti = Math.floor(fu), tj = Math.floor(fv), tu = fu - ti, tv = fv - tj;
-        const aa = first ? 0.01 : Math.max(Math.abs(fu - prevFu), Math.abs(fv - prevFv), 0.002);
-        prevFu = fu; prevFv = fv; first = false;
-
-        // textura (bilinear) con ligera variación por pieza
-        const fx = tu * (S - 1), fy = tv * (S - 1), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(S - 1, x0 + 1), y1 = Math.min(S - 1, y0 + 1), wx = fx - x0, wy = fy - y0;
-        const i00 = (y0 * S + x0) * 4, i10 = (y0 * S + x1) * 4, i01 = (y1 * S + x0) * 4, i11 = (y1 * S + x1) * 4;
-        const tvar = 0.965 + 0.07 * hash2(ti, tj);
-        let r = ((T[i00] * (1 - wx) + T[i10] * wx) * (1 - wy) + (T[i01] * (1 - wx) + T[i11] * wx) * wy) * tvar;
-        let g = ((T[i00 + 1] * (1 - wx) + T[i10 + 1] * wx) * (1 - wy) + (T[i01 + 1] * (1 - wx) + T[i11 + 1] * wx) * wy) * tvar;
-        let b = ((T[i00 + 2] * (1 - wx) + T[i10 + 2] * wx) * (1 - wy) + (T[i01 + 2] * (1 - wx) + T[i11 + 2] * wx) * wy) * tvar;
-
-        // junta/perfil + sombra de la junta
-        const de = Math.min(tu, 1 - tu, tv, 1 - tv);
-        const gm = 1 - sstep(gHalf - aa, gHalf + aa, de);
-        if (ring > 0) { const sh = (1 - sstep(gHalf, gHalf + ring, de)) * (1 - gm) * 0.2; r *= 1 - sh; g *= 1 - sh; b *= 1 - sh; }
-        r += (groutRgb[0] - r) * gm; g += (groutRgb[1] - g) * gm; b += (groutRgb[2] - b) * gm;
-
-        // iluminación tomada de la foto
-        const li = light.at(x, y);
-        const shade = 1 + (clamp(light.soft[li] / ref, 0.35, 1.8) - 1) * 0.92;
-        const edge = 1 - 0.12 * (1 - clamp(Math.min(u * avgW, (1 - u) * avgW, v * avgH, (1 - v) * avgH) / 16, 0, 1));
-        const grain = (hash2(x, y) - 0.5) * 5;
-        r = r * shade * edge + grain; g = g * shade * edge + grain; b = b * shade * edge + grain;
-
-        const a = alpha * ea * (1 - light.mask[li]);
-        const o = (y * iw + x) * 4;
-        dst[o] = src[o] * (1 - a) + r * a; dst[o + 1] = src[o + 1] * (1 - a) + g * a; dst[o + 2] = src[o + 2] * (1 - a) + b * a;
+    ctx.save();
+    ctx.beginPath(); pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.closePath(); ctx.clip();
+    ctx.globalAlpha = alpha;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const p00 = map(c / cols, r / rows), p10 = map((c + 1) / cols, r / rows);
+        const p11 = map((c + 1) / cols, (r + 1) / rows), p01 = map(c / cols, (r + 1) / rows);
+        drawTriTex(ctx, cfg.cropCanvas, 0, 0, S, 0, S, S, p00.x, p00.y, p10.x, p10.y, p11.x, p11.y);
+        drawTriTex(ctx, cfg.cropCanvas, 0, 0, S, S, 0, S, p00.x, p00.y, p11.x, p11.y, p01.x, p01.y);
       }
     }
-    ctx.putImageData(img, ix, iy);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.36;
+    ctx.drawImage(cfg.bgImg, sx, sy, sw, sh, ix, iy, iw, ih);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = grout; ctx.lineWidth = 2;
+    for (let c = 0; c <= cols; c++) {
+      const a = map(c / cols, 0), b = map(c / cols, 1);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (let r = 0; r <= rows; r++) {
+      const a = map(0, r / rows), b = map(1, r / rows);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.restore();
 
     const tx = ix + iw - 170, ty = iy + 16;
-    ctx.fillStyle = 'rgba(15,23,42,0.88)'; roundRect(ctx, tx - 6, ty - 6, 152, 166, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(11,18,32,0.88)'; roundRect(ctx, tx - 6, ty - 6, 152, 166, 8); ctx.fill();
     ctx.drawImage(cfg.cropCanvas, tx, ty, 140, 140);
     ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 12px system-ui'; ctx.fillText('MUESTRA AISLADA', tx + 14, ty + 153);
+    ctx.restore();
 
-    $(`${k}-sim-output`).classList.remove('hidden');
-    toast('Fotomontaje realista listo');
+    $(`${P(key)}-sim-output`).classList.remove('hidden');
+    toast('Fotomontaje membretado listo');
     return true;
   }
 
@@ -975,118 +1040,50 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     drawLetterhead(ctx, W, H, `DISEÑO DECORATIVO: ${des.name.toUpperCase()}`, des.desc);
 
     const ix = 28, iy = 126, iw = W - 56, ih = H - 190;
-    if (state.sim.cat.bgImg) drawCover(ctx, state.sim.cat.bgImg, ix, iy, iw, ih, 12);
-    else {
-      ctx.save(); roundRect(ctx, ix, iy, iw, ih, 12); ctx.clip();
-      const gr = ctx.createLinearGradient(0, iy, 0, iy + ih); gr.addColorStop(0, '#4b5563'); gr.addColorStop(1, '#1f2937');
-      ctx.fillStyle = gr; ctx.fillRect(ix, iy, iw, ih); ctx.restore();
-    }
-    const pre = ctx.getImageData(ix, iy, iw, ih);
-    const light = analyzeLighting(pre, iw, ih);
-
-    const pts = state.sim.cat.quad.map((p) => ({ x: p.x * iw, y: p.y * ih }));
-    const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
-    const ledHex = $('cat-led-color').value || '#ffd9a0', glow = parseInt($('cat-led-glow').value, 10) / 100;
-    const mk = () => { const c = document.createElement('canvas'); c.width = iw; c.height = ih; return c; };
-    const shadC = mk(), matC = mk(), ledC = mk();
-    const sc = shadC.getContext('2d'), mc = matC.getContext('2d'), lc = ledC.getContext('2d');
-
-    const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-    const tracePoly = (c, arr, dx = 0) => { arr.forEach(([u, v], i) => { const p = map(u, v); i ? c.lineTo(p.x + dx, p.y) : c.moveTo(p.x + dx, p.y); }); c.closePath(); };
-    const trace = (c, polys, dx = 0) => { c.beginPath(); polys.forEach((arr) => tracePoly(c, arr, dx)); };
-    const fillMat = (polys, color) => { trace(mc, polys); mc.fillStyle = color; mc.fill('evenodd'); };
-    const castShadow = (polys, blur, dy, alpha) => {
-      sc.save(); sc.shadowColor = `rgba(0,0,0,${alpha})`; sc.shadowBlur = blur; sc.shadowOffsetX = 10000; sc.shadowOffsetY = dy;
-      sc.fillStyle = '#000'; trace(sc, polys, -10000); sc.fill('evenodd'); sc.restore();
-    };
-    const darken = (polys, alpha) => { trace(sc, polys); sc.fillStyle = `rgba(0,0,0,${alpha})`; sc.fill('evenodd'); };
-    const ledLine = (polys, width, blur, alpha) => {
-      lc.save(); lc.globalCompositeOperation = 'lighter'; lc.globalAlpha = clamp(alpha, 0, 1);
-      lc.strokeStyle = ledHex; lc.shadowColor = ledHex; lc.shadowBlur = blur; lc.lineWidth = width; lc.lineJoin = 'round';
-      trace(lc, polys); lc.stroke(); lc.restore();
-    };
-    const ledSeg = (a, b, width, blur, alpha) => {
-      const p = map(a[0], a[1]), q = map(b[0], b[1]);
-      lc.save(); lc.globalCompositeOperation = 'lighter'; lc.globalAlpha = clamp(alpha, 0, 1);
-      lc.strokeStyle = ledHex; lc.shadowColor = ledHex; lc.shadowBlur = blur; lc.lineWidth = width; lc.lineCap = 'round';
-      lc.beginPath(); lc.moveTo(p.x, p.y); lc.lineTo(q.x, q.y); lc.stroke(); lc.restore();
-    };
-    const spill = (polys, clipPolys, inside) => {
-      lc.save();
-      if (clipPolys) { trace(lc, clipPolys); lc.clip(); }
-      [[64, 0.05], [38, 0.08], [20, 0.14]].forEach(([w, a]) => ledLine(polys, w, 0, a * glow * 1.6));
-      lc.restore();
-    };
-    const lip = (polys, color, width) => { trace(mc, polys); mc.strokeStyle = color; mc.lineWidth = width; mc.stroke(); };
-    const FULL = rect(0, 0, 1, 1);
-
-    if (des.id === 'cajillo') {
-      const fu = 0.075, fv = 0.16, inner = rect(fu, fv, 1 - fu, 1 - fv);
-      darken([inner], 0.04);
-      castShadow([FULL, inner], 22, 6, 0.38);
-      fillMat([FULL, inner], '#f2f0eb'); lip([inner], '#cdc8bd', 2);
-      const led = rect(fu + 0.008, fv + 0.014, 1 - fu - 0.008, 1 - fv - 0.014);
-      spill([led], [inner]); ledLine([led], 3.5, 8 + 24 * glow, 1);
-    } else if (des.id === 'isla') {
-      const panel = rect(0.11, 0.15, 0.89, 0.85);
-      castShadow([panel], 24, 9, 0.6);
-      fillMat([panel], '#f3f1ec'); lip([panel], '#d2cdc3', 2);
-      [[100, 0.04], [62, 0.07], [34, 0.12], [14, 0.25]].forEach(([w, a]) => ledLine([panel], w, 0, a * glow * 1.5));
-      ledLine([panel], 3, 10 + 24 * glow, 1);
-      lc.save(); lc.globalCompositeOperation = 'destination-out'; trace(lc, [rect(0.118, 0.158, 0.882, 0.842)]); lc.fill(); lc.restore();
-    } else if (des.id === 'reticula') {
-      const cols = 4, rows = 3, hu = 0.011, hv = 0.017, beams = [];
-      for (let c = 0; c <= cols; c++) { const u = c / cols; beams.push(rect(Math.max(0, u - hu), 0, Math.min(1, u + hu), 1)); }
-      for (let r = 0; r <= rows; r++) { const v = r / rows; beams.push(rect(0, Math.max(0, v - hv), 1, Math.min(1, v + hv))); }
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const cell = rect(c / cols + hu, r / rows + hv, (c + 1) / cols - hu, (r + 1) / rows - hv);
-        darken([cell], 0.14);
-        const led = rect(c / cols + hu + 0.014, r / rows + hv + 0.022, (c + 1) / cols - hu - 0.014, (r + 1) / rows - hv - 0.022);
-        ledLine([led], 2.2, 8 + 12 * glow, 0.85);
-      }
-      beams.forEach((b) => castShadow([b], 10, 5, 0.55));
-      beams.forEach((b) => fillMat([b], '#f1efea'));
-    } else if (des.id === 'boveda') {
-      const N = 96;
-      castShadow([FULL], 26, 10, 0.55);
-      for (let i = 0; i < N; i++) {
-        const u0 = i / N, u1 = (i + 1) / N, val = 0.66 + 0.34 * Math.sin(Math.PI * (u0 + u1) / 2), c = Math.round(244 * val);
-        fillMat([rect(Math.max(0, u0 - 0.002), 0, Math.min(1, u1 + 0.002), 1)], `rgb(${c},${c},${Math.max(0, c - 3)})`);
-      }
-      lip([FULL], '#bdb8ad', 2);
-      [0.035, 0.965].forEach((v) => {
-        [[70, 0.05], [40, 0.08], [20, 0.14]].forEach(([w, a]) => ledSeg([0.03, v], [0.97, v], w, 0, a * glow * 1.5));
-        ledSeg([0.03, v], [0.97, v], 3, 8 + 22 * glow, 1);
-      });
+    ctx.save(); roundRect(ctx, ix, iy, iw, ih, 12); ctx.clip();
+    if (state.sim.cat.bgImg) {
+      const im = state.sim.cat.bgImg, ir = im.width / im.height, dr = iw / ih;
+      let sx = 0, sy = 0, sw = im.width, sh = im.height;
+      if (ir > dr) { sw = im.height * dr; sx = (im.width - sw) / 2; } else { sh = im.width / dr; sy = (im.height - sh) / 2; }
+      ctx.drawImage(im, sx, sy, sw, sh, ix, iy, iw, ih);
     } else {
-      const n = 5;
-      for (let k = 0; k < n; k++) {
-        const v0 = k / n + 0.035, v1 = k / n + 0.15, bar = rect(0.03, v0, 0.97, v1);
-        castShadow([bar], 12, 9, 0.62);
-        const p0 = map(0.5, v0), p1 = map(0.5, v1), grd = mc.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
-        grd.addColorStop(0, '#d29957'); grd.addColorStop(0.5, '#b07638'); grd.addColorStop(1, '#7d4d25');
-        trace(mc, [bar]); mc.fillStyle = grd; mc.fill();
-        for (let j = 1; j < 6; j++) { const vv = v0 + (v1 - v0) * j / 6, a = map(0.03, vv), b = map(0.97, vv); mc.beginPath(); mc.moveTo(a.x, a.y); mc.lineTo(b.x, b.y); mc.strokeStyle = 'rgba(60,32,12,0.16)'; mc.lineWidth = 1; mc.stroke(); }
-        const ha = map(0.03, v0 + 0.004), hb = map(0.97, v0 + 0.004); mc.beginPath(); mc.moveTo(ha.x, ha.y); mc.lineTo(hb.x, hb.y); mc.strokeStyle = 'rgba(255,230,190,0.35)'; mc.lineWidth = 1.5; mc.stroke();
-        ledSeg([0.06, v1 + 0.016], [0.94, v1 + 0.016], 2, 6 + 10 * glow, 0.55);
+      const g = ctx.createLinearGradient(0, iy, 0, iy + ih); g.addColorStop(0, '#334155'); g.addColorStop(1, '#0F172A');
+      ctx.fillStyle = g; ctx.fillRect(ix, iy, iw, ih);
+    }
+
+    const pts = state.sim.cat.quad.map((p) => ({ x: ix + p.x * iw, y: iy + p.y * ih }));
+    const map = createHomographyMapper(pts[0], pts[1], pts[2], pts[3]);
+    const led = $('cat-led-color').value, glow = parseInt($('cat-led-glow').value, 10) / 100;
+
+    const polyUV = (arr, fill, stroke, lw = 4) => {
+      ctx.beginPath();
+      arr.forEach(([u, v], idx) => { const p = map(u, v); idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+
+    ctx.save();
+    ctx.shadowColor = led; ctx.shadowBlur = 32 * glow;
+    if (des.id === 'cajillo') {
+      polyUV([[0, 0], [1, 0], [1, 1], [0, 1]], 'rgba(241,245,249,0.88)', null);
+      ctx.globalCompositeOperation = 'screen';
+      polyUV([[0.18, 0.2], [0.82, 0.2], [0.82, 0.8], [0.18, 0.8]], `rgba(255,255,255,${0.25 * glow})`, led, 6);
+    } else if (des.id === 'isla') {
+      polyUV([[0.12, 0.14], [0.88, 0.14], [0.88, 0.86], [0.12, 0.86]], 'rgba(248,250,252,0.92)', led, 7);
+    } else if (des.id === 'reticula') {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+        polyUV([[c / 4 + 0.02, r / 3 + 0.03], [(c + 1) / 4 - 0.02, r / 3 + 0.03], [(c + 1) / 4 - 0.02, (r + 1) / 3 - 0.03], [c / 4 + 0.02, (r + 1) / 3 - 0.03]], 'rgba(241,245,249,0.84)', '#334155', 3);
+      }
+    } else if (des.id === 'boveda') {
+      polyUV([[0.05, 0.08], [0.95, 0.08], [0.95, 0.92], [0.05, 0.92]], 'rgba(226,232,240,0.78)', led, 6);
+    } else {
+      for (let k = 0; k < 5; k++) {
+        const y0 = k / 5 + 0.03, y1 = y0 + 0.11;
+        polyUV([[0.04, y0], [0.96, y0], [0.96, y1], [0.04, y1]], 'rgba(180,83,9,0.92)', '#D4AF37', 2);
       }
     }
-
-    // composición final: sombras → material iluminado como tu foto → luz LED
-    ctx.drawImage(shadC, ix, iy);
-    const base = ctx.getImageData(ix, iy, iw, ih), bd = base.data;
-    const md = mc.getImageData(0, 0, iw, ih).data;
-    const refHi = Math.max(20, quadAverageLight(light, map, iw, ih) * 1.12);
-    for (let y = 0, i = 0; y < ih; y++) for (let x = 0; x < iw; x++, i += 4) {
-      const a0 = md[i + 3]; if (!a0) continue;
-      const li = light.at(x, y), sh = clamp(light.soft[li] / refHi, 0.3, 1);
-      const a = (a0 / 255) * (1 - light.mask[li]);
-      bd[i] = bd[i] * (1 - a) + md[i] * sh * a; bd[i + 1] = bd[i + 1] * (1 - a) + md[i + 1] * sh * a; bd[i + 2] = bd[i + 2] * (1 - a) + md[i + 2] * sh * a;
-    }
-    ctx.putImageData(base, ix, iy);
-    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = clamp(0.4 + 0.6 * glow, 0, 1);
-    ctx.drawImage(ledC, ix, iy); ctx.restore();
-
+    ctx.restore(); ctx.restore();
     $('cat-output').classList.remove('hidden');
     toast('Propuesta decorativa lista');
     return true;
@@ -1119,10 +1116,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   /* ==========================================================================
-     7. MÓDULO 3: MUROS, BOQUILLAS, COLUMNAS Y FOTO CALIBRADA (SHOELACE)
+     7. MÓDULO 3: MUROS, BOQUILLAS, COLUMNAS (YESO, MORTERO, ESTUCO, PINTURA, IMPERMEABILIZANTE)
      ========================================================================== */
   function recalcMuros() {
     const crit = document.querySelector('input[name="muro-criterio"]:checked').value;
+    const acabadoTipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'todos';
     const sumCols = $('col-sumar-acabado').checked;
     const bruta = state.murosItems.reduce((a, m) => a + m.area, 0);
     const vanosA = state.vanosItems.reduce((a, v) => a + v.areaTotal, 0);
@@ -1132,15 +1130,23 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const colAr = state.colsItems.reduce((a, c) => a + c.aristasMl, 0);
     const desc = crit === 'descontar' ? vanosA : 0;
     const neta = Math.max(0, bruta - desc) + (sumCols ? colA : 0);
+
+    const bultosYeso = Math.ceil(neta / 10);
+    const bultosMortero = Math.ceil(neta / 6.5);
+    const sacosEstuco = Math.ceil(neta / 8);
+    const litrosPintura = Math.ceil((neta * 2) / 9);
+    const litrosImpermeabilizante = Math.ceil((neta * 2) / 6);
+
     const r = {
-      type: 'muros', timestamp: Date.now(), criterio: crit, sumarCols: sumCols,
+      type: 'muros', timestamp: Date.now(), criterio: crit, acabadoTipo, sumarCols: sumCols,
       areaBrutaMuros: bruta, areaDescontada: desc, areaCols: colA, volCols: colV,
       mlBoquillas: mlBoq, totalEsquinerosMl: mlBoq + colAr,
       piezasEsquinero: Math.ceil((mlBoq + colAr) / 2.44), areaTotalAcabados: neta,
-      litrosPintura: Math.ceil((neta * 2) / 9), bultosYeso: Math.ceil(neta / 10),
+      bultosYeso, bultosMortero, sacosEstuco, litrosPintura, litrosImpermeabilizante,
       muros: [...state.murosItems], vanos: [...state.vanosItems], cols: [...state.colsItems]
     };
     state.lastMuros = r;
+
     $('muros-metrics-grid').innerHTML = `
       <div class="metric-item"><span class="m-label">Muros Brutos</span><span class="m-val">${dispArea(bruta)}</span></div>
       <div class="metric-item"><span class="m-label">Descuento Vanos</span><span class="m-val">${dispArea(desc)}</span></div>
@@ -1149,11 +1155,23 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       <div class="metric-item"><span class="m-label">Área Columnas</span><span class="m-val">${dispArea(colA)}</span></div>
       <div class="metric-item"><span class="m-label">Concreto Cols.</span><span class="m-val">${dispVol(colV)}</span></div>
     `;
-    $('muros-yields').innerHTML = `<ul>
-      <li>Pintura (2 manos): <strong>~${r.litrosPintura} L</strong> (${fmt(r.litrosPintura * 0.264, 1)} gal)</li>
-      <li>Yeso / Pasta (40 kg): <strong>~${r.bultosYeso} bultos</strong></li>
-      <li>Esquineros (2.44 m / 8'): <strong>${dispLen(r.totalEsquinerosMl)}</strong> (~${r.piezasEsquinero} pzas)</li>
-    </ul>`;
+
+    const allLines = [
+      { key: 'yeso', html: `<li><strong>Yeso (40 kg):</strong> ~${bultosYeso} bultos</li>` },
+      { key: 'mortero', html: `<li><strong>Mortero / Repello (50 kg):</strong> ~${bultosMortero} bultos</li>` },
+      { key: 'estuco', html: `<li><strong>Estuco / Pasta fina (25 kg):</strong> ~${sacosEstuco} sacos</li>` },
+      { key: 'pintura', html: `<li><strong>Pintura vinílica (2 manos):</strong> ~${litrosPintura} L (${fmt(litrosPintura * 0.264, 1)} gal)</li>` },
+      { key: 'impermeabilizante', html: `<li><strong>Impermeabilizante acrílico (2 manos):</strong> ~${litrosImpermeabilizante} L (~${Math.max(1, Math.ceil(litrosImpermeabilizante / 19))} cub. de 19 L)</li>` }
+    ];
+    const shownLines = acabadoTipo === 'todos' ? allLines : allLines.filter((x) => x.key === acabadoTipo);
+
+    $('muros-yields').innerHTML = `
+      <strong>Materiales estimados sobre ${dispArea(neta)}:</strong>
+      <ul>
+        ${shownLines.map((x) => x.html).join('')}
+        <li><strong>Esquineros (2.44 m / 8'):</strong> ${dispLen(r.totalEsquinerosMl)} (~${r.piezasEsquinero} pzas)</li>
+      </ul>
+    `;
   }
 
   function renderMurosLists() {
@@ -1171,13 +1189,13 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const s = Math.min(1, 900 / cp.img.width);
     c.width = Math.round(cp.img.width * s); c.height = Math.round(cp.img.height * s);
     const x = c.getContext('2d'); x.drawImage(cp.img, 0, 0, c.width, c.height);
-    if (cp.refPts.length === 2) { x.strokeStyle = '#06B6D4'; x.lineWidth = 4; x.beginPath(); x.moveTo(cp.refPts[0].x, cp.refPts[0].y); x.lineTo(cp.refPts[1].x, cp.refPts[1].y); x.stroke(); }
-    cp.refPts.forEach((p, idx) => { x.fillStyle = '#06B6D4'; x.beginPath(); x.arc(p.x, p.y, 12, 0, Math.PI * 2); x.fill(); x.fillStyle = '#0F172A'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText(`R${idx + 1}`, p.x, p.y + 4); });
+    if (cp.refPts.length === 2) { x.strokeStyle = '#38BDF8'; x.lineWidth = 4; x.beginPath(); x.moveTo(cp.refPts[0].x, cp.refPts[0].y); x.lineTo(cp.refPts[1].x, cp.refPts[1].y); x.stroke(); }
+    cp.refPts.forEach((p, idx) => { x.fillStyle = '#38BDF8'; x.beginPath(); x.arc(p.x, p.y, 12, 0, Math.PI * 2); x.fill(); x.fillStyle = '#0B1220'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText(`R${idx + 1}`, p.x, p.y + 4); });
     if (cp.wallPts.length) {
-      x.strokeStyle = '#F59E0B'; x.lineWidth = 4; x.beginPath(); cp.wallPts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
-      if (cp.wallPts.length === 4) { x.closePath(); x.fillStyle = 'rgba(245,158,11,0.22)'; x.fill(); }
+      x.strokeStyle = '#D4AF37'; x.lineWidth = 4; x.beginPath(); cp.wallPts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
+      if (cp.wallPts.length === 4) { x.closePath(); x.fillStyle = 'rgba(212,175,55,0.22)'; x.fill(); }
       x.stroke();
-      cp.wallPts.forEach((p, idx) => { x.fillStyle = '#F59E0B'; x.beginPath(); x.arc(p.x, p.y, 12, 0, Math.PI * 2); x.fill(); x.fillStyle = '#0F172A'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText(String(idx + 1), p.x, p.y + 4); });
+      cp.wallPts.forEach((p, idx) => { x.fillStyle = '#D4AF37'; x.beginPath(); x.arc(p.x, p.y, 12, 0, Math.PI * 2); x.fill(); x.fillStyle = '#0B1220'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText(String(idx + 1), p.x, p.y + 4); });
     }
     updateCalibStatus();
   }
@@ -1196,7 +1214,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const estW = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x));
     const estH = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y));
     cp.lastResult = { areaM2, estW, estH };
-     st.className = 'status-banner status-ok mt-sm'; st.textContent = `Área calibrada: ${dispArea(areaM2)}`;
+    st.className = 'status-banner status-ok mt-sm'; st.textContent = `Área calibrada: ${dispArea(areaM2)}`;
     $('foto-muro-metrics').innerHTML = `
       <div class="metric-item highlight"><span class="m-label">Área (Shoelace)</span><span class="m-val">${dispArea(areaM2)}</span></div>
       <div class="metric-item"><span class="m-label">Ancho aprox.</span><span class="m-val">${dispLen(estW)}</span></div>
@@ -1217,31 +1235,34 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       title = 'Consejos: Fotomontaje de Piso';
       body = `<h4>Cómo lograr un montaje realista</h4><ul><li>En el recortador, haz zoom sobre el centro de la loseta para quitar dedos o bordes.</li><li>Coloca los nodos 1 y 2 en los extremos del fondo del piso y los nodos 3 y 4 abajo frente a la cámara.</li><li>Ajusta opacidad al 80-90% para conservar las sombras reales del cuarto.</li></ul>`;
     } else if (v === 'view-piso') {
-      title = 'Consejos: Descuadre y Colocación de Piso';
-      body = `<h4>Reglas de oro en piso</h4><ul><li>Nunca arranques pegando contra un muro chueco; corre tu <strong>Hilo Maestro</strong> a 90° en la zona más visible.</li><li>Para porcelanato 60×60 cm (24"×24") o duela, usa doble encolado (en firme y espalda de pieza) y niveladores.</li><li>Paso a paso aprendiz: 1) Barre y humedece firme. 2) Presenta en seco. 3) Peina adhesivo en un solo sentido con llana dentada.</li></ul>`;
+      title = 'Consejos: Descuadre, Entortado y Piso';
+      body = `<h4>Reglas de oro en piso y entortado</h4><ul><li>Si el piso tiene desnivel, calcula primero el entortado para nivelar el firme antes de tender el adhesivo.</li><li>Nunca arranques pegando contra un muro chueco; corre tu <strong>Hilo Maestro</strong> a 90°.</li><li>Para porcelanato 60×60 cm (24"×24") o duela, usa doble encolado y niveladores.</li></ul>`;
+    } else if (v === 'view-plafon' && sub === 'plafon-muro-tr') {
+      title = 'Consejos: Muros de Tablaroca';
+      body = `<h4>Replanteo, descuadre y arranque</h4><ul><li>Revisa el descuadre de la esquina y el pandeo del piso o techo antes de fijar los canales.</li><li>Empieza el replanteo desde la zona de referencia o esquina con mejor control para evitar cortes angostos al final.</li></ul>`;
     } else if (v === 'view-plafon' && (sub === 'plafon-sim' || sub === 'plafon-cat')) {
       title = 'Consejos: Simulación y Catálogo de Plafón';
       body = `<h4>Integración visual en techo</h4><ul><li>Arrastra las 4 esquinas siguiendo la línea real de las trabes o muros superiores.</li><li>Usa tonos LED cálidos (3000K) en recámaras o salas y luz neutra (4500K) en cocinas y oficinas.</li></ul>`;
     } else if (v === 'view-plafon') {
       title = 'Consejos: Falso Plafón y Tablaroca';
-      body = `<h4>Control Anti-Cuchillas y Niveles</h4><ul><li>Evita recortes perimetrales menores a 15 cm (6") desplazando medio módulo desde el Eje Maestro.</li><li>Traza primero el perímetro con nivel láser o manguera antes de fijar ángulos perimetrales.</li><li>Cuatrapea las juntas de tablaroca para evitar fisuras en el encintado con Redimix.</li></ul>`;
+      body = `<h4>Control Anti-Cuchillas y Niveles</h4><ul><li>Evita recortes perimetrales menores a 15 cm (6") desplazando medio módulo desde el Eje Maestro.</li><li>Traza primero el perímetro con nivel láser o manguera antes de fijar ángulos perimetrales.</li></ul>`;
     } else if (v === 'view-muros' && sub === 'muros-foto') {
       title = 'Consejos: Foto Calibrada de Muro';
       body = `<h4>Máxima precisión fotográfica</h4><ul><li>Toma la foto lo más frontal posible al muro (sin inclinación lateral).</li><li>Coloca la referencia (hoja carta o flexómetro) pegada al mismo plano de la pared.</li></ul>`;
     } else if (v === 'view-muros') {
-      title = 'Consejos: Muros, Boquillas y Columnas';
-      body = `<h4>Acuerdo de obra y precisión</h4><ul><li>Define con tu cliente si el presupuesto es <strong>descontando vanos</strong> o <strong>parejo</strong> antes de empezar.</li><li>Refuerza esquinas de vanos y columnas cuadradas con esquinero metálico o plástico.</li></ul>`;
+      title = 'Consejos: Acabados en Muros, Boquillas y Columnas';
+      body = `<h4>Yeso, mortero, estuco, pintura e impermeabilizante</h4><ul><li>Verifica que la superficie esté limpia, firme y libre de polvo antes de aplicar yeso, mortero o estuco.</li><li>Para impermeabilizante y pintura, respeta tiempos de secado entre manos y considera absorción del sustrato.</li></ul>`;
     } else if (v === 'view-historial') {
       title = 'Consejos: Historial y Reportes';
       body = `<h4>Ahorra tiempo en cuartos repetitivos</h4><ul><li>Usa el botón <strong>Duplicar</strong> en cuartos tipo o departamentos iguales para no capturar todo desde cero.</li></ul>`;
     } else {
-      title = 'Consejos Rápidos — 90 Grados';
-      body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Usa el botón <strong>m/cm ↔ ft/in</strong> si trabajas con pulgadas o formatos estadounidenses.</li><li>Con internet, toca <strong>IA de Obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
+      title = 'Consejos Rápidos — 90 Grados (Híbrida Beta)';
+      body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Cada tema incluye 8 escenas de fondo distintas según la vista o botón en el que estés.</li><li>Con internet, toca <strong>IA de Obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
     }
 
     $('tips-title').textContent = title;
     $('tips-content').innerHTML = `${crit ? `<div class="status-banner status-crit">Alerta reciente: Se registró un descuadre de ${dispSmall(crit.descuadreMaxCm, 1)} en "${esc(crit.title)}". Prevé 15% de merma.</div>` : ''}${body}`;
-    $('tips-modal').classList.remove('hidden');
+    openModal('tips-modal');
   }
 
   function pushHistory(entry) {
@@ -1265,7 +1286,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
         </div>
       </div>`).join('');
     el.querySelectorAll('[data-dup]').forEach((b) => { b.onclick = () => dupHistory(+b.dataset.dup); });
-    el.querySelectorAll('[data-rpt]').forEach((b) => { b.onclick = () => { state.activeReport = state.history[+b.dataset.rpt].result; $('client-prompt-modal').classList.remove('hidden'); }; });
+    el.querySelectorAll('[data-rpt]').forEach((b) => { b.onclick = () => { state.activeReport = state.history[+b.dataset.rpt].result; openModal('client-prompt-modal'); }; });
     el.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { state.history.splice(+b.dataset.del, 1); writeLS(KEYS.HISTORY, state.history); renderHistory(); }; });
   }
 
@@ -1283,6 +1304,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       $('piso-caja-m2').value = h.inputs.cajaM2 ? (h.inputs.cajaM2 * arF).toFixed(2) : '';
       $('piso-puertas').value = h.inputs.puertasM ? (h.inputs.puertasM * f).toFixed(2) : '';
       $('piso-desnivel').value = h.inputs.desnivelCm ? (h.inputs.desnivelCm * smF).toFixed(1) : '';
+      if (typeof h.inputs.precioM2 === 'number') $('piso-entortado-precio-m2').value = h.inputs.precioM2;
+      if (typeof h.inputs.recargoCm === 'number') $('piso-entortado-recargo-cm').value = h.inputs.recargoCm;
       navTo('view-piso'); switchSubtab('piso', 'piso-calc'); calculatePiso(false);
     } else if (h.module === 'plafon') {
       $('plaf-frente').value = (h.inputs.f * f).toFixed(2); $('plaf-fondo').value = (h.inputs.c * f).toFixed(2);
@@ -1310,19 +1333,21 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
     const prof = state.profile.nombre || 'Profesional de Obra', emp = state.profile.empresa || '90 Grados — Precisión en Obra';
     const tel = [state.profile.tel, state.profile.telEmpresa].filter(Boolean).join(' / ') || 'Local';
-    let rows = '', diag = '', dict = '', wa = `*INFORME TÉCNICO 90 GRADOS*\nFolio: ${folio}\nFecha: ${fecha}\n`;
+    let rows = '', diag = '', dict = '', wa = `*INFORME TÉCNICO 90 GRADOS (HÍBRIDA BETA)*\nFolio: ${folio}\nFecha: ${fecha}\n`;
     if (cli) wa += `Cliente: ${cli}\n`;
     if (esp) wa += `Espacio: ${esp}\n`;
 
     if (r.type === 'piso') {
       diag = renderRoomSVG(r.geom, { light: true, tileW: r.tile.w / 100, tileL: r.tile.l / 100, mode: 'piso' });
+      const entTxt = r.desnivelCm > 0 ? `${fmtMoney(r.presupuestoEntortado)} (${dispSmall(r.desnivelCm, 1)} / ${dispVol(r.volEntortadoM3)})` : 'No requiere';
       rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
         <tr><td>Superficie real</td><td><strong>${dispArea(r.geom.area)}</strong></td></tr>
         <tr><td>Descuadre máximo</td><td><strong>${dispSmall(r.geom.descuadreMaxCm, 1)}</strong> — ${esc(r.geom.status.label)}</td></tr>
         <tr><td>Formato y merma (${r.mermaPct}%)</td><td>${esc(r.tile.name)} | ${r.piezas} pzas (${r.cajas} cajas)</td></tr>
+        <tr><td>Entortado por desnivel</td><td><strong>${entTxt}</strong></td></tr>
         <tr><td>Zoclo y adhesivo</td><td>Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos (20 kg) | Llana: ${esc(r.tile.llana)}</td></tr>`;
-      dict = `Superficie evaluada de ${dispArea(r.geom.area)} con descuadre máximo de ${dispSmall(r.geom.descuadreMaxCm, 1)}. Trazar Hilo Maestro y aplicar ${r.mermaPct}% de merma.`;
-      wa += `\n• Área: ${dispArea(r.geom.area)}\n• Descuadre: ${dispSmall(r.geom.descuadreMaxCm, 1)}\n• Material: ${r.piezas} pzas (${r.cajas} cajas)\n• Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos`;
+      dict = `Superficie evaluada de ${dispArea(r.geom.area)} con descuadre máximo de ${dispSmall(r.geom.descuadreMaxCm, 1)}. Trazar Hilo Maestro y aplicar ${r.mermaPct}% de merma.${r.desnivelCm > 0 ? ` Entortado estimado en ${fmtMoney(r.presupuestoEntortado)}.` : ''}`;
+      wa += `\n• Área: ${dispArea(r.geom.area)}\n• Descuadre: ${dispSmall(r.geom.descuadreMaxCm, 1)}\n• Material: ${r.piezas} pzas (${r.cajas} cajas)\n• Entortado: ${entTxt}\n• Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos`;
     } else if (r.type === 'plafon') {
       diag = renderRoomSVG(r.geom, { light: true, mode: 'plafon', antiCut: r.antiCut });
       rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
@@ -1337,33 +1362,46 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
         <tr><td>Criterio</td><td>${r.criterio === 'descontar' ? 'Descontando vanos' : 'Medir parejo'}</td></tr>
         <tr><td>Área neta total</td><td><strong>${dispArea(r.areaTotalAcabados)}</strong> (Bruta ${dispArea(r.areaBrutaMuros)})</td></tr>
-        <tr><td>Boquillas y esquineros</td><td>Boquillas: ${dispLen(r.mlBoquillas)} | Total esquineros: ${dispLen(r.totalEsquinerosMl)} (~${r.piezasEsquinero} pzas)</td></tr>
-        <tr><td>Columnas</td><td>Área lateral: ${dispArea(r.areaCols)} | Concreto: ${dispVol(r.volCols)}</td></tr>`;
+        <tr><td>Acabados estimados</td><td>Yeso: ~${r.bultosYeso} bultos | Mortero: ~${r.bultosMortero} bultos | Estuco: ~${r.sacosEstuco} sacos | Pintura: ~${r.litrosPintura} L | Impermeabilizante: ~${r.litrosImpermeabilizante} L</td></tr>
+        <tr><td>Boquillas y columnas</td><td>Boquillas: ${dispLen(r.mlBoquillas)} | Esquineros: ${dispLen(r.totalEsquinerosMl)} (~${r.piezasEsquinero} pzas) | Concreto cols.: ${dispVol(r.volCols)}</td></tr>`;
       dict = `Cuantificación de ${dispArea(r.areaTotalAcabados)} netos, ${dispLen(r.mlBoquillas)} de boquillas y ${dispVol(r.volCols)} de concreto en columnas.`;
-      wa += `\n• Muros netos: ${dispArea(r.areaTotalAcabados)}\n• Boquillas: ${dispLen(r.mlBoquillas)}\n• Concreto cols.: ${dispVol(r.volCols)}`;
+      wa += `\n• Muros netos: ${dispArea(r.areaTotalAcabados)}\n• Yeso: ~${r.bultosYeso} bultos | Mortero: ~${r.bultosMortero} bultos | Estuco: ~${r.sacosEstuco} sacos\n• Pintura: ~${r.litrosPintura} L | Impermeabilizante: ~${r.litrosImpermeabilizante} L\n• Boquillas: ${dispLen(r.mlBoquillas)}`;
     }
     state.waText = wa;
     $('report-sheet').innerHTML = `
       <header class="rpt-header">
-        <div class="rpt-brand"><div style="width:52px;height:52px;">${getLogoSVG(52)}</div><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
+        <div class="rpt-brand"><div style="width:54px;height:54px;">${getLogoSVG(54)}</div><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
         <div class="rpt-meta"><p><strong>FOLIO:</strong> ${folio}</p><p><strong>FECHA:</strong> ${fecha}</p></div>
       </header>
       <section class="rpt-client-box"><div><strong>Cliente:</strong> ${esc(cli || 'General')}</div><div><strong>Espacio:</strong> ${esc(esp || 'Área de obra')}</div></section>
       <section class="rpt-diagram">${diag}</section>
       <table class="rpt-table">${rows}</table>
       <section class="rpt-dictamen"><strong>Dictamen Técnico:</strong> ${esc(dict)}</section>
-      <footer class="rpt-footer">Documento técnico generado con 90 Grados — Herramienta de Precisión en Obra</footer>`;
-    $('report-modal').classList.remove('hidden');
+      <footer class="rpt-footer">Documento técnico generado con 90 Grados (Híbrida Beta) — Herramienta de Precisión en Obra</footer>`;
+    openModal('report-modal');
   }
 
   /* ==========================================================================
-     9. NAVEGACIÓN, EVENTOS Y ARRANQUE
+     9. NAVEGACIÓN, MODALES, EVENTOS Y ARRANQUE
      ========================================================================== */
+  function openModal(modalId) {
+    state.activeModal = modalId;
+    $(modalId).classList.remove('hidden');
+    refreshSceneBackground();
+  }
+
+  function closeModal(modalId) {
+    $(modalId).classList.add('hidden');
+    if (state.activeModal === modalId) state.activeModal = '';
+    refreshSceneBackground();
+  }
+
   function navTo(viewId) {
     state.currentView = viewId;
     document.querySelectorAll('.module-view').forEach((v) => v.classList.toggle('active', v.id === viewId));
     const activeBtn = document.querySelector(`#${viewId} .subtab-btn.active`);
     state.currentSubtab = activeBtn ? activeBtn.dataset.subtab : '';
+    refreshSceneBackground();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1373,6 +1411,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     if (!bar) return;
     bar.querySelectorAll('.subtab-btn').forEach((b) => b.classList.toggle('active', b.dataset.subtab === panelId));
     bar.parentElement.querySelectorAll('.subtab-panel').forEach((p) => p.classList.toggle('active', p.id === panelId));
+    refreshSceneBackground();
   }
 
   function enterApp() {
@@ -1380,6 +1419,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     $('onboarding-screen').classList.add('hidden');
     $('lock-screen').classList.add('hidden');
     $('app-shell').classList.remove('hidden');
+    refreshSceneBackground();
   }
 
   function showLock() {
@@ -1400,7 +1440,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     document.querySelectorAll('[data-nav]').forEach((b) => { b.onclick = () => navTo(b.dataset.nav); });
     $('btn-go-settings').onclick = () => navTo('view-ajustes');
     $('btn-open-tips').onclick = openContextualTips;
-    $('btn-open-ai').onclick = () => { renderChatLog(); $('ai-modal').classList.remove('hidden'); };
+    $('btn-open-ai').onclick = () => { renderChatLog(); openModal('ai-modal'); };
 
     document.querySelectorAll('.unit-btn').forEach((b) => { b.onclick = () => setUnitSystem(b.dataset.unit); });
     document.querySelectorAll('.subtab-bar .subtab-btn').forEach((b) => {
@@ -1434,9 +1474,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
     $('piso-formato').onchange = (e) => $('piso-custom-dims').classList.toggle('hidden', e.target.value !== 'custom');
     $('btn-calc-piso').onclick = () => calculatePiso(true);
-    $('btn-piso-report').onclick = () => { state.activeReport = state.lastPiso; $('client-prompt-modal').classList.remove('hidden'); };
+    $('btn-piso-report').onclick = () => { state.activeReport = state.lastPiso; openModal('client-prompt-modal'); };
     $('btn-calc-plafon').onclick = () => calculatePlafon(true);
-    $('btn-plafon-report').onclick = () => { state.activeReport = state.lastPlafon; $('client-prompt-modal').classList.remove('hidden'); };
+    $('btn-plafon-report').onclick = () => { state.activeReport = state.lastPlafon; openModal('client-prompt-modal'); };
+    $('btn-calc-tablaroca-muro').onclick = calculateTablarocaMuro;
 
     attachQuadEditor('piso'); attachQuadEditor('plafon'); attachQuadEditor('cat');
     $('piso-foto-area').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('piso-foto-area-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.piso.bgImg = im; drawMeshEditor('piso'); }); };
@@ -1459,6 +1500,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     $('btn-ai-cat-sim').onclick = () => reviewSimWithAI('cat', 'canvas-cat-final', 'cat-output', 'Revisa esta propuesta decorativa de plafón con luz LED. Dime en máximo 120 palabras: (1) si el diseño encaja con el techo de la foto, (2) qué temperatura de luz LED conviene, (3) tres recomendaciones de ejecución en tablaroca.');
 
     document.querySelectorAll('input[name="muro-criterio"]').forEach((r) => { r.onchange = recalcMuros; });
+    if ($('muro-acabado-tipo')) $('muro-acabado-tipo').onchange = recalcMuros;
     $('col-sumar-acabado').onchange = recalcMuros;
     $('col-tipo').onchange = (e) => { const r = e.target.value === 'redonda'; $('col-dims-cuad').classList.toggle('hidden', r); $('col-dims-red').classList.toggle('hidden', !r); };
     $('btn-add-muro').onclick = () => {
@@ -1508,7 +1550,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
           result: state.lastMuros
         });
       }
-      state.activeReport = state.lastMuros; $('client-prompt-modal').classList.remove('hidden');
+      state.activeReport = state.lastMuros; openModal('client-prompt-modal');
     };
 
     $('foto-muro-input').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('foto-muro-name').textContent = f.name; loadFileImg(f, (im) => { state.calibPhoto = { img: im, refPts: [], wallPts: [], lastResult: null }; drawCalibCanvas(); }); };
@@ -1537,7 +1579,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       const rptCopy = state.lastMuros;
       state.murosItems = sM; state.vanosItems = sV; state.colsItems = sC; state.lastMuros = sL;
       renderMurosLists(); recalcMuros();
-      state.activeReport = rptCopy; $('client-prompt-modal').classList.remove('hidden');
+      state.activeReport = rptCopy; openModal('client-prompt-modal');
     };
 
     $('ai-chat-form').onsubmit = async (e) => {
@@ -1592,20 +1634,26 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     $('btn-dl-icon-512').onclick = () => downloadDataUrl(state.icons.png512, 'icon-512.png');
     $('btn-open-privacy').onclick = () => {
       $('info-modal-title').textContent = 'Privacidad Online y Offline';
-      $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas \"IA de Obra\" o \"Revisar con IA\", se envía esa consulta/imagen a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos ni fotos privadas de clientes.</li></ul>`;
-      $('info-modal').classList.remove('hidden');
+      $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas "IA de Obra" o "Revisar con IA", se envía esa consulta/imagen a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos ni fotos privadas de clientes.</li></ul>`;
+      openModal('info-modal');
     };
     $('btn-open-install').onclick = () => {
       $('info-modal-title').textContent = 'Instalación y Empaquetado';
       $('info-modal-body').innerHTML = `<ul><li><strong>Android Chrome:</strong> Menú ⋮ → Instalar aplicación.</li><li><strong>iOS Safari:</strong> Compartir → Agregar a inicio.</li><li><strong>Huawei:</strong> Menú → Agregar a pantalla de inicio.</li><li><strong>APK / IPA:</strong> Descarga <code>icon-192.png</code> e <code>icon-512.png</code> y empaqueta con PWABuilder o Capacitor.</li></ul>`;
-      $('info-modal').classList.remove('hidden');
+      openModal('info-modal');
     };
 
     $('btn-clear-history').onclick = () => { state.history = []; writeLS(KEYS.HISTORY, []); renderHistory(); };
-    $('client-prompt-form').onsubmit = (e) => { e.preventDefault(); $('client-prompt-modal').classList.add('hidden'); renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim()); };
+    $('client-prompt-form').onsubmit = (e) => {
+      e.preventDefault();
+      closeModal('client-prompt-modal');
+      renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim());
+    };
     $('btn-print-pdf').onclick = () => window.print();
     $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
-    document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => $(b.dataset.close).classList.add('hidden'); });
+    document.querySelectorAll('[data-close]').forEach((b) => {
+      b.onclick = () => closeModal(b.dataset.close);
+    });
   }
 
   function syncCfgUI() {
@@ -1664,7 +1712,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     setTimeout(() => {
       const ob = readLS(KEYS.ONBOARDED, false);
       if (state.security.lockEnabled && state.security.pinHash) showLock();
-      else if (!ob) { $('splash-screen').classList.add('hidden'); $('onboarding-screen').classList.remove('hidden'); }
+      else if (!ob) { $('splash-screen').classList.add('hidden'); $('onboarding-screen').classList.remove('hidden'); refreshSceneBackground(); }
       else enterApp();
     }, 1000);
   }
