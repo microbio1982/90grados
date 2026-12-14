@@ -1,8 +1,16 @@
+```javascript
 /* ============================================================================
    90 Grados — Precisión en Obra (Híbrida Beta · Online + Offline-First, es-MX)
    ============================================================================ */
 (() => {
   'use strict';
+
+  // Configuración fija en código para donaciones y soporte (solo modificable aquí)
+  const DONATION_CLABE = '728969000078119388';
+  const SUPPORT_WHATSAPP = '5216691557770';
+  const SUPPORT_EMAIL = 'diegormd1982@gmail.com';
+  const ICON_192_SRC = './icon-192.png';
+  const ICON_512_SRC = './icon-512.png';
 
   const KEYS = {
     PROFILE: '90g_profile_beta_v1',
@@ -35,19 +43,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     { id: 'reticula', name: 'Retícula Casetonada', desc: 'Cuadrícula geométrica moderna' },
     { id: 'boveda', name: 'Bóveda / Cañón Curvo', desc: 'Arco decorativo central en techo' },
     { id: 'listones', name: 'Listones / Vigas', desc: 'Vigas lineales contemporáneas' }
-  ];
-
-  // 8 slots de imagen por tema:
-  // 0: Inicio / Principal | 1: Piso | 2: Plafón y Tablaroca | 3: Muros | 4: Historial | 5: Configuración | 6: Consejos | 7: Chat IA
-  const SCENE_SLOTS = [
-    'inicio',
-    'piso',
-    'plafon',
-    'muros',
-    'historial',
-    'ajustes',
-    'consejos',
-    'ia'
   ];
 
   const state = {
@@ -88,7 +83,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
         quad: [{ x: 0.18, y: 0.10 }, { x: 0.82, y: 0.10 }, { x: 0.90, y: 0.38 }, { x: 0.10, y: 0.38 }]
       }
     },
-    icons: { png192: '', png512: '' }
+    brandImg: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -163,91 +158,26 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   /* ==========================================================================
-     2. ESCUADRA 90° + CEREBRO TECNOLÓGICO + 8 IMÁGENES POR TEMA
+     2. LOGO REAL (icon-192.png / icon-512.png) + 8 IMÁGENES POR TEMA
      ========================================================================== */
-  function getLogoSVG(size = 120) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-      <rect width="120" height="120" rx="22" fill="#0B1220"/>
-      <g stroke="#1E293B" stroke-width="1"><path d="M20 0v120M40 0v120M60 0v120M80 0v120M100 0v120M0 20h120M0 40h120M0 60h120M0 80h120M0 100h120"/></g>
-      <path d="M58 22 C40 22 28 36 28 56 C28 74 36 88 46 95 L58 95 Z" fill="rgba(212,175,55,0.12)" stroke="#D4AF37" stroke-width="1.8"/>
-      <path d="M62 22 C80 22 92 36 92 56 C92 74 84 88 74 95 L62 95 Z" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.8"/>
-      <g stroke="#38BDF8" stroke-width="1.4" fill="none">
-        <circle cx="74" cy="40" r="3"/><circle cx="81" cy="52" r="3"/><circle cx="75" cy="68" r="3"/>
-        <path d="M65 34h6l3 6M65 52h13M65 74h7l3-6"/>
-      </g>
-      <path d="M22 22 H40 V78 H98 V96 H22 Z" fill="#D4AF37" stroke="#0B1220" stroke-width="1.5"/>
-      <g stroke="#0B1220" stroke-width="1.6"><line x1="22" y1="36" x2="29" y2="36"/><line x1="22" y1="50" x2="29" y2="50"/><line x1="22" y1="64" x2="29" y2="64"/><line x1="54" y1="96" x2="54" y2="89"/><line x1="68" y1="96" x2="68" y2="89"/><line x1="82" y1="96" x2="82" y2="89"/></g>
-      <text x="48" y="64" fill="#FDE68A" stroke="#0B1220" stroke-width="1.2" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="24">90°</text>
-    </svg>`;
-  }
-
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-
-  function drawLogoCanvas(ctx, x, y, size) {
-    const s = size / 120;
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    ctx.fillStyle = '#0B1220'; roundRect(ctx, 0, 0, 120, 120, 22); ctx.fill();
-    ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1;
-    for (let g = 20; g < 120; g += 20) {
-      ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 120); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(120, g); ctx.stroke();
-    }
-    // Hemisferio izquierdo (obra / precisión)
-    ctx.fillStyle = 'rgba(212,175,55,0.14)'; ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(58, 22); ctx.bezierCurveTo(36, 22, 26, 40, 28, 62); ctx.bezierCurveTo(29, 78, 37, 89, 46, 95); ctx.lineTo(58, 95); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // Hemisferio derecho (IA / red neuronal)
-    ctx.fillStyle = 'rgba(56,189,248,0.14)'; ctx.strokeStyle = '#38BDF8';
-    ctx.beginPath(); ctx.moveTo(62, 22); ctx.bezierCurveTo(84, 22, 94, 40, 92, 62); ctx.bezierCurveTo(91, 78, 83, 89, 74, 95); ctx.lineTo(62, 95); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // Nodos de red neuronal
-    ctx.strokeStyle = '#38BDF8'; ctx.fillStyle = '#38BDF8'; ctx.lineWidth = 1.5;
-    [[74, 38], [82, 52], [75, 68]].forEach(([nx, ny]) => {
-      ctx.beginPath(); ctx.arc(nx, ny, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(65, ny); ctx.lineTo(nx, ny); ctx.stroke();
-    });
-    // Escuadra dorada 90°
-    ctx.fillStyle = '#D4AF37';
-    ctx.beginPath(); ctx.moveTo(22, 22); ctx.lineTo(40, 22); ctx.lineTo(40, 78); ctx.lineTo(98, 78); ctx.lineTo(98, 96); ctx.lineTo(22, 96); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#0B1220'; ctx.lineWidth = 1.6;
-    [36, 50, 64].forEach((yy) => { ctx.beginPath(); ctx.moveTo(22, yy); ctx.lineTo(29, yy); ctx.stroke(); });
-    [54, 68, 82].forEach((xx) => { ctx.beginPath(); ctx.moveTo(xx, 96); ctx.lineTo(xx, 89); ctx.stroke(); });
-    ctx.fillStyle = '#FDE68A'; ctx.font = '900 24px system-ui, Arial, sans-serif';
-    ctx.lineWidth = 3; ctx.strokeStyle = '#0B1220'; ctx.strokeText('90°', 48, 64);
-    ctx.fillText('90°', 48, 64);
-    ctx.restore();
+  function setLogoContainer(id, src, size) {
+    const el = $(id);
+    if (!el) return;
+    el.innerHTML = `<img src="${src}" alt="90 Grados" width="${size}" height="${size}" class="brand-logo-img">`;
   }
 
   function initIcons() {
-    $('splash-logo').innerHTML = getLogoSVG(124);
-    $('onboarding-logo').innerHTML = getLogoSVG(58);
-    $('lock-logo').innerHTML = getLogoSVG(58);
-    $('header-logo').innerHTML = getLogoSVG(40);
-    const makePng = (sz) => {
-      const c = document.createElement('canvas'); c.width = sz; c.height = sz;
-      drawLogoCanvas(c.getContext('2d'), 0, 0, sz); return c.toDataURL('image/png');
-    };
-    state.icons.png192 = makePng(192);
-    state.icons.png512 = makePng(512);
-    if ($('app-favicon')) $('app-favicon').href = state.icons.png192;
-    if ($('app-apple-icon')) $('app-apple-icon').href = state.icons.png192;
-    if (location.protocol.startsWith('http')) {
-      try {
-        const man = {
-          id: './index.html', name: '90 Grados — Precisión en Obra (Híbrida Beta)', short_name: '90 Grados',
-          start_url: location.href, display: 'standalone', background_color: '#0D131F', theme_color: '#0D131F', lang: 'es-MX',
-          icons: [
-            { src: state.icons.png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: state.icons.png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-        $('app-manifest').href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/json' }));
-      } catch {}
-    }
+    setLogoContainer('splash-logo', ICON_512_SRC, 132);
+    setLogoContainer('onboarding-logo', ICON_192_SRC, 62);
+    setLogoContainer('lock-logo', ICON_192_SRC, 62);
+    setLogoContainer('header-logo', ICON_192_SRC, 42);
+
+    const img = new Image();
+    img.src = ICON_512_SRC;
+    img.onload = () => { state.brandImg = img; };
+
+    if ($('app-favicon')) $('app-favicon').href = ICON_192_SRC;
+    if ($('app-apple-icon')) $('app-apple-icon').href = ICON_192_SRC;
   }
 
   function downloadDataUrl(url, name) {
@@ -266,23 +196,19 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     };
     const p = palettes[theme] || palettes.ingenieria;
 
-    // 8 composiciones distintas según el botón/sección
     const compositions = [
-      // 0: Interfaz principal (escuadra 90° + ejes ortogonales)
       `<rect x="90" y="95" width="620" height="410" rx="12" stroke="${p.grid}" stroke-width="2"/>
        <path d="M150 430 V160 H420" stroke="${p.primary}" stroke-width="5"/>
        <path d="M150 370 A60 60 0 0 1 210 430" stroke="${p.secondary}" stroke-width="3" stroke-dasharray="6 4"/>
        <circle cx="540" cy="270" r="95" stroke="${p.secondary}" stroke-width="1.8" stroke-dasharray="5 5"/>
        <line x1="90" y1="300" x2="710" y2="300" stroke="${p.primary}" stroke-width="1" stroke-dasharray="10 8"/>`,
 
-      // 1: Descuadre y Colocación de Piso (retícula isométrica + hilo maestro + entortado)
       `<polygon points="400,150 700,300 400,450 100,300" stroke="${p.primary}" stroke-width="2.5"/>
        <line x1="250" y1="225" x2="550" y2="375" stroke="${p.secondary}" stroke-width="2"/>
        <line x1="550" y1="225" x2="250" y2="375" stroke="${p.secondary}" stroke-width="2"/>
        <line x1="120" y1="490" x2="680" y2="490" stroke="${p.primary}" stroke-width="3.5" stroke-dasharray="12 6"/>
        <rect x="130" y="110" width="90" height="50" rx="6" stroke="${p.secondary}" stroke-width="2"/>`,
 
-      // 2: Falso Plafón y Muros de Tablaroca (bastidor, modulación y postes)
       `<g stroke="${p.secondary}" stroke-width="1.6">
          <path d="M120 130H680M120 210H680M120 290H680M120 370H680"/>
          <path d="M210 130V450M330 130V450M450 130V450M570 130V450"/>
@@ -290,33 +216,28 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
        <rect x="120" y="405" width="560" height="48" stroke="${p.primary}" stroke-width="3"/>
        <line x1="400" y1="80" x2="400" y2="520" stroke="${p.primary}" stroke-width="2.5" stroke-dasharray="8 6"/>`,
 
-      // 3: m² de Muros, Boquillas y Columnas (alzado de muro, vano con boquilla y columna)
       `<rect x="110" y="130" width="360" height="330" stroke="${p.primary}" stroke-width="2.5"/>
        <rect x="195" y="205" width="110" height="125" stroke="${p.secondary}" stroke-width="2.5" stroke-dasharray="6 4"/>
        <rect x="530" y="130" width="75" height="330" stroke="${p.primary}" stroke-width="2.5"/>
        <circle cx="665" cy="295" r="42" stroke="${p.secondary}" stroke-width="2.5"/>`,
 
-      // 4: Historial y Reportes (hojas de reporte, cotas y sello técnico)
       `<rect x="170" y="100" width="240" height="340" rx="10" stroke="${p.primary}" stroke-width="2.4"/>
        <rect x="230" y="145" width="240" height="340" rx="10" fill="${p.grid}" stroke="${p.secondary}" stroke-width="2.4"/>
        <line x1="265" y1="210" x2="435" y2="210" stroke="${p.primary}" stroke-width="3"/>
        <line x1="265" y1="255" x2="420" y2="255" stroke="${p.secondary}" stroke-width="2"/>
        <line x1="265" y1="295" x2="395" y2="295" stroke="${p.secondary}" stroke-width="2"/>`,
 
-      // 5: Configuración (engranes de precisión, calibración y ajustes)
       `<circle cx="310" cy="290" r="95" stroke="${p.primary}" stroke-width="3" stroke-dasharray="18 10"/>
        <circle cx="310" cy="290" r="52" stroke="${p.secondary}" stroke-width="2.2"/>
        <circle cx="495" cy="210" r="62" stroke="${p.secondary}" stroke-width="2.6" stroke-dasharray="14 8"/>
        <path d="M460 390 H660" stroke="${p.primary}" stroke-width="3"/>`,
 
-      // 6: Consejos Técnicos (foco técnico, regla de medición y notas de obra)
       `<circle cx="400" cy="235" r="82" stroke="${p.primary}" stroke-width="3"/>
        <path d="M365 305 H435 L422 350 H378 Z" stroke="${p.secondary}" stroke-width="2.5"/>
        <line x1="400" y1="90" x2="400" y2="125" stroke="${p.primary}" stroke-width="3"/>
        <line x1="260" y1="235" x2="295" y2="235" stroke="${p.secondary}" stroke-width="3"/>
        <line x1="505" y1="235" x2="540" y2="235" stroke="${p.secondary}" stroke-width="3"/>`,
 
-      // 7: Chat de IA (nodos inteligentes, conexiones y escuadra analítica)
       `<circle cx="240" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/>
        <circle cx="400" cy="155" r="30" stroke="${p.primary}" stroke-width="3"/>
        <circle cx="560" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/>
@@ -525,7 +446,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   /* ==========================================================================
-     5. MOTOR GEOMÉTRICO + ENTORADO + MUROS DE TABLAROCA + PLAFÓN
+     5. MOTOR GEOMÉTRICO + ENTORTADO + MUROS DE TABLAROCA + PLAFÓN
      ========================================================================== */
   const validTri = (a, b, c) => a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
   const heron = (a, b, c) => { const s = (a + b + c) / 2; return Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))); };
@@ -635,7 +556,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const desnivelCm = Math.max(0, inToCm(parseFloat($('piso-desnivel').value) || 0));
     const sacos = Math.ceil((geom.area * (4.8 + desnivelCm * 1.4)) / 20);
 
-    // Presupuesto estimado de entortado cuando existe desnivel en el piso
     const precioM2 = Math.max(0, parseFloat($('piso-entortado-precio-m2').value) || 0);
     const recargoCm = Math.max(0, parseFloat($('piso-entortado-recargo-cm').value) || 0);
     const espesorPromedioM = desnivelCm > 0 ? Math.max(0.025, (desnivelCm / 2 + 1.5) / 100) : 0;
@@ -765,7 +685,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     }
   }
 
-  // Cálculo de Muros de Tablaroca: descuadre del muro, por dónde empezar y material
   function calculateTablarocaMuro() {
     const largo = inToM(parseFloat($('tr-muro-largo').value));
     const alto = inToM(parseFloat($('tr-muro-alto').value));
@@ -783,7 +702,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const desvAngCm = Math.abs(largo * Math.sin(((angulo - 90) * Math.PI) / 180)) * 100;
     const descuadreTotalCm = Math.max(pandeoCm, desvAngCm);
     const areaCara = largo * alto;
-    const areaPlacaTotal = areaCara * caras * 1.10; // 10% merma en cortes
+    const areaPlacaTotal = areaCara * caras * 1.10;
     const hojas = Math.ceil(areaPlacaTotal / 2.9768);
     const canales = Math.ceil((largo * 2) / 3.05) + 1;
     const postes = Math.ceil(largo / sepPoste) + 2;
@@ -954,9 +873,21 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     canvas.addEventListener('pointerup', () => { dragIdx = -1; });
   }
 
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
   function drawLetterhead(ctx, W, H, title, sub) {
     ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, W, H);
-    drawLogoCanvas(ctx, 24, 16, 78);
+    if (state.brandImg) {
+      ctx.save();
+      roundRect(ctx, 24, 16, 78, 78, 16);
+      ctx.clip();
+      ctx.drawImage(state.brandImg, 24, 16, 78, 78);
+      ctx.restore();
+    }
     ctx.fillStyle = '#D4AF37'; ctx.font = 'bold 24px system-ui'; ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 118, 44);
     ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 17px system-ui'; ctx.fillText(title, 118, 70);
     ctx.fillStyle = '#94A3B8'; ctx.font = '14px system-ui'; ctx.fillText(sub, 118, 92);
@@ -1370,7 +1301,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     state.waText = wa;
     $('report-sheet').innerHTML = `
       <header class="rpt-header">
-        <div class="rpt-brand"><div style="width:54px;height:54px;">${getLogoSVG(54)}</div><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
+        <div class="rpt-brand"><img src="${ICON_192_SRC}" alt="90 Grados" width="54" height="54" style="border-radius:10px;object-fit:cover;"><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
         <div class="rpt-meta"><p><strong>FOLIO:</strong> ${folio}</p><p><strong>FECHA:</strong> ${fecha}</p></div>
       </header>
       <section class="rpt-client-box"><div><strong>Cliente:</strong> ${esc(cli || 'General')}</div><div><strong>Espacio:</strong> ${esc(esp || 'Área de obra')}</div></section>
@@ -1382,7 +1313,79 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   /* ==========================================================================
-     9. NAVEGACIÓN, MODALES, EVENTOS Y ARRANQUE
+     9. DONACIONES (CLABE FIJA EN CÓDIGO) Y SUGERENCIAS / PROBLEMAS
+     ========================================================================== */
+  function initDonationsAndFeedback() {
+    if ($('don-clabe-val')) {
+      $('don-clabe-val').textContent = DONATION_CLABE;
+    }
+
+    if ($('btn-copy-clabe')) {
+      $('btn-copy-clabe').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(DONATION_CLABE);
+          toast('CLABE copiada al portapapeles');
+        } catch {
+          const tmp = document.createElement('textarea');
+          tmp.value = DONATION_CLABE;
+          tmp.style.position = 'fixed';
+          tmp.style.opacity = '0';
+          document.body.appendChild(tmp);
+          tmp.select();
+          try {
+            document.execCommand('copy');
+            toast('CLABE copiada al portapapeles');
+          } catch {
+            toast('Selecciona y copia la CLABE manualmente');
+          }
+          tmp.remove();
+        }
+      };
+    }
+
+    if ($('btn-open-feedback')) {
+      $('btn-open-feedback').onclick = () => {
+        $('fb-detalle').value = '';
+        openModal('feedback-modal');
+      };
+    }
+
+    const getFeedbackPayload = () => {
+      const tipo = $('fb-tipo').value;
+      const detalle = $('fb-detalle').value.trim();
+      if (!detalle) {
+        toast('Escribe tu sugerencia o descripción del problema');
+        return null;
+      }
+      const remitente = state.profile.nombre || state.profile.empresa || 'Usuario de 90 Grados';
+      const subject = `90 Grados (Híbrida Beta) — ${tipo}`;
+      const body = `${subject}\nDe: ${remitente}\nMódulo activo: ${state.currentView}\n\n${detalle}`;
+      return { subject, body };
+    };
+
+    if ($('btn-send-fb-wa')) {
+      $('btn-send-fb-wa').onclick = () => {
+        const payload = getFeedbackPayload();
+        if (!payload) return;
+        const waUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(payload.body)}`;
+        window.open(waUrl, '_blank', 'noopener');
+        closeModal('feedback-modal');
+      };
+    }
+
+    if ($('btn-send-fb-email')) {
+      $('btn-send-fb-email').onclick = () => {
+        const payload = getFeedbackPayload();
+        if (!payload) return;
+        const mailtoUrl = `mailto:${encodeURIComponent(SUPPORT_EMAIL)}?subject=${encodeURIComponent(payload.subject)}&body=${encodeURIComponent(payload.body)}`;
+        window.location.href = mailtoUrl;
+        closeModal('feedback-modal');
+      };
+    }
+  }
+
+  /* ==========================================================================
+     10. NAVEGACIÓN, MODALES, EVENTOS Y ARRANQUE
      ========================================================================== */
   function openModal(modalId) {
     state.activeModal = modalId;
@@ -1573,96 +1576,95 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     $('btn-foto-report').onclick = () => {
       const r = state.calibPhoto.lastResult; if (!r) return;
       const sM = state.murosItems, sV = state.vanosItems, sC = state.colsItems, sL = state.lastMuros;
-      state.murosItems = [{ nombre: 'Muro Foto Calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }];
-      state.vanosItems = []; state.colsItems = [];
-      recalcMuros();
-      const rptCopy = state.lastMuros;
+      state.murosItems = [{ nombre: 'Muro Foto Calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }]; state.vanosItems = []; state.colsItems = [];
+      recalcMuros(); state.activeReport = state.lastMuros;
       state.murosItems = sM; state.vanosItems = sV; state.colsItems = sC; state.lastMuros = sL;
-      renderMurosLists(); recalcMuros();
-      state.activeReport = rptCopy; openModal('client-prompt-modal');
+      openModal('client-prompt-modal');
     };
 
     $('ai-chat-form').onsubmit = async (e) => {
       e.preventDefault();
       const q = $('ai-input').value.trim(); if (!q) return;
       $('ai-input').value = '';
-      state.chat.push({ role: 'user', text: q }); renderChatLog();
+      state.chat.push({ role: 'user', text: q });
+      renderChatLog();
       if (!isConstructionDomain(q)) {
-        state.chat.push({ role: 'ai', text: AI_REFUSAL }); writeLS(KEYS.CHAT, state.chat); renderChatLog(); return;
+        state.chat.push({ role: 'ai', text: AI_REFUSAL });
+        writeLS(KEYS.CHAT, state.chat.slice(-20));
+        renderChatLog();
+        return;
       }
+      state.chat.push({ role: 'ai', text: 'Consultando criterio técnico de obra...' });
+      renderChatLog();
       try {
-        const res = await callConstructionAI({ prompt: q, history: state.chat.slice(-9, -1) });
-        state.chat.push({ role: 'ai', text: res.text });
+        const res = await callConstructionAI({ prompt: q, history: state.chat.slice(-8, -1) });
+        state.chat[state.chat.length - 1] = { role: 'ai', text: res.text };
       } catch (err) {
-        state.chat.push({ role: 'ai', text: `Aviso: ${err.message}` });
+        state.chat[state.chat.length - 1] = { role: 'ai', text: `Aviso: ${err.message}` };
       }
-      writeLS(KEYS.CHAT, state.chat.slice(-30)); renderChatLog();
+      writeLS(KEYS.CHAT, state.chat.slice(-20));
+      renderChatLog();
     };
     $('btn-clear-chat').onclick = () => { state.chat = []; writeLS(KEYS.CHAT, []); renderChatLog(); };
 
-    document.querySelectorAll('#theme-selector .theme-card').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
     $('cfg-ai-provider').onchange = (e) => $('cfg-ai-url-wrap').classList.toggle('hidden', e.target.value !== 'custom');
     $('btn-save-ai').onclick = () => {
       state.aiCfg = { provider: $('cfg-ai-provider').value, apiKey: $('cfg-ai-key').value.trim(), customUrl: $('cfg-ai-url').value.trim() };
-      writeLS(KEYS.AI, state.aiCfg); toast('Configuración IA guardada localmente');
+      writeLS(KEYS.AI, state.aiCfg); toast('Configuración IA guardada');
     };
-    $('profile-form').onsubmit = (e) => {
-      e.preventDefault();
-      state.profile = { nombre: $('cfg-nombre').value.trim(), tel: $('cfg-tel').value.trim(), empresa: $('cfg-empresa').value.trim(), telEmpresa: $('cfg-tel-empresa').value.trim() };
-      writeLS(KEYS.PROFILE, state.profile); toast('Membrete actualizado');
+
+    $('client-prompt-form').onsubmit = (e) => { e.preventDefault(); closeModal('client-prompt-modal'); renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim()); };
+    $('btn-print-pdf').onclick = () => { const prev = document.title; document.title = 'Informe-90-Grados'; window.print(); document.title = prev; };
+    $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
+    document.querySelectorAll('.modal-close-btn').forEach((b) => { b.onclick = () => closeModal(b.dataset.close); });
+
+    document.querySelectorAll('#theme-selector .theme-card').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
+    $('profile-form').onsubmit = (e) => { e.preventDefault(); state.profile = { nombre: $('cfg-nombre').value.trim(), tel: $('cfg-tel').value.trim(), empresa: $('cfg-empresa').value.trim(), telEmpresa: $('cfg-tel-empresa').value.trim() }; writeLS(KEYS.PROFILE, state.profile); toast('Membrete actualizado'); };
+    $('btn-save-pin').onclick = async () => {
+      const p1 = $('cfg-pin-new').value.trim(), p2 = $('cfg-pin-confirm').value.trim();
+      if (!/^\d{4,6}$/.test(p1) || p1 !== p2) { $('sec-msg').textContent = 'PIN de 4 a 6 dígitos iguales.'; return; }
+      state.security.pinHash = await hashPin(p1); state.security.lockEnabled = true; $('cfg-lock-enabled').checked = true;
+      writeLS(KEYS.SECURITY, state.security); $('cfg-pin-new').value = ''; $('cfg-pin-confirm').value = ''; $('sec-msg').textContent = 'PIN SHA-256 guardado.';
     };
     $('cfg-lock-enabled').onchange = (e) => {
-      if (e.target.checked && !state.security.pinHash) { e.target.checked = false; return toast('Crea primero un PIN'); }
+      if (e.target.checked && !state.security.pinHash) { e.target.checked = false; $('sec-msg').textContent = 'Crea un PIN primero.'; return; }
       state.security.lockEnabled = e.target.checked; writeLS(KEYS.SECURITY, state.security);
     };
     $('cfg-bio-enabled').onchange = async (e) => {
       if (e.target.checked) {
-        if (!state.security.pinHash) { e.target.checked = false; return toast('Guarda un PIN primero'); }
-        const res = await registerWebAuthn();
-        if (res.ok) { state.security.bioEnabled = true; state.security.credId = res.credId; writeLS(KEYS.SECURITY, state.security); toast('Biometría activada'); }
-        else { e.target.checked = false; $('sec-msg').textContent = res.msg; }
-      } else { state.security.bioEnabled = false; writeLS(KEYS.SECURITY, state.security); }
+        if (!state.security.pinHash) { e.target.checked = false; $('sec-msg').textContent = 'Crea un PIN primero.'; return; }
+        const r = await registerWebAuthn();
+        if (!r.ok) { e.target.checked = false; $('sec-msg').textContent = r.msg; return; }
+        state.security.bioEnabled = true; state.security.credId = r.credId;
+      } else state.security.bioEnabled = false;
+      writeLS(KEYS.SECURITY, state.security);
     };
-    $('btn-save-pin').onclick = async () => {
-      const p1 = $('cfg-pin-new').value.trim(), p2 = $('cfg-pin-confirm').value.trim();
-      if (!/^\d{4,6}$/.test(p1) || p1 !== p2) { $('sec-msg').textContent = 'PIN de 4-6 dígitos que coincida.'; return; }
-      state.security.pinHash = await hashPin(p1); state.security.lockEnabled = true; writeLS(KEYS.SECURITY, state.security);
-      $('cfg-lock-enabled').checked = true; $('cfg-pin-new').value = ''; $('cfg-pin-confirm').value = ''; $('sec-msg').textContent = 'PIN SHA-256 guardado.';
-    };
+    $('btn-clear-history').onclick = () => { state.history = []; writeLS(KEYS.HISTORY, []); renderHistory(); toast('Historial limpio'); };
 
-    $('btn-dl-icon-192').onclick = () => downloadDataUrl(state.icons.png192, 'icon-192.png');
-    $('btn-dl-icon-512').onclick = () => downloadDataUrl(state.icons.png512, 'icon-512.png');
-    $('btn-open-privacy').onclick = () => {
-      $('info-modal-title').textContent = 'Privacidad Online y Offline';
-      $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas "IA de Obra" o "Revisar con IA", se envía esa consulta/imagen a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos ni fotos privadas de clientes.</li></ul>`;
-      openModal('info-modal');
-    };
     $('btn-open-install').onclick = () => {
-      $('info-modal-title').textContent = 'Instalación y Empaquetado';
-      $('info-modal-body').innerHTML = `<ul><li><strong>Android Chrome:</strong> Menú ⋮ → Instalar aplicación.</li><li><strong>iOS Safari:</strong> Compartir → Agregar a inicio.</li><li><strong>Huawei:</strong> Menú → Agregar a pantalla de inicio.</li><li><strong>APK / IPA:</strong> Descarga <code>icon-192.png</code> e <code>icon-512.png</code> y empaqueta con PWABuilder o Capacitor.</li></ul>`;
+      $('info-modal-title').textContent = 'Instalación en Android, iOS y Huawei';
+      $('info-modal-body').innerHTML = `
+        <h4>Android (Chrome / Edge)</h4>
+        <ul><li>Abre la app en Chrome, toca el menú <strong>⋮</strong> y selecciona <strong>Instalar aplicación</strong>.</li></ul>
+        <h4>iOS / iPadOS (Safari)</h4>
+        <ul><li>Abre la app en Safari, toca <strong>Compartir</strong> y elige <strong>Agregar a pantalla de inicio</strong>.</li></ul>
+        <h4>Huawei (AppGallery / Navegador Huawei)</h4>
+        <ul><li>Toca el menú inferior y selecciona <strong>Agregar a pantalla principal</strong> o empaqueta esta carpeta con WebView / PWABuilder usando tus PNG.</li></ul>`;
       openModal('info-modal');
     };
-
-    $('btn-clear-history').onclick = () => { state.history = []; writeLS(KEYS.HISTORY, []); renderHistory(); };
-    $('client-prompt-form').onsubmit = (e) => {
-      e.preventDefault();
-      closeModal('client-prompt-modal');
-      renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim());
+    $('btn-open-privacy').onclick = () => {
+      $('info-modal-title').textContent = 'Aviso de Privacidad (Híbrida Beta)';
+      $('info-modal-body').innerHTML = `
+        <p><strong>Almacenamiento 100% Local:</strong> Tus datos personales, teléfonos, membrete, mediciones, presupuestos, historial y PIN SHA-256 permanecen exclusivamente en este teléfono y nunca se comparten.</p>
+        <p><strong>Uso de Funciones Online (IA):</strong> Cuando tengas internet y decidas usar el <em>Asistente IA</em> o <em>Revisar Fotomontaje con IA</em>, la consulta o imagen del montaje se enviará directamente al proveedor que configuraste usando tu API Key. Si eliges Google Gemini gratis, revisa sus condiciones antes de enviar fotos con rostros o datos confidenciales. Puedes seguir usando toda la app sin internet.</p>`;
+      openModal('info-modal');
     };
-    $('btn-print-pdf').onclick = () => window.print();
-    $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
-    document.querySelectorAll('[data-close]').forEach((b) => {
-      b.onclick = () => closeModal(b.dataset.close);
-    });
   }
 
   function syncCfgUI() {
-    $('cfg-nombre').value = state.profile.nombre || '';
-    $('cfg-tel').value = state.profile.tel || '';
-    $('cfg-empresa').value = state.profile.empresa || '';
-    $('cfg-tel-empresa').value = state.profile.telEmpresa || '';
-    $('cfg-lock-enabled').checked = !!state.security.lockEnabled;
-    $('cfg-bio-enabled').checked = !!state.security.bioEnabled;
+    $('cfg-nombre').value = state.profile.nombre || ''; $('cfg-tel').value = state.profile.tel || '';
+    $('cfg-empresa').value = state.profile.empresa || ''; $('cfg-tel-empresa').value = state.profile.telEmpresa || '';
+    $('cfg-lock-enabled').checked = !!state.security.lockEnabled; $('cfg-bio-enabled').checked = !!state.security.bioEnabled;
     $('cfg-ai-provider').value = state.aiCfg.provider || 'gemini';
     $('cfg-ai-key').value = state.aiCfg.apiKey || '';
     $('cfg-ai-url').value = state.aiCfg.customUrl || '';
@@ -1670,52 +1672,58 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   function renderCatalogCards() {
-    const thumbs = {
-      cajillo: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#1E293B"/><rect x="10" y="10" width="100" height="50" fill="#E2E8F0"/><rect x="24" y="20" width="72" height="30" fill="#64748B" stroke="#FDE68A" stroke-width="2.5"/></svg>',
-      isla: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#334155"/><rect x="26" y="16" width="68" height="38" fill="#F8FAFC" stroke="#FDE68A" stroke-width="3"/></svg>',
-      reticula: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#475569"/><g fill="#F1F5F9" stroke="#1E293B" stroke-width="2"><rect x="12" y="10" width="28" height="22"/><rect x="46" y="10" width="28" height="22"/><rect x="80" y="10" width="28" height="22"/><rect x="12" y="38" width="28" height="22"/><rect x="46" y="38" width="28" height="22"/><rect x="80" y="38" width="28" height="22"/></g></svg>',
-      boveda: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#334155"/><path d="M16 56 Q60 10 104 56 Z" fill="#F8FAFC" stroke="#FDE68A" stroke-width="2.5"/></svg>',
-      listones: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#1E293B"/><g fill="#D97706"><rect x="14" y="10" width="92" height="8"/><rect x="14" y="24" width="92" height="8"/><rect x="14" y="38" width="92" height="8"/><rect x="14" y="52" width="92" height="8"/></g></svg>'
-    };
-    $('catalog-grid').innerHTML = CATALOG.map((d) => `<button type="button" class="cat-card ${d.id === state.selectedCatalog ? 'active' : ''}" data-cat="${d.id}">${thumbs[d.id]}<strong>${esc(d.name)}</strong><small>${esc(d.desc)}</small></button>`).join('');
-    $('catalog-grid').querySelectorAll('.cat-card').forEach((b) => { b.onclick = () => { state.selectedCatalog = b.dataset.cat; renderCatalogCards(); }; });
+    const g = $('catalog-grid');
+    g.innerHTML = CATALOG.map((c) => `
+      <button type="button" class="cat-card ${c.id === state.selectedCatalog ? 'active' : ''}" data-cat="${c.id}">
+        <svg viewBox="0 0 120 68"><rect width="120" height="68" fill="#0F172A"/>
+          ${c.id === 'cajillo' ? '<rect x="10" y="8" width="100" height="52" fill="none" stroke="#FDE68A" stroke-width="3"/><rect x="24" y="18" width="72" height="32" fill="#1E293B"/>' : ''}
+          ${c.id === 'isla' ? '<rect x="20" y="14" width="80" height="40" rx="4" fill="#F8FAFC" stroke="#67E8F9" stroke-width="3"/>' : ''}
+          ${c.id === 'reticula' ? '<path d="M12 12h96v44H12zM44 12v44M76 12v44M12 34h96" stroke="#D4AF37" stroke-width="2" fill="none"/>' : ''}
+          ${c.id === 'boveda' ? '<path d="M14 54 Q60 6 106 54" stroke="#FDE68A" stroke-width="4" fill="none"/>' : ''}
+          ${c.id === 'listones' ? '<path d="M12 14h96M12 24h96M12 34h96M12 44h96M12 54h96" stroke="#B45309" stroke-width="4"/>' : ''}
+        </svg>
+        <strong>${c.name}</strong><small>${c.desc}</small>
+      </button>`).join('');
+    g.querySelectorAll('.cat-card').forEach((b) => { b.onclick = () => { state.selectedCatalog = b.dataset.cat; renderCatalogCards(); drawMeshEditor('cat'); }; });
   }
 
   function init() {
     state.profile = readLS(KEYS.PROFILE, state.profile);
-    state.theme = readLS(KEYS.THEME, 'ingenieria');
-    state.units = readLS(KEYS.UNITS, 'metric');
     state.security = readLS(KEYS.SECURITY, state.security);
     state.history = readLS(KEYS.HISTORY, []);
     state.aiCfg = readLS(KEYS.AI, state.aiCfg);
     state.chat = readLS(KEYS.CHAT, []);
+    state.units = readLS(KEYS.UNITS, 'metric');
 
     initIcons();
-    applyTheme(state.theme);
+    applyTheme(readLS(KEYS.THEME, 'ingenieria'));
     syncUnitLabels();
     syncCfgUI();
+    updateNetworkUI();
     renderCatalogCards();
     renderMurosLists();
     recalcMuros();
     renderHistory();
-    drawCalibCanvas();
     drawMeshEditor('piso');
     drawMeshEditor('plafon');
     drawMeshEditor('cat');
-    updateNetworkUI();
+    drawCalibCanvas();
     bindEvents();
+    initDonationsAndFeedback();
 
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
+    // Splash de exactamente 1 segundo
     setTimeout(() => {
-      const ob = readLS(KEYS.ONBOARDED, false);
-      if (state.security.lockEnabled && state.security.pinHash) showLock();
-      else if (!ob) { $('splash-screen').classList.add('hidden'); $('onboarding-screen').classList.remove('hidden'); refreshSceneBackground(); }
-      else enterApp();
+      if (!readLS(KEYS.ONBOARDED, false)) {
+        $('splash-screen').classList.add('hidden');
+        $('onboarding-screen').classList.remove('hidden');
+      } else if (state.security.lockEnabled && state.security.pinHash) {
+        showLock();
+      } else {
+        enterApp();
+      }
     }, 1000);
   }
 
   document.addEventListener('DOMContentLoaded', init);
 })();
+```
