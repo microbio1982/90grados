@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="es-MX">
 <head>
@@ -12,29 +11,33 @@
   <meta name="mobile-web-app-capable" content="yes">
   <title>90 Grados — Precisión en Obra (Híbrida Beta)</title>
   <link id="app-manifest" rel="manifest" href="./manifest.json">
-  <link id="app-favicon" rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link id="app-apple-icon" rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css">
+  <link id="app-favicon" rel="icon" type="image/png" href="./icon-192.png">
+  <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="theme-ingenieria">
   <div id="theme-bg-layer" class="theme-bg-layer" aria-hidden="true"></div>
   <div class="bg-scrim" aria-hidden="true"></div>
 
-  <!-- 1. SPLASH SCREEN (1 SEGUNDO EXACTO) -->
+  <!-- 1. SPLASH SCREEN -->
   <section id="splash-screen" class="overlay-screen" aria-label="Cargando 90 Grados">
     <div class="splash-card">
-      <div id="splash-logo" class="logo-box-lg"><img src="./icon-512.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
+      <div class="logo-box-lg">
+        <img src="./icon-192.png" alt="" class="brand-img">
+      </div>
       <h1 class="splash-title">90 GRADOS — PRECISIÓN EN OBRA</h1>
       <p class="splash-sub">Modo Híbrida Beta: Offline-First + Asistente IA</p>
       <div class="splash-bar-track"><div class="splash-bar-fill"></div></div>
     </div>
   </section>
 
-  <!-- 2. ONBOARDING INICIAL Y AVISO DE PRIVACIDAD ONLINE / OFFLINE -->
+  <!-- 2. ONBOARDING INICIAL -->
   <section id="onboarding-screen" class="overlay-screen hidden" aria-label="Bienvenida">
     <div class="overlay-card">
       <div class="ob-head">
-        <div id="onboarding-logo" class="logo-box-sm"><img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
+        <div class="logo-box-sm">
+          <img src="./icon-192.png" alt="" class="brand-img">
+        </div>
         <div>
           <span class="badge-hybrid">Híbrida Beta · Online + Offline</span>
           <h2>Bienvenido a 90 Grados</h2>
@@ -72,7 +75,9 @@
   <!-- 3. BLOQUEO SHA-256 + WEBAUTHN -->
   <section id="lock-screen" class="overlay-screen hidden" aria-label="Acceso protegido">
     <div class="overlay-card lock-card">
-      <div id="lock-logo" class="logo-box-sm center-block"><img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
+      <div class="logo-box-sm center-block">
+        <img src="./icon-192.png" alt="" class="brand-img">
+      </div>
       <h2>Acceso Protegido</h2>
       <p id="lock-status" class="muted-text">Ingresa tu PIN de seguridad</p>
       <div id="biometric-box" class="biometric-box hidden">
@@ -101,11 +106,13 @@
     </div>
   </section>
 
-  <!-- 4. INTERFAZ PRINCIPAL (SIN BARRA INFERIOR) -->
+  <!-- 4. INTERFAZ PRINCIPAL -->
   <div id="app-shell" class="app-shell hidden">
     <header class="app-header">
       <button type="button" id="btn-brand-home" class="header-brand" aria-label="Volver al inicio">
-        <div id="header-logo" class="logo-box-xs"><img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
+        <div class="logo-box-xs">
+          <img src="./icon-192.png" alt="" class="brand-img brand-img-xs">
+        </div>
         <div class="brand-text">
           <span class="brand-title">90 GRADOS</span>
           <span class="brand-sub">Precisión en Obra</span>
@@ -134,7 +141,7 @@
     </header>
 
     <main class="main-content">
-      <!-- ==================== HOME MINIMALISTA ==================== -->
+      <!-- HOME -->
       <section id="view-home" class="module-view active">
         <div class="home-top-row">
           <div>
@@ -204,7 +211,7 @@
         </div>
       </section>
 
-      <!-- ==================== MÓDULO 1: PISO ==================== -->
+      <!-- MÓDULO 1: PISO -->
       <section id="view-piso" class="module-view">
         <div class="module-topbar">
           <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
@@ -213,9 +220,7 @@
             <button type="button" class="unit-btn" data-unit="imperial">ft / in</button>
           </div>
         </div>
-        <div class="module-header">
-          <h2>Descuadre y Colocación de Piso</h2>
-        </div>
+        <div class="module-header"><h2>Descuadre y Colocación de Piso</h2></div>
         <div class="subtab-bar" data-group="piso">
           <button type="button" class="subtab-btn active" data-subtab="piso-calc">Cálculo y Plano</button>
           <button type="button" class="subtab-btn" data-subtab="piso-sim">Fotomontaje Perspectiva</button>
@@ -330,7 +335,7 @@
         </div>
       </section>
 
-      <!-- ==================== MÓDULO 2: PLAFÓN Y MUROS DE TABLAROCA ==================== -->
+      <!-- MÓDULO 2: PLAFÓN Y MUROS DE TABLAROCA -->
       <section id="view-plafon" class="module-view">
         <div class="module-topbar">
           <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
@@ -339,9 +344,7 @@
             <button type="button" class="unit-btn" data-unit="imperial">ft / in</button>
           </div>
         </div>
-        <div class="module-header">
-          <h2>Falso Plafón y Tablaroca</h2>
-        </div>
+        <div class="module-header"><h2>Falso Plafón y Tablaroca</h2></div>
         <div class="subtab-bar" data-group="plafon">
           <button type="button" class="subtab-btn active" data-subtab="plafon-calc">Plafón Anti-Cuchillas</button>
           <button type="button" class="subtab-btn" data-subtab="plafon-muro-tr">Muros de Tablaroca</button>
@@ -396,7 +399,6 @@
           </div>
         </div>
 
-        <!-- MUROS DE TABLAROCA (DESCUADRE, INICIO Y MATERIAL) -->
         <div id="plafon-muro-tr" class="subtab-panel">
           <div class="card">
             <h3>1. Medidas y Descuadre del Muro de Tablaroca</h3>
@@ -505,7 +507,7 @@
         </div>
       </section>
 
-      <!-- ==================== MÓDULO 3: MUROS, BOQUILLAS Y COLUMNAS ==================== -->
+      <!-- MÓDULO 3: MUROS, BOQUILLAS Y COLUMNAS -->
       <section id="view-muros" class="module-view">
         <div class="module-topbar">
           <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
@@ -514,9 +516,7 @@
             <button type="button" class="unit-btn" data-unit="imperial">ft / in</button>
           </div>
         </div>
-        <div class="module-header">
-          <h2>m² de Muros, Boquillas y Columnas</h2>
-        </div>
+        <div class="module-header"><h2>m² de Muros, Boquillas y Columnas</h2></div>
         <div class="subtab-bar" data-group="muros">
           <button type="button" class="subtab-btn active" data-subtab="muros-rapidas">Medidas Rápidas</button>
           <button type="button" class="subtab-btn" data-subtab="muros-foto">Foto Calibrada</button>
@@ -634,7 +634,7 @@
         </div>
       </section>
 
-      <!-- ==================== HISTORIAL ==================== -->
+      <!-- HISTORIAL -->
       <section id="view-historial" class="module-view">
         <div class="module-topbar">
           <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
@@ -644,7 +644,7 @@
         <div id="history-list" class="history-list"></div>
       </section>
 
-      <!-- ==================== CONFIGURACIÓN ==================== -->
+      <!-- CONFIGURACIÓN -->
       <section id="view-ajustes" class="module-view">
         <div class="module-topbar">
           <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
@@ -672,7 +672,7 @@
 
         <div class="card">
           <h3>Motor de IA Online (Opcional)</h3>
-          <p class="small-note">Tu llave se guarda solo en este dispositivo para usar el Asistente IA y la Revisión de Fotomontajes cuando tengas internet. <strong>Gratis:</strong> crea tu clave en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (sin tarjeta) y elige Google Gemini. El plan gratis tiene límites diarios y Google puede usar lo que envías; no mandes datos privados de clientes.</p>
+          <p class="small-note">Tu llave se guarda solo en este dispositivo para usar el Asistente IA y la Revisión de Fotomontajes cuando tengas internet. <strong>Gratis:</strong> crea tu clave en <a href="[https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)" target="_blank" rel="noopener">[aistudio.google.com/apikey](https://aistudio.google.com/apikey)</a> (sin tarjeta) y elige Google Gemini. El plan gratis tiene límites diarios y Google puede usar lo que envías; no mandes datos privados de clientes.</p>
           <div class="grid-2">
             <label class="field"><span>Proveedor IA</span>
               <select id="cfg-ai-provider">
@@ -710,38 +710,34 @@
           <p id="sec-msg" class="small-note mt-sm"></p>
         </div>
 
-        <!-- APARTADO DE DONACIONES (SPIN BY OXXO) Y SUGERENCIAS / PROBLEMAS -->
         <div class="card">
-          <h3>Apoyar el Desarrollo y Mejoras</h3>
+          <h3>Apoyar el Desarrollo y Sugerencias</h3>
           <p class="small-note">
-            Con tus donaciones podemos seguir desarrollando <strong>90 Grados</strong> y mantenerla con actualizaciones constantes, nuevas herramientas de cálculo y mejoras de precisión en obra. Si esta herramienta te ayuda en tu trabajo diario, tu aporte voluntario impulsa directamente las próximas funciones.
+            Con tus donaciones podemos seguir desarrollando <strong>90 Grados</strong> y mantenerla con actualizaciones continuas, nuevas calculadoras de obra, mejoras en la precisión de mediciones y soporte técnico.
           </p>
 
           <div class="donation-box mt-sm">
-            <span class="small-note"><strong>Cuenta CLABE Spin by OXXO:</strong></span>
+            <span class="small-note">Cuenta CLABE — <strong>Spin by OXXO</strong>:</span>
             <div class="clabe-row">
               <strong id="don-clabe-val" class="clabe-code">728969000078119388</strong>
               <button type="button" id="btn-copy-clabe" class="btn btn-secondary small-btn">Copiar CLABE</button>
             </div>
-            <div class="donation-steps">
-              <strong>Instrucciones precisas para donar:</strong>
-              <ul>
-                <li><strong>Desde cualquier app bancaria (SPEI 24/7):</strong> Copia la CLABE de 18 dígitos, elige <em>Transferencia interbancaria</em>, selecciona banco destino <strong>Spin by OXXO (STP)</strong>, pega la CLABE, ingresa el monto que desees aportar y confirma.</li>
-                <li><strong>Depósito en efectivo en tienda OXXO:</strong> Acude a caja en cualquier OXXO, solicita un <em>depósito a cuenta Spin by OXXO</em> dictando la CLABE <code>728969000078119388</code> y entrega el monto en efectivo.</li>
-              </ul>
-            </div>
+            <ol class="donation-steps">
+              <li><strong>Desde tu app bancaria (SPEI):</strong> Copia la CLABE de 18 dígitos, entra a tu banco en <em>Transferir a otra cuenta / CLABE</em>, pega el número, selecciona <strong>Spin by OXXO</strong> (si lo solicita) e indica el monto de tu aporte.</li>
+              <li><strong>En tienda OXXO:</strong> Indica en caja que deseas realizar un depósito a cuenta <strong>Spin by OXXO</strong> o transferencia/depósito con la CLABE <strong>728969000078119388</strong> y conserva tu comprobante.</li>
+            </ol>
           </div>
 
           <div class="btn-stack mt-sm">
-            <button type="button" id="btn-open-feedback" class="btn btn-primary">Enviar Sugerencia o Reportar Problema</button>
+            <button type="button" id="btn-open-feedback" class="btn btn-primary">Sugerencias o Problemas</button>
           </div>
         </div>
 
         <div class="card">
           <h3>Íconos APK/IPA y Privacidad</h3>
           <div class="grid-2">
-            <a href="./icon-192.png" download="icon-192.png" class="btn btn-secondary">icon-192.png</a>
-            <a href="./icon-512.png" download="icon-512.png" class="btn btn-secondary">icon-512.png</a>
+            <button type="button" id="btn-dl-icon-192" class="btn btn-secondary">icon-192.png</button>
+            <button type="button" id="btn-dl-icon-512" class="btn btn-secondary">icon-512.png</button>
           </div>
           <div class="btn-stack mt-sm">
             <button type="button" id="btn-open-install" class="btn btn-ghost">Guía de Instalación (Android / iOS / Huawei)</button>
@@ -760,12 +756,12 @@
         <button type="button" class="modal-close-btn" data-close="feedback-modal">&times;</button>
       </div>
       <p class="small-note">Cuéntanos qué función nueva te gustaría agregar, cómo mejorar la app o reporta algún problema técnico.</p>
-      <form id="feedback-form" class="form-stack">
+      <form id="feedback-form" class="form-stack mt-sm">
         <label class="field">
           <span>Tipo de envío</span>
           <select id="fb-tipo">
-            <option value="Sugerencia de función">Sugerencia de función o mejora</option>
-            <option value="Reportar problema">Reportar problema o falla</option>
+            <option value="Sugerencia de función o mejora">Sugerencia de función o mejora</option>
+            <option value="Reportar problema o falla">Reportar problema o falla</option>
           </select>
         </label>
         <label class="field">
@@ -780,7 +776,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ASISTENTE IA DE OBRA (SOLO ONLINE) -->
+  <!-- MODAL: ASISTENTE IA DE OBRA -->
   <div id="ai-modal" class="modal-overlay hidden">
     <div class="modal-box modal-lg">
       <div class="modal-head">
@@ -841,7 +837,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
-```
