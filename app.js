@@ -286,7 +286,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       };
       let lastMsg = 'No se pudo obtener respuesta de Gemini.';
       for (const model of GEMINI_MODELS) {
-        const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
         let res;
         try {
           res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -303,7 +303,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
         let detail = '';
         try { detail = (await res.json())?.error?.message || ''; } catch {}
         if (/API key/i.test(detail) || res.status === 401) throw new Error('API Key inválida. Revísala en Ajustes → Motor de IA Online.');
-        if (res.status === 403) throw new Error('Gemini rechazó la clave (403). Verifica que sea de [aistudio.google.com/apikey](https://aistudio.google.com/apikey) y que tu país/proyecto tenga acceso.');
+        if (res.status === 403) throw new Error('Gemini rechazó la clave (403). Verifica que sea de aistudio.google.com/apikey y que tu país/proyecto tenga acceso.');
         if (res.status === 429) { lastMsg = 'Límite gratis de Gemini alcanzado. Espera un minuto e intenta de nuevo.'; continue; }
         if (res.status === 404 || (res.status === 400 && /model/i.test(detail))) { lastMsg = 'Modelo de Gemini no disponible. Actualiza la lista GEMINI_MODELS en app.js.'; continue; }
         throw new Error(`Error Gemini (${res.status}). ${detail ? detail.slice(0, 140) : 'Intenta de nuevo.'}`);
@@ -311,7 +311,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       throw new Error(lastMsg);
     }
 
-    const endpoint = provider === 'custom' && customUrl ? customUrl : '[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)';
+    const endpoint = provider === 'custom' && customUrl ? customUrl : 'https://api.openai.com/v1/chat/completions';
     const messages = [
       { role: 'system', content: AI_SYSTEM_PROMPT },
       ...past.map((h) => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.text })),
@@ -448,7 +448,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       ? `<line x1="-0.1" y1="-0.35" x2="${(idealW + 0.1).toFixed(2)}" y2="-0.35" stroke="${master}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/><text x="${(idealW / 2).toFixed(2)}" y="-0.42" fill="${master}" font-size="${fs * 0.8}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
       : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.1).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.1" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/><line x1="-0.1" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.1).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>`;
 
-    return `<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" viewBox="${vb}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">
       <defs><clipPath id="${cid}"><polygon points="${poly}"/></clipPath></defs>
       <rect x="${minX - pad}" y="${-maxY - pad}" width="${spanX + pad * 2}" height="${spanY + pad * 2}" fill="${bg}"/>
       <g clip-path="url(#${cid})">${gLines}</g>
@@ -1090,7 +1090,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       body = `<h4>Ahorra tiempo en cuartos repetitivos</h4><ul><li>Usa el botón <strong>Duplicar</strong> en cuartos tipo o departamentos iguales para no capturar todo desde cero.</li></ul>`;
     } else {
       title = 'Consejos Rápidos — 90 Grados (Híbrida Beta)';
-      body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Cada tema incluye 8 escenas de fondo distintas según la vista o botón en el que estés.</li><li>Con internet, toca <strong>IA de Obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
+      body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Con internet, toca <strong>IA de Obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
     }
 
     $('tips-title').textContent = title;
@@ -1296,7 +1296,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       $('btn-send-fb-wa').onclick = () => {
         if (!$('fb-detalle').value.trim()) return toast('Escribe tu sugerencia o problema');
         const { body } = buildFeedbackPayload();
-        window.open(`[https://wa.me/$](https://wa.me/$){SUPPORT_WHATSAPP}?text=${encodeURIComponent(body)}`, '_blank', 'noopener');
+        window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(body)}`, '_blank', 'noopener');
         closeModal('feedback-modal');
       };
     }
@@ -1523,7 +1523,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim());
     };
     $('btn-print-pdf').onclick = () => window.print();
-    $('btn-share-wa').onclick = () => window.open(`[https://wa.me/?text=$](https://wa.me/?text=$){encodeURIComponent(state.waText)}`, '_blank', 'noopener');
+    $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
     document.querySelectorAll('[data-close]').forEach((b) => {
       b.onclick = () => closeModal(b.dataset.close);
     });
