@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="es-MX">
 <head>
@@ -10,9 +11,9 @@
   <meta name="apple-mobile-web-app-title" content="90 Grados">
   <meta name="mobile-web-app-capable" content="yes">
   <title>90 Grados — Precisión en Obra (Híbrida Beta)</title>
-  <link id="app-manifest" rel="manifest" href="manifest.json">
-  <link id="app-favicon" rel="icon" type="image/png" href="icon-192.png">
-  <link id="app-apple-icon" rel="apple-touch-icon" href="icon-192.png">
+  <link id="app-manifest" rel="manifest" href="./manifest.json">
+  <link id="app-favicon" rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link id="app-apple-icon" rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="theme-ingenieria">
@@ -22,7 +23,7 @@
   <!-- 1. SPLASH SCREEN (1 SEGUNDO EXACTO) -->
   <section id="splash-screen" class="overlay-screen" aria-label="Cargando 90 Grados">
     <div class="splash-card">
-      <div id="splash-logo" class="logo-box-lg"></div>
+      <div id="splash-logo" class="logo-box-lg"><img src="./icon-512.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
       <h1 class="splash-title">90 GRADOS — PRECISIÓN EN OBRA</h1>
       <p class="splash-sub">Modo Híbrida Beta: Offline-First + Asistente IA</p>
       <div class="splash-bar-track"><div class="splash-bar-fill"></div></div>
@@ -33,7 +34,7 @@
   <section id="onboarding-screen" class="overlay-screen hidden" aria-label="Bienvenida">
     <div class="overlay-card">
       <div class="ob-head">
-        <div id="onboarding-logo" class="logo-box-sm"></div>
+        <div id="onboarding-logo" class="logo-box-sm"><img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
         <div>
           <span class="badge-hybrid">Híbrida Beta · Online + Offline</span>
           <h2>Bienvenido a 90 Grados</h2>
@@ -71,7 +72,7 @@
   <!-- 3. BLOQUEO SHA-256 + WEBAUTHN -->
   <section id="lock-screen" class="overlay-screen hidden" aria-label="Acceso protegido">
     <div class="overlay-card lock-card">
-      <div id="lock-logo" class="logo-box-sm center-block"></div>
+      <div id="lock-logo" class="logo-box-sm center-block"><img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
       <h2>Acceso Protegido</h2>
       <p id="lock-status" class="muted-text">Ingresa tu PIN de seguridad</p>
       <div id="biometric-box" class="biometric-box hidden">
@@ -104,7 +105,7 @@
   <div id="app-shell" class="app-shell hidden">
     <header class="app-header">
       <button type="button" id="btn-brand-home" class="header-brand" aria-label="Volver al inicio">
-        <div id="header-logo" class="logo-box-xs"></div>
+        <div id="header-logo" class="logo-box-xs"><img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo-img"></div>
         <div class="brand-text">
           <span class="brand-title">90 GRADOS</span>
           <span class="brand-sub">Precisión en Obra</span>
@@ -395,7 +396,7 @@
           </div>
         </div>
 
-        <!-- NUEVA PESTAÑA: MUROS DE TABLAROCA (DESCUADRE, INICIO Y MATERIAL) -->
+        <!-- MUROS DE TABLAROCA (DESCUADRE, INICIO Y MATERIAL) -->
         <div id="plafon-muro-tr" class="subtab-panel">
           <div class="card">
             <h3>1. Medidas y Descuadre del Muro de Tablaroca</h3>
@@ -709,11 +710,38 @@
           <p id="sec-msg" class="small-note mt-sm"></p>
         </div>
 
+        <!-- APARTADO DE DONACIONES (SPIN BY OXXO) Y SUGERENCIAS / PROBLEMAS -->
+        <div class="card">
+          <h3>Apoyar el Desarrollo y Mejoras</h3>
+          <p class="small-note">
+            Con tus donaciones podemos seguir desarrollando <strong>90 Grados</strong> y mantenerla con actualizaciones constantes, nuevas herramientas de cálculo y mejoras de precisión en obra. Si esta herramienta te ayuda en tu trabajo diario, tu aporte voluntario impulsa directamente las próximas funciones.
+          </p>
+
+          <div class="donation-box mt-sm">
+            <span class="small-note"><strong>Cuenta CLABE Spin by OXXO:</strong></span>
+            <div class="clabe-row">
+              <strong id="don-clabe-val" class="clabe-code">728969000078119388</strong>
+              <button type="button" id="btn-copy-clabe" class="btn btn-secondary small-btn">Copiar CLABE</button>
+            </div>
+            <div class="donation-steps">
+              <strong>Instrucciones precisas para donar:</strong>
+              <ul>
+                <li><strong>Desde cualquier app bancaria (SPEI 24/7):</strong> Copia la CLABE de 18 dígitos, elige <em>Transferencia interbancaria</em>, selecciona banco destino <strong>Spin by OXXO (STP)</strong>, pega la CLABE, ingresa el monto que desees aportar y confirma.</li>
+                <li><strong>Depósito en efectivo en tienda OXXO:</strong> Acude a caja en cualquier OXXO, solicita un <em>depósito a cuenta Spin by OXXO</em> dictando la CLABE <code>728969000078119388</code> y entrega el monto en efectivo.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="btn-stack mt-sm">
+            <button type="button" id="btn-open-feedback" class="btn btn-primary">Enviar Sugerencia o Reportar Problema</button>
+          </div>
+        </div>
+
         <div class="card">
           <h3>Íconos APK/IPA y Privacidad</h3>
           <div class="grid-2">
-            <button type="button" id="btn-dl-icon-192" class="btn btn-secondary">icon-192.png</button>
-            <button type="button" id="btn-dl-icon-512" class="btn btn-secondary">icon-512.png</button>
+            <a href="./icon-192.png" download="icon-192.png" class="btn btn-secondary">icon-192.png</a>
+            <a href="./icon-512.png" download="icon-512.png" class="btn btn-secondary">icon-512.png</a>
           </div>
           <div class="btn-stack mt-sm">
             <button type="button" id="btn-open-install" class="btn btn-ghost">Guía de Instalación (Android / iOS / Huawei)</button>
@@ -722,6 +750,34 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL: SUGERENCIAS O PROBLEMAS -->
+  <div id="feedback-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Sugerencias o Problemas</h3>
+        <button type="button" class="modal-close-btn" data-close="feedback-modal">&times;</button>
+      </div>
+      <p class="small-note">Cuéntanos qué función nueva te gustaría agregar, cómo mejorar la app o reporta algún problema técnico.</p>
+      <form id="feedback-form" class="form-stack">
+        <label class="field">
+          <span>Tipo de envío</span>
+          <select id="fb-tipo">
+            <option value="Sugerencia de función">Sugerencia de función o mejora</option>
+            <option value="Reportar problema">Reportar problema o falla</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Descripción</span>
+          <textarea id="fb-detalle" rows="4" placeholder="Escribe aquí tu sugerencia de función, mejora o detalle del problema..." required></textarea>
+        </label>
+        <div class="btn-row">
+          <button type="button" id="btn-send-fb-wa" class="btn btn-primary">Enviar por WhatsApp</button>
+          <button type="button" id="btn-send-fb-email" class="btn btn-cyan">Enviar por Correo</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL: ASISTENTE IA DE OBRA (SOLO ONLINE) -->
@@ -788,3 +844,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+```
