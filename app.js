@@ -1,16 +1,8 @@
-```javascript
 /* ============================================================================
    90 Grados — Precisión en Obra (Híbrida Beta · Online + Offline-First, es-MX)
    ============================================================================ */
 (() => {
   'use strict';
-
-  // Configuración fija en código para donaciones y soporte (solo modificable aquí)
-  const DONATION_CLABE = '728969000078119388';
-  const SUPPORT_WHATSAPP = '5216691557770';
-  const SUPPORT_EMAIL = 'diegormd1982@gmail.com';
-  const ICON_192_SRC = './icon-192.png';
-  const ICON_512_SRC = './icon-512.png';
 
   const KEYS = {
     PROFILE: '90g_profile_beta_v1',
@@ -22,6 +14,11 @@
     AI: '90g_ai_cfg_beta_v1',
     CHAT: '90g_ai_chat_beta_v1'
   };
+
+  // Clave fija en código para donaciones Spin by OXXO y contacto privado para sugerencias/problemas
+  const DONATION_CLABE = '728969000078119388';
+  const SUPPORT_WHATSAPP = '5216691557770';
+  const SUPPORT_EMAIL = 'diegormd1982@gmail.com';
 
   const FT_PER_M = 3.28084;
   const FT2_PER_M2 = 10.7639;
@@ -83,7 +80,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
         quad: [{ x: 0.18, y: 0.10 }, { x: 0.82, y: 0.10 }, { x: 0.90, y: 0.38 }, { x: 0.10, y: 0.38 }]
       }
     },
-    brandImg: null
+    icons: { png192: '', png512: '' }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -104,9 +101,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } }
   function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Memoria local llena'); } }
 
-  /* ==========================================================================
-     1. CONVERSIÓN DE UNIDADES (MÉTRICO m/cm ↔ IMPERIAL ft/in)
-     ========================================================================== */
   const isImp = () => state.units === 'imperial';
   const inToM = (val) => isImp() ? val / FT_PER_M : val;
   const inToCm = (val) => isImp() ? val / IN_PER_CM : val;
@@ -157,27 +151,26 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     toast(toImp ? 'Unidades: Imperial (ft / in)' : 'Unidades: Métrico (m / cm)');
   }
 
-  /* ==========================================================================
-     2. LOGO REAL (icon-192.png / icon-512.png) + 8 IMÁGENES POR TEMA
-     ========================================================================== */
-  function setLogoContainer(id, src, size) {
-    const el = $(id);
-    if (!el) return;
-    el.innerHTML = `<img src="${src}" alt="90 Grados" width="${size}" height="${size}" class="brand-logo-img">`;
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
   function initIcons() {
-    setLogoContainer('splash-logo', ICON_512_SRC, 132);
-    setLogoContainer('onboarding-logo', ICON_192_SRC, 62);
-    setLogoContainer('lock-logo', ICON_192_SRC, 62);
-    setLogoContainer('header-logo', ICON_192_SRC, 42);
-
-    const img = new Image();
-    img.src = ICON_512_SRC;
-    img.onload = () => { state.brandImg = img; };
-
-    if ($('app-favicon')) $('app-favicon').href = ICON_192_SRC;
-    if ($('app-apple-icon')) $('app-apple-icon').href = ICON_192_SRC;
+    const makePng = (sz) => {
+      const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0B1220'; roundRect(ctx, 0, 0, sz, sz, sz * 0.18); ctx.fill();
+      ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = sz * 0.08;
+      ctx.beginPath(); ctx.moveTo(sz * 0.2, sz * 0.2); ctx.lineTo(sz * 0.2, sz * 0.8); ctx.lineTo(sz * 0.8, sz * 0.8); ctx.stroke();
+      ctx.fillStyle = '#FDE68A'; ctx.font = `900 ${Math.round(sz * 0.22)}px system-ui, Arial, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('90°', sz * 0.56, sz * 0.52);
+      return c.toDataURL('image/png');
+    };
+    state.icons.png192 = makePng(192);
+    state.icons.png512 = makePng(512);
   }
 
   function downloadDataUrl(url, name) {
@@ -185,7 +178,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     document.body.appendChild(a); a.click(); a.remove(); toast(`Descargado: ${name}`);
   }
 
-  // Genera 8 escenas SVG distintas por tema (32 escenas en total)
   function getThemeSceneSVG(theme, slotIdx) {
     const idx = clamp(slotIdx, 0, 7);
     const palettes = {
@@ -197,56 +189,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const p = palettes[theme] || palettes.ingenieria;
 
     const compositions = [
-      `<rect x="90" y="95" width="620" height="410" rx="12" stroke="${p.grid}" stroke-width="2"/>
-       <path d="M150 430 V160 H420" stroke="${p.primary}" stroke-width="5"/>
-       <path d="M150 370 A60 60 0 0 1 210 430" stroke="${p.secondary}" stroke-width="3" stroke-dasharray="6 4"/>
-       <circle cx="540" cy="270" r="95" stroke="${p.secondary}" stroke-width="1.8" stroke-dasharray="5 5"/>
-       <line x1="90" y1="300" x2="710" y2="300" stroke="${p.primary}" stroke-width="1" stroke-dasharray="10 8"/>`,
-
-      `<polygon points="400,150 700,300 400,450 100,300" stroke="${p.primary}" stroke-width="2.5"/>
-       <line x1="250" y1="225" x2="550" y2="375" stroke="${p.secondary}" stroke-width="2"/>
-       <line x1="550" y1="225" x2="250" y2="375" stroke="${p.secondary}" stroke-width="2"/>
-       <line x1="120" y1="490" x2="680" y2="490" stroke="${p.primary}" stroke-width="3.5" stroke-dasharray="12 6"/>
-       <rect x="130" y="110" width="90" height="50" rx="6" stroke="${p.secondary}" stroke-width="2"/>`,
-
-      `<g stroke="${p.secondary}" stroke-width="1.6">
-         <path d="M120 130H680M120 210H680M120 290H680M120 370H680"/>
-         <path d="M210 130V450M330 130V450M450 130V450M570 130V450"/>
-       </g>
-       <rect x="120" y="405" width="560" height="48" stroke="${p.primary}" stroke-width="3"/>
-       <line x1="400" y1="80" x2="400" y2="520" stroke="${p.primary}" stroke-width="2.5" stroke-dasharray="8 6"/>`,
-
-      `<rect x="110" y="130" width="360" height="330" stroke="${p.primary}" stroke-width="2.5"/>
-       <rect x="195" y="205" width="110" height="125" stroke="${p.secondary}" stroke-width="2.5" stroke-dasharray="6 4"/>
-       <rect x="530" y="130" width="75" height="330" stroke="${p.primary}" stroke-width="2.5"/>
-       <circle cx="665" cy="295" r="42" stroke="${p.secondary}" stroke-width="2.5"/>`,
-
-      `<rect x="170" y="100" width="240" height="340" rx="10" stroke="${p.primary}" stroke-width="2.4"/>
-       <rect x="230" y="145" width="240" height="340" rx="10" fill="${p.grid}" stroke="${p.secondary}" stroke-width="2.4"/>
-       <line x1="265" y1="210" x2="435" y2="210" stroke="${p.primary}" stroke-width="3"/>
-       <line x1="265" y1="255" x2="420" y2="255" stroke="${p.secondary}" stroke-width="2"/>
-       <line x1="265" y1="295" x2="395" y2="295" stroke="${p.secondary}" stroke-width="2"/>`,
-
-      `<circle cx="310" cy="290" r="95" stroke="${p.primary}" stroke-width="3" stroke-dasharray="18 10"/>
-       <circle cx="310" cy="290" r="52" stroke="${p.secondary}" stroke-width="2.2"/>
-       <circle cx="495" cy="210" r="62" stroke="${p.secondary}" stroke-width="2.6" stroke-dasharray="14 8"/>
-       <path d="M460 390 H660" stroke="${p.primary}" stroke-width="3"/>`,
-
-      `<circle cx="400" cy="235" r="82" stroke="${p.primary}" stroke-width="3"/>
-       <path d="M365 305 H435 L422 350 H378 Z" stroke="${p.secondary}" stroke-width="2.5"/>
-       <line x1="400" y1="90" x2="400" y2="125" stroke="${p.primary}" stroke-width="3"/>
-       <line x1="260" y1="235" x2="295" y2="235" stroke="${p.secondary}" stroke-width="3"/>
-       <line x1="505" y1="235" x2="540" y2="235" stroke="${p.secondary}" stroke-width="3"/>`,
-
-      `<circle cx="240" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/>
-       <circle cx="400" cy="155" r="30" stroke="${p.primary}" stroke-width="3"/>
-       <circle cx="560" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/>
-       <circle cx="320" cy="375" r="26" stroke="${p.primary}" stroke-width="2.5"/>
-       <circle cx="480" cy="375" r="26" stroke="${p.secondary}" stroke-width="2.5"/>
-       <line x1="264" y1="210" x2="370" y2="162" stroke="${p.secondary}" stroke-width="1.8"/>
-       <line x1="430" y1="162" x2="536" y2="210" stroke="${p.primary}" stroke-width="1.8"/>
-       <line x1="255" y1="232" x2="305" y2="352" stroke="${p.primary}" stroke-width="1.8"/>
-       <line x1="545" y1="232" x2="495" y2="352" stroke="${p.secondary}" stroke-width="1.8"/>`
+      `<rect x="90" y="95" width="620" height="410" rx="12" stroke="${p.grid}" stroke-width="2"/><path d="M150 430 V160 H420" stroke="${p.primary}" stroke-width="5"/><path d="M150 370 A60 60 0 0 1 210 430" stroke="${p.secondary}" stroke-width="3" stroke-dasharray="6 4"/><circle cx="540" cy="270" r="95" stroke="${p.secondary}" stroke-width="1.8" stroke-dasharray="5 5"/>`,
+      `<polygon points="400,150 700,300 400,450 100,300" stroke="${p.primary}" stroke-width="2.5"/><line x1="250" y1="225" x2="550" y2="375" stroke="${p.secondary}" stroke-width="2"/><line x1="550" y1="225" x2="250" y2="375" stroke="${p.secondary}" stroke-width="2"/><line x1="120" y1="490" x2="680" y2="490" stroke="${p.primary}" stroke-width="3.5" stroke-dasharray="12 6"/>`,
+      `<g stroke="${p.secondary}" stroke-width="1.6"><path d="M120 130H680M120 210H680M120 290H680M120 370H680"/><path d="M210 130V450M330 130V450M450 130V450M570 130V450"/></g><rect x="120" y="405" width="560" height="48" stroke="${p.primary}" stroke-width="3"/>`,
+      `<rect x="110" y="130" width="360" height="330" stroke="${p.primary}" stroke-width="2.5"/><rect x="195" y="205" width="110" height="125" stroke="${p.secondary}" stroke-width="2.5" stroke-dasharray="6 4"/><rect x="530" y="130" width="75" height="330" stroke="${p.primary}" stroke-width="2.5"/><circle cx="665" cy="295" r="42" stroke="${p.secondary}" stroke-width="2.5"/>`,
+      `<rect x="170" y="100" width="240" height="340" rx="10" stroke="${p.primary}" stroke-width="2.4"/><rect x="230" y="145" width="240" height="340" rx="10" fill="${p.grid}" stroke="${p.secondary}" stroke-width="2.4"/><line x1="265" y1="210" x2="435" y2="210" stroke="${p.primary}" stroke-width="3"/>`,
+      `<circle cx="310" cy="290" r="95" stroke="${p.primary}" stroke-width="3" stroke-dasharray="18 10"/><circle cx="310" cy="290" r="52" stroke="${p.secondary}" stroke-width="2.2"/><circle cx="495" cy="210" r="62" stroke="${p.secondary}" stroke-width="2.6" stroke-dasharray="14 8"/>`,
+      `<circle cx="400" cy="235" r="82" stroke="${p.primary}" stroke-width="3"/><path d="M365 305 H435 L422 350 H378 Z" stroke="${p.secondary}" stroke-width="2.5"/><line x1="400" y1="90" x2="400" y2="125" stroke="${p.primary}" stroke-width="3"/>`,
+      `<circle cx="240" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/><circle cx="400" cy="155" r="30" stroke="${p.primary}" stroke-width="3"/><circle cx="560" cy="210" r="24" stroke="${p.secondary}" stroke-width="2.5"/><line x1="264" y1="210" x2="370" y2="162" stroke="${p.secondary}" stroke-width="1.8"/><line x1="430" y1="162" x2="536" y2="210" stroke="${p.primary}" stroke-width="1.8"/>`
     ];
 
     return `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" fill="none">
@@ -271,8 +221,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   function refreshSceneBackground() {
-    const slot = resolveSceneSlot();
-    $('theme-bg-layer').innerHTML = getThemeSceneSVG(state.theme, slot);
+    $('theme-bg-layer').innerHTML = getThemeSceneSVG(state.theme, resolveSceneSlot());
   }
 
   function applyTheme(t) {
@@ -283,9 +232,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     refreshSceneBackground();
   }
 
-  /* ==========================================================================
-     3. DETECCIÓN ONLINE/OFFLINE + IA EXPERTA CON GUARDRAIL DE DOMINIO
-     ========================================================================== */
   function updateNetworkUI() {
     const online = navigator.onLine;
     document.querySelectorAll('.ai-only').forEach((el) => el.classList.toggle('hidden', !online));
@@ -340,7 +286,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       };
       let lastMsg = 'No se pudo obtener respuesta de Gemini.';
       for (const model of GEMINI_MODELS) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:generateContent?key=${encodeURIComponent(apiKey)}`;
         let res;
         try {
           res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -357,15 +303,15 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
         let detail = '';
         try { detail = (await res.json())?.error?.message || ''; } catch {}
         if (/API key/i.test(detail) || res.status === 401) throw new Error('API Key inválida. Revísala en Ajustes → Motor de IA Online.');
-        if (res.status === 403) throw new Error('Gemini rechazó la clave (403). Verifica que sea de aistudio.google.com/apikey y que tu país/proyecto tenga acceso.');
-        if (res.status === 429) { lastMsg = 'Límite gratis de Gemini alcanzado. Espera un minuto e intenta de nuevo (el límite diario se reinicia a medianoche, hora del Pacífico).'; continue; }
+        if (res.status === 403) throw new Error('Gemini rechazó la clave (403). Verifica que sea de [aistudio.google.com/apikey](https://aistudio.google.com/apikey) y que tu país/proyecto tenga acceso.');
+        if (res.status === 429) { lastMsg = 'Límite gratis de Gemini alcanzado. Espera un minuto e intenta de nuevo.'; continue; }
         if (res.status === 404 || (res.status === 400 && /model/i.test(detail))) { lastMsg = 'Modelo de Gemini no disponible. Actualiza la lista GEMINI_MODELS en app.js.'; continue; }
         throw new Error(`Error Gemini (${res.status}). ${detail ? detail.slice(0, 140) : 'Intenta de nuevo.'}`);
       }
       throw new Error(lastMsg);
     }
 
-    const endpoint = provider === 'custom' && customUrl ? customUrl : 'https://api.openai.com/v1/chat/completions';
+    const endpoint = provider === 'custom' && customUrl ? customUrl : '[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)';
     const messages = [
       { role: 'system', content: AI_SYSTEM_PROMPT },
       ...past.map((h) => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.text })),
@@ -379,9 +325,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     return { text: data?.choices?.[0]?.message?.content || 'Sin respuesta.', image: null };
   }
 
-  /* ==========================================================================
-     4. SEGURIDAD LOCAL SHA-256 + WEBAUTHN
-     ========================================================================== */
   function sha256JS(str) {
     const utf8 = unescape(encodeURIComponent(str));
     const words = [];
@@ -445,9 +388,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     } catch { return false; }
   }
 
-  /* ==========================================================================
-     5. MOTOR GEOMÉTRICO + ENTORTADO + MUROS DE TABLAROCA + PLAFÓN
-     ========================================================================== */
   const validTri = (a, b, c) => a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
   const heron = (a, b, c) => { const s = (a + b + c) / 2; return Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))); };
   const vecAng = (v1, v2) => {
@@ -505,12 +445,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     for (let y = sy0 - my; y >= minY - 1; y -= my) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
     const crit = geom.criticalCorner;
     const maestro = mode === 'piso'
-      ? `<line x1="-0.1" y1="-0.35" x2="${(idealW + 0.1).toFixed(2)}" y2="-0.35" stroke="${master}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/>
-         <text x="${(idealW / 2).toFixed(2)}" y="-0.42" fill="${master}" font-size="${fs * 0.8}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
-      : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.1).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.1" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>
-         <line x1="-0.1" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.1).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>`;
+      ? `<line x1="-0.1" y1="-0.35" x2="${(idealW + 0.1).toFixed(2)}" y2="-0.35" stroke="${master}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/><text x="${(idealW / 2).toFixed(2)}" y="-0.42" fill="${master}" font-size="${fs * 0.8}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
+      : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.1).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.1" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/><line x1="-0.1" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.1).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>`;
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">
+    return `<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" viewBox="${vb}">
       <defs><clipPath id="${cid}"><polygon points="${poly}"/></clipPath></defs>
       <rect x="${minX - pad}" y="${-maxY - pad}" width="${spanX + pad * 2}" height="${spanY + pad * 2}" fill="${bg}"/>
       <g clip-path="url(#${cid})">${gLines}</g>
@@ -560,9 +498,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const recargoCm = Math.max(0, parseFloat($('piso-entortado-recargo-cm').value) || 0);
     const espesorPromedioM = desnivelCm > 0 ? Math.max(0.025, (desnivelCm / 2 + 1.5) / 100) : 0;
     const volEntortadoM3 = geom.area * espesorPromedioM;
-    const presupuestoEntortado = desnivelCm > 0
-      ? geom.area * (precioM2 + desnivelCm * recargoCm)
-      : 0;
+    const presupuestoEntortado = desnivelCm > 0 ? geom.area * (precioM2 + desnivelCm * recargoCm) : 0;
 
     const r = {
       type: 'piso', timestamp: Date.now(), geom, tile,
@@ -587,7 +523,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     $('piso-extra-notes').innerHTML = `
       <p><strong>Llana dentada:</strong> ${esc(tile.llana)} · <strong>Formato:</strong> ${esc(tile.name)}</p>
       <p><strong>Presupuesto de entortado:</strong> ${desnivelCm > 0
-        ? `Estimado de <strong>${fmtMoney(presupuestoEntortado)}</strong> para ${dispArea(geom.area)} con desnivel de ${dispSmall(desnivelCm, 1)} (espesor prom. ${dispSmall(espesorPromedioM * 100, 1)}, volumen ${dispVol(volEntortadoM3)}). Ajusta tarifas según tu zona.`
+        ? `Estimado de <strong>${fmtMoney(presupuestoEntortado)}</strong> para ${dispArea(geom.area)} con desnivel de ${dispSmall(desnivelCm, 1)} (espesor prom. ${dispSmall(espesorPromedioM * 100, 1)}, volumen ${dispVol(volEntortadoM3)}).`
         : 'Sin desnivel capturado en el piso; no se requiere presupuesto de entortado.'}</p>
     `;
     $('piso-svg-container').innerHTML = renderRoomSVG(geom, { tileW: tile.w / 100, tileL: tile.l / 100, mode: 'piso' });
@@ -598,15 +534,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
         title: `Piso ${dispArea(geom.area)} (${tile.name})`,
         summary: `Descuadre ${dispSmall(geom.descuadreMaxCm, 1)} | ${piezas} pzas${desnivelCm > 0 ? ` | Entortado ${fmtMoney(presupuestoEntortado)}` : ''}`,
         descuadreMaxCm: geom.descuadreMaxCm,
-        inputs: {
-          f, c, i, d, d1, d2,
-          fmtVal: $('piso-formato').value,
-          cw: tile.w, cl: tile.l,
-          cajaM2: cajaIn > 0 ? m2Caja : '',
-          puertasM: puertasM || '',
-          desnivelCm: desnivelCm || '',
-          precioM2, recargoCm
-        },
+        inputs: { f, c, i, d, d1, d2, fmtVal: $('piso-formato').value, cw: tile.w, cl: tile.l, cajaM2: cajaIn > 0 ? m2Caja : '', puertasM: puertasM || '', desnivelCm: desnivelCm || '', precioM2, recargoCm },
         result: r
       });
     }
@@ -694,10 +622,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const sepPoste = parseFloat($('tr-muro-poste-sep').value) || 0.61;
     const caras = parseInt($('tr-muro-caras').value, 10) || 2;
 
-    if (!(largo > 0 && alto > 0)) {
-      toast('Ingresa largo y alto válidos del muro de tablaroca.');
-      return;
-    }
+    if (!(largo > 0 && alto > 0)) { toast('Ingresa largo y alto válidos del muro de tablaroca.'); return; }
 
     const desvAngCm = Math.abs(largo * Math.sin(((angulo - 90) * Math.PI) / 180)) * 100;
     const descuadreTotalCm = Math.max(pandeoCm, desvAngCm);
@@ -718,8 +643,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
       : `El muro está prácticamente a escuadra (${fmt(angulo, 1)}°). Empieza el replanteo desde cualquier extremo tirando reventón a plomo y colocando el primer poste a ${dispSmall(sepPoste * 100, 0)} del arranque.`;
 
     const levelClass = descuadreTotalCm > 2.5 ? 'status-warn' : 'status-ok';
-    const r = { largo, alto, angulo, descuadreTotalCm, calibre, sepPoste, caras, areaCara, hojas, canales, postes, cintaRollos, pastaCubetas, tornillosPzas, dondeEmpezar };
-    state.lastTablarocaMuro = r;
+    state.lastTablarocaMuro = { largo, alto, angulo, descuadreTotalCm, calibre, sepPoste, caras, areaCara, hojas, canales, postes, cintaRollos, pastaCubetas, tornillosPzas, dondeEmpezar };
 
     $('tr-muro-results').classList.remove('hidden');
     $('tr-muro-banner').className = `status-banner ${levelClass}`;
@@ -752,9 +676,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     `;
   }
 
-  /* ==========================================================================
-     6. FOTOMONTAJES: RECORTE LIMPIO + MALLA 4 ESQUINAS + HOMOGRAFÍA + IA
-     ========================================================================== */
   function loadFileImg(file, cb) {
     if (!file) return;
     const rd = new FileReader();
@@ -873,24 +794,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     canvas.addEventListener('pointerup', () => { dragIdx = -1; });
   }
 
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-
   function drawLetterhead(ctx, W, H, title, sub) {
     ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, W, H);
-    if (state.brandImg) {
-      ctx.save();
-      roundRect(ctx, 24, 16, 78, 78, 16);
-      ctx.clip();
-      ctx.drawImage(state.brandImg, 24, 16, 78, 78);
-      ctx.restore();
-    }
-    ctx.fillStyle = '#D4AF37'; ctx.font = 'bold 24px system-ui'; ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 118, 44);
-    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 17px system-ui'; ctx.fillText(title, 118, 70);
-    ctx.fillStyle = '#94A3B8'; ctx.font = '14px system-ui'; ctx.fillText(sub, 118, 92);
+    ctx.fillStyle = '#D4AF37'; ctx.font = 'bold 24px system-ui'; ctx.fillText('90 GRADOS — PRECISIÓN EN OBRA', 28, 44);
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 17px system-ui'; ctx.fillText(title, 28, 70);
+    ctx.fillStyle = '#94A3B8'; ctx.font = '14px system-ui'; ctx.fillText(sub, 28, 92);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 16px system-ui'; ctx.fillText(state.profile.nombre || state.profile.empresa || 'Profesional de Obra', W - 24, 46);
     ctx.fillStyle = '#CBD5E1'; ctx.font = '14px system-ui'; ctx.fillText(new Date().toLocaleDateString('es-MX'), W - 24, 72);
@@ -1046,9 +954,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     }
   }
 
-  /* ==========================================================================
-     7. MÓDULO 3: MUROS, BOQUILLAS, COLUMNAS (YESO, MORTERO, ESTUCO, PINTURA, IMPERMEABILIZANTE)
-     ========================================================================== */
   function recalcMuros() {
     const crit = document.querySelector('input[name="muro-criterio"]:checked').value;
     const acabadoTipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'todos';
@@ -1154,9 +1059,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     box.classList.remove('hidden');
   }
 
-  /* ==========================================================================
-     8. CONSEJOS CONTEXTUALES, HISTORIAL E INFORME MEMBRETADO
-     ========================================================================== */
   function openContextualTips() {
     const crit = state.history.find((h) => h.descuadreMaxCm > 3);
     const v = state.currentView, sub = state.currentSubtab;
@@ -1301,7 +1203,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     state.waText = wa;
     $('report-sheet').innerHTML = `
       <header class="rpt-header">
-        <div class="rpt-brand"><img src="${ICON_192_SRC}" alt="90 Grados" width="54" height="54" style="border-radius:10px;object-fit:cover;"><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
+        <div class="rpt-brand"><img src="./icon-192.png" alt="" class="brand-img-rpt"><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
         <div class="rpt-meta"><p><strong>FOLIO:</strong> ${folio}</p><p><strong>FECHA:</strong> ${fecha}</p></div>
       </header>
       <section class="rpt-client-box"><div><strong>Cliente:</strong> ${esc(cli || 'General')}</div><div><strong>Espacio:</strong> ${esc(esp || 'Área de obra')}</div></section>
@@ -1312,81 +1214,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     openModal('report-modal');
   }
 
-  /* ==========================================================================
-     9. DONACIONES (CLABE FIJA EN CÓDIGO) Y SUGERENCIAS / PROBLEMAS
-     ========================================================================== */
-  function initDonationsAndFeedback() {
-    if ($('don-clabe-val')) {
-      $('don-clabe-val').textContent = DONATION_CLABE;
-    }
-
-    if ($('btn-copy-clabe')) {
-      $('btn-copy-clabe').onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(DONATION_CLABE);
-          toast('CLABE copiada al portapapeles');
-        } catch {
-          const tmp = document.createElement('textarea');
-          tmp.value = DONATION_CLABE;
-          tmp.style.position = 'fixed';
-          tmp.style.opacity = '0';
-          document.body.appendChild(tmp);
-          tmp.select();
-          try {
-            document.execCommand('copy');
-            toast('CLABE copiada al portapapeles');
-          } catch {
-            toast('Selecciona y copia la CLABE manualmente');
-          }
-          tmp.remove();
-        }
-      };
-    }
-
-    if ($('btn-open-feedback')) {
-      $('btn-open-feedback').onclick = () => {
-        $('fb-detalle').value = '';
-        openModal('feedback-modal');
-      };
-    }
-
-    const getFeedbackPayload = () => {
-      const tipo = $('fb-tipo').value;
-      const detalle = $('fb-detalle').value.trim();
-      if (!detalle) {
-        toast('Escribe tu sugerencia o descripción del problema');
-        return null;
-      }
-      const remitente = state.profile.nombre || state.profile.empresa || 'Usuario de 90 Grados';
-      const subject = `90 Grados (Híbrida Beta) — ${tipo}`;
-      const body = `${subject}\nDe: ${remitente}\nMódulo activo: ${state.currentView}\n\n${detalle}`;
-      return { subject, body };
-    };
-
-    if ($('btn-send-fb-wa')) {
-      $('btn-send-fb-wa').onclick = () => {
-        const payload = getFeedbackPayload();
-        if (!payload) return;
-        const waUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(payload.body)}`;
-        window.open(waUrl, '_blank', 'noopener');
-        closeModal('feedback-modal');
-      };
-    }
-
-    if ($('btn-send-fb-email')) {
-      $('btn-send-fb-email').onclick = () => {
-        const payload = getFeedbackPayload();
-        if (!payload) return;
-        const mailtoUrl = `mailto:${encodeURIComponent(SUPPORT_EMAIL)}?subject=${encodeURIComponent(payload.subject)}&body=${encodeURIComponent(payload.body)}`;
-        window.location.href = mailtoUrl;
-        closeModal('feedback-modal');
-      };
-    }
-  }
-
-  /* ==========================================================================
-     10. NAVEGACIÓN, MODALES, EVENTOS Y ARRANQUE
-     ========================================================================== */
   function openModal(modalId) {
     state.activeModal = modalId;
     $(modalId).classList.remove('hidden');
@@ -1433,6 +1260,55 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     const hasBio = state.security.bioEnabled && state.security.credId;
     $('biometric-box').classList.toggle('hidden', !hasBio);
     $('pin-pad-box').classList.toggle('hidden', hasBio);
+  }
+
+  function initDonationsAndFeedback() {
+    if ($('don-clabe-val')) $('don-clabe-val').textContent = DONATION_CLABE;
+
+    if ($('btn-copy-clabe')) {
+      $('btn-copy-clabe').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(DONATION_CLABE);
+          toast('CLABE Spin by OXXO copiada');
+        } catch {
+          toast('Copia la CLABE manualmente');
+        }
+      };
+    }
+
+    if ($('btn-open-feedback')) {
+      $('btn-open-feedback').onclick = () => {
+        $('fb-detalle').value = '';
+        openModal('feedback-modal');
+      };
+    }
+
+    const buildFeedbackPayload = () => {
+      const tipo = $('fb-tipo').value;
+      const detalle = $('fb-detalle').value.trim();
+      const remitente = state.profile.nombre || state.profile.empresa || 'Usuario de 90 Grados';
+      const subject = `90 Grados (Híbrida Beta) — ${tipo}`;
+      const body = `${subject}\nDe: ${remitente}\nPantalla: ${state.currentView}\n\n${detalle}`;
+      return { subject, body };
+    };
+
+    if ($('btn-send-fb-wa')) {
+      $('btn-send-fb-wa').onclick = () => {
+        if (!$('fb-detalle').value.trim()) return toast('Escribe tu sugerencia o problema');
+        const { body } = buildFeedbackPayload();
+        window.open(`[https://wa.me/$](https://wa.me/$){SUPPORT_WHATSAPP}?text=${encodeURIComponent(body)}`, '_blank', 'noopener');
+        closeModal('feedback-modal');
+      };
+    }
+
+    if ($('btn-send-fb-email')) {
+      $('btn-send-fb-email').onclick = () => {
+        if (!$('fb-detalle').value.trim()) return toast('Escribe tu sugerencia o problema');
+        const { subject, body } = buildFeedbackPayload();
+        window.location.href = `mailto:${encodeURIComponent(SUPPORT_EMAIL)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        closeModal('feedback-modal');
+      };
+    }
   }
 
   function bindEvents() {
@@ -1488,14 +1364,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     ['piso-crop-zoom', 'piso-crop-x', 'piso-crop-y'].forEach((id) => { $(id).oninput = () => updateSampleCrop('piso'); });
     $('btn-render-piso-sim').onclick = () => renderPerspectiveSim('piso');
     $('btn-dl-piso-sim').onclick = () => downloadDataUrl($('canvas-piso-final').toDataURL('image/png'), 'fotomontaje-piso-90g.png');
-    $('btn-ai-piso-sim').onclick = () => reviewSimWithAI('piso', 'canvas-piso-final', 'piso-sim-output', 'Revisa este fotomontaje de piso. Dime en máximo 120 palabras: (1) si la malla de 4 esquinas sigue bien la perspectiva real del cuarto, (2) si el tamaño de loseta y la opacidad se ven creíbles, (3) tres recomendaciones prácticas de colocación (dirección, junta, llana).');
+    $('btn-ai-piso-sim').onclick = () => reviewSimWithAI('piso', 'canvas-piso-final', 'piso-sim-output', 'Revisa este fotomontaje de piso. Dime en máximo 120 palabras: (1) si la malla de 4 esquinas sigue bien la perspectiva real del cuarto, (2) si el tamaño de loseta y la opacidad se ven creíbles, (3) tres recomendaciones prácticas de colocación.');
 
     $('plaf-foto-techo').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('plaf-foto-techo-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.plafon.bgImg = im; drawMeshEditor('plafon'); }); };
     $('plaf-foto-panel').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('plaf-foto-panel-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.plafon.rawTex = im; $('plaf-crop-wrap').classList.remove('hidden'); updateSampleCrop('plafon'); }); };
     ['plaf-crop-zoom', 'plaf-crop-x', 'plaf-crop-y'].forEach((id) => { $(id).oninput = () => updateSampleCrop('plafon'); });
     $('btn-render-plaf-sim').onclick = () => renderPerspectiveSim('plafon');
     $('btn-dl-plaf-sim').onclick = () => downloadDataUrl($('canvas-plaf-final').toDataURL('image/png'), 'fotomontaje-plafon-90g.png');
-    $('btn-ai-plaf-sim').onclick = () => reviewSimWithAI('plafon', 'canvas-plaf-final', 'plaf-sim-output', 'Revisa este fotomontaje de falso plafón. Dime en máximo 120 palabras: (1) si las 4 esquinas siguen la perspectiva del techo, (2) si la modulación se ve creíble, (3) tres recomendaciones prácticas de instalación (nivel, perimetral, anti-cuchillas).');
+    $('btn-ai-plaf-sim').onclick = () => reviewSimWithAI('plafon', 'canvas-plaf-final', 'plaf-sim-output', 'Revisa este fotomontaje de falso plafón. Dime en máximo 120 palabras: (1) si las 4 esquinas siguen la perspectiva del techo, (2) si la modulación se ve creíble, (3) tres recomendaciones prácticas de instalación.');
 
     $('cat-foto-techo').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('cat-foto-techo-name').textContent = f.name; loadFileImg(f, (im) => { state.sim.cat.bgImg = im; drawMeshEditor('cat'); }); };
     $('btn-render-cat').onclick = renderCatDecor;
@@ -1543,13 +1419,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
           title: `Muros ${dispArea(state.lastMuros.areaTotalAcabados)}`,
           summary: `Boquillas: ${dispLen(state.lastMuros.mlBoquillas)}`,
           descuadreMaxCm: 0,
-          inputs: {
-            criterio: state.lastMuros.criterio,
-            sumarCols: state.lastMuros.sumarCols,
-            muros: JSON.parse(JSON.stringify(state.murosItems)),
-            vanos: JSON.parse(JSON.stringify(state.vanosItems)),
-            cols: JSON.parse(JSON.stringify(state.colsItems))
-          },
+          inputs: { criterio: state.lastMuros.criterio, sumarCols: state.lastMuros.sumarCols, muros: JSON.parse(JSON.stringify(state.murosItems)), vanos: JSON.parse(JSON.stringify(state.vanosItems)), cols: JSON.parse(JSON.stringify(state.colsItems)) },
           result: state.lastMuros
         });
       }
@@ -1576,95 +1446,97 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
     $('btn-foto-report').onclick = () => {
       const r = state.calibPhoto.lastResult; if (!r) return;
       const sM = state.murosItems, sV = state.vanosItems, sC = state.colsItems, sL = state.lastMuros;
-      state.murosItems = [{ nombre: 'Muro Foto Calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }]; state.vanosItems = []; state.colsItems = [];
-      recalcMuros(); state.activeReport = state.lastMuros;
+      state.murosItems = [{ nombre: 'Muro Foto Calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }];
+      state.vanosItems = []; state.colsItems = [];
+      recalcMuros();
+      const rptCopy = state.lastMuros;
       state.murosItems = sM; state.vanosItems = sV; state.colsItems = sC; state.lastMuros = sL;
-      openModal('client-prompt-modal');
+      renderMurosLists(); recalcMuros();
+      state.activeReport = rptCopy; openModal('client-prompt-modal');
     };
 
     $('ai-chat-form').onsubmit = async (e) => {
       e.preventDefault();
       const q = $('ai-input').value.trim(); if (!q) return;
       $('ai-input').value = '';
-      state.chat.push({ role: 'user', text: q });
-      renderChatLog();
+      state.chat.push({ role: 'user', text: q }); renderChatLog();
       if (!isConstructionDomain(q)) {
-        state.chat.push({ role: 'ai', text: AI_REFUSAL });
-        writeLS(KEYS.CHAT, state.chat.slice(-20));
-        renderChatLog();
-        return;
+        state.chat.push({ role: 'ai', text: AI_REFUSAL }); writeLS(KEYS.CHAT, state.chat); renderChatLog(); return;
       }
-      state.chat.push({ role: 'ai', text: 'Consultando criterio técnico de obra...' });
-      renderChatLog();
       try {
-        const res = await callConstructionAI({ prompt: q, history: state.chat.slice(-8, -1) });
-        state.chat[state.chat.length - 1] = { role: 'ai', text: res.text };
+        const res = await callConstructionAI({ prompt: q, history: state.chat.slice(-9, -1) });
+        state.chat.push({ role: 'ai', text: res.text });
       } catch (err) {
-        state.chat[state.chat.length - 1] = { role: 'ai', text: `Aviso: ${err.message}` };
+        state.chat.push({ role: 'ai', text: `Aviso: ${err.message}` });
       }
-      writeLS(KEYS.CHAT, state.chat.slice(-20));
-      renderChatLog();
+      writeLS(KEYS.CHAT, state.chat.slice(-30)); renderChatLog();
     };
     $('btn-clear-chat').onclick = () => { state.chat = []; writeLS(KEYS.CHAT, []); renderChatLog(); };
 
+    document.querySelectorAll('#theme-selector .theme-card').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
     $('cfg-ai-provider').onchange = (e) => $('cfg-ai-url-wrap').classList.toggle('hidden', e.target.value !== 'custom');
     $('btn-save-ai').onclick = () => {
       state.aiCfg = { provider: $('cfg-ai-provider').value, apiKey: $('cfg-ai-key').value.trim(), customUrl: $('cfg-ai-url').value.trim() };
-      writeLS(KEYS.AI, state.aiCfg); toast('Configuración IA guardada');
+      writeLS(KEYS.AI, state.aiCfg); toast('Configuración IA guardada localmente');
     };
-
-    $('client-prompt-form').onsubmit = (e) => { e.preventDefault(); closeModal('client-prompt-modal'); renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim()); };
-    $('btn-print-pdf').onclick = () => { const prev = document.title; document.title = 'Informe-90-Grados'; window.print(); document.title = prev; };
-    $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
-    document.querySelectorAll('.modal-close-btn').forEach((b) => { b.onclick = () => closeModal(b.dataset.close); });
-
-    document.querySelectorAll('#theme-selector .theme-card').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
-    $('profile-form').onsubmit = (e) => { e.preventDefault(); state.profile = { nombre: $('cfg-nombre').value.trim(), tel: $('cfg-tel').value.trim(), empresa: $('cfg-empresa').value.trim(), telEmpresa: $('cfg-tel-empresa').value.trim() }; writeLS(KEYS.PROFILE, state.profile); toast('Membrete actualizado'); };
-    $('btn-save-pin').onclick = async () => {
-      const p1 = $('cfg-pin-new').value.trim(), p2 = $('cfg-pin-confirm').value.trim();
-      if (!/^\d{4,6}$/.test(p1) || p1 !== p2) { $('sec-msg').textContent = 'PIN de 4 a 6 dígitos iguales.'; return; }
-      state.security.pinHash = await hashPin(p1); state.security.lockEnabled = true; $('cfg-lock-enabled').checked = true;
-      writeLS(KEYS.SECURITY, state.security); $('cfg-pin-new').value = ''; $('cfg-pin-confirm').value = ''; $('sec-msg').textContent = 'PIN SHA-256 guardado.';
+    $('profile-form').onsubmit = (e) => {
+      e.preventDefault();
+      state.profile = { nombre: $('cfg-nombre').value.trim(), tel: $('cfg-tel').value.trim(), empresa: $('cfg-empresa').value.trim(), telEmpresa: $('cfg-tel-empresa').value.trim() };
+      writeLS(KEYS.PROFILE, state.profile); toast('Membrete actualizado');
     };
     $('cfg-lock-enabled').onchange = (e) => {
-      if (e.target.checked && !state.security.pinHash) { e.target.checked = false; $('sec-msg').textContent = 'Crea un PIN primero.'; return; }
+      if (e.target.checked && !state.security.pinHash) { e.target.checked = false; return toast('Crea primero un PIN'); }
       state.security.lockEnabled = e.target.checked; writeLS(KEYS.SECURITY, state.security);
     };
     $('cfg-bio-enabled').onchange = async (e) => {
       if (e.target.checked) {
-        if (!state.security.pinHash) { e.target.checked = false; $('sec-msg').textContent = 'Crea un PIN primero.'; return; }
-        const r = await registerWebAuthn();
-        if (!r.ok) { e.target.checked = false; $('sec-msg').textContent = r.msg; return; }
-        state.security.bioEnabled = true; state.security.credId = r.credId;
-      } else state.security.bioEnabled = false;
-      writeLS(KEYS.SECURITY, state.security);
+        if (!state.security.pinHash) { e.target.checked = false; return toast('Guarda un PIN primero'); }
+        const res = await registerWebAuthn();
+        if (res.ok) { state.security.bioEnabled = true; state.security.credId = res.credId; writeLS(KEYS.SECURITY, state.security); toast('Biometría activada'); }
+        else { e.target.checked = false; $('sec-msg').textContent = res.msg; }
+      } else { state.security.bioEnabled = false; writeLS(KEYS.SECURITY, state.security); }
     };
-    $('btn-clear-history').onclick = () => { state.history = []; writeLS(KEYS.HISTORY, []); renderHistory(); toast('Historial limpio'); };
+    $('btn-save-pin').onclick = async () => {
+      const p1 = $('cfg-pin-new').value.trim(), p2 = $('cfg-pin-confirm').value.trim();
+      if (!/^\d{4,6}$/.test(p1) || p1 !== p2) { $('sec-msg').textContent = 'PIN de 4-6 dígitos que coincida.'; return; }
+      state.security.pinHash = await hashPin(p1); state.security.lockEnabled = true; writeLS(KEYS.SECURITY, state.security);
+      $('cfg-lock-enabled').checked = true; $('cfg-pin-new').value = ''; $('cfg-pin-confirm').value = ''; $('sec-msg').textContent = 'PIN SHA-256 guardado.';
+    };
 
-    $('btn-open-install').onclick = () => {
-      $('info-modal-title').textContent = 'Instalación en Android, iOS y Huawei';
-      $('info-modal-body').innerHTML = `
-        <h4>Android (Chrome / Edge)</h4>
-        <ul><li>Abre la app en Chrome, toca el menú <strong>⋮</strong> y selecciona <strong>Instalar aplicación</strong>.</li></ul>
-        <h4>iOS / iPadOS (Safari)</h4>
-        <ul><li>Abre la app en Safari, toca <strong>Compartir</strong> y elige <strong>Agregar a pantalla de inicio</strong>.</li></ul>
-        <h4>Huawei (AppGallery / Navegador Huawei)</h4>
-        <ul><li>Toca el menú inferior y selecciona <strong>Agregar a pantalla principal</strong> o empaqueta esta carpeta con WebView / PWABuilder usando tus PNG.</li></ul>`;
-      openModal('info-modal');
-    };
+    $('btn-dl-icon-192').onclick = () => downloadDataUrl(state.icons.png192, 'icon-192.png');
+    $('btn-dl-icon-512').onclick = () => downloadDataUrl(state.icons.png512, 'icon-512.png');
     $('btn-open-privacy').onclick = () => {
-      $('info-modal-title').textContent = 'Aviso de Privacidad (Híbrida Beta)';
-      $('info-modal-body').innerHTML = `
-        <p><strong>Almacenamiento 100% Local:</strong> Tus datos personales, teléfonos, membrete, mediciones, presupuestos, historial y PIN SHA-256 permanecen exclusivamente en este teléfono y nunca se comparten.</p>
-        <p><strong>Uso de Funciones Online (IA):</strong> Cuando tengas internet y decidas usar el <em>Asistente IA</em> o <em>Revisar Fotomontaje con IA</em>, la consulta o imagen del montaje se enviará directamente al proveedor que configuraste usando tu API Key. Si eliges Google Gemini gratis, revisa sus condiciones antes de enviar fotos con rostros o datos confidenciales. Puedes seguir usando toda la app sin internet.</p>`;
+      $('info-modal-title').textContent = 'Privacidad Online y Offline';
+      $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas "IA de Obra" o "Revisar con IA", se envía esa consulta/imagen a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos ni fotos privadas de clientes.</li></ul>`;
       openModal('info-modal');
     };
+    $('btn-open-install').onclick = () => {
+      $('info-modal-title').textContent = 'Instalación y Empaquetado';
+      $('info-modal-body').innerHTML = `<ul><li><strong>Android Chrome:</strong> Menú ⋮ → Instalar aplicación.</li><li><strong>iOS Safari:</strong> Compartir → Agregar a inicio.</li><li><strong>Huawei:</strong> Menú → Agregar a pantalla de inicio.</li><li><strong>APK / IPA:</strong> Sube <code>icon-192.png</code> y <code>icon-512.png</code> a tu carpeta raíz o empaqueta con PWABuilder / Capacitor.</li></ul>`;
+      openModal('info-modal');
+    };
+
+    $('btn-clear-history').onclick = () => { state.history = []; writeLS(KEYS.HISTORY, []); renderHistory(); };
+    $('client-prompt-form').onsubmit = (e) => {
+      e.preventDefault();
+      closeModal('client-prompt-modal');
+      renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim());
+    };
+    $('btn-print-pdf').onclick = () => window.print();
+    $('btn-share-wa').onclick = () => window.open(`[https://wa.me/?text=$](https://wa.me/?text=$){encodeURIComponent(state.waText)}`, '_blank', 'noopener');
+    document.querySelectorAll('[data-close]').forEach((b) => {
+      b.onclick = () => closeModal(b.dataset.close);
+    });
+    initDonationsAndFeedback();
   }
 
   function syncCfgUI() {
-    $('cfg-nombre').value = state.profile.nombre || ''; $('cfg-tel').value = state.profile.tel || '';
-    $('cfg-empresa').value = state.profile.empresa || ''; $('cfg-tel-empresa').value = state.profile.telEmpresa || '';
-    $('cfg-lock-enabled').checked = !!state.security.lockEnabled; $('cfg-bio-enabled').checked = !!state.security.bioEnabled;
+    $('cfg-nombre').value = state.profile.nombre || '';
+    $('cfg-tel').value = state.profile.tel || '';
+    $('cfg-empresa').value = state.profile.empresa || '';
+    $('cfg-tel-empresa').value = state.profile.telEmpresa || '';
+    $('cfg-lock-enabled').checked = !!state.security.lockEnabled;
+    $('cfg-bio-enabled').checked = !!state.security.bioEnabled;
     $('cfg-ai-provider').value = state.aiCfg.provider || 'gemini';
     $('cfg-ai-key').value = state.aiCfg.apiKey || '';
     $('cfg-ai-url').value = state.aiCfg.customUrl || '';
@@ -1672,58 +1544,52 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
   }
 
   function renderCatalogCards() {
-    const g = $('catalog-grid');
-    g.innerHTML = CATALOG.map((c) => `
-      <button type="button" class="cat-card ${c.id === state.selectedCatalog ? 'active' : ''}" data-cat="${c.id}">
-        <svg viewBox="0 0 120 68"><rect width="120" height="68" fill="#0F172A"/>
-          ${c.id === 'cajillo' ? '<rect x="10" y="8" width="100" height="52" fill="none" stroke="#FDE68A" stroke-width="3"/><rect x="24" y="18" width="72" height="32" fill="#1E293B"/>' : ''}
-          ${c.id === 'isla' ? '<rect x="20" y="14" width="80" height="40" rx="4" fill="#F8FAFC" stroke="#67E8F9" stroke-width="3"/>' : ''}
-          ${c.id === 'reticula' ? '<path d="M12 12h96v44H12zM44 12v44M76 12v44M12 34h96" stroke="#D4AF37" stroke-width="2" fill="none"/>' : ''}
-          ${c.id === 'boveda' ? '<path d="M14 54 Q60 6 106 54" stroke="#FDE68A" stroke-width="4" fill="none"/>' : ''}
-          ${c.id === 'listones' ? '<path d="M12 14h96M12 24h96M12 34h96M12 44h96M12 54h96" stroke="#B45309" stroke-width="4"/>' : ''}
-        </svg>
-        <strong>${c.name}</strong><small>${c.desc}</small>
-      </button>`).join('');
-    g.querySelectorAll('.cat-card').forEach((b) => { b.onclick = () => { state.selectedCatalog = b.dataset.cat; renderCatalogCards(); drawMeshEditor('cat'); }; });
+    const thumbs = {
+      cajillo: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#1E293B"/><rect x="10" y="10" width="100" height="50" fill="#E2E8F0"/><rect x="24" y="20" width="72" height="30" fill="#64748B" stroke="#FDE68A" stroke-width="2.5"/></svg>',
+      isla: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#334155"/><rect x="26" y="16" width="68" height="38" fill="#F8FAFC" stroke="#FDE68A" stroke-width="3"/></svg>',
+      reticula: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#475569"/><g fill="#F1F5F9" stroke="#1E293B" stroke-width="2"><rect x="12" y="10" width="28" height="22"/><rect x="46" y="10" width="28" height="22"/><rect x="80" y="10" width="28" height="22"/><rect x="12" y="38" width="28" height="22"/><rect x="46" y="38" width="28" height="22"/><rect x="80" y="38" width="28" height="22"/></g></svg>',
+      boveda: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#334155"/><path d="M16 56 Q60 10 104 56 Z" fill="#F8FAFC" stroke="#FDE68A" stroke-width="2.5"/></svg>',
+      listones: '<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="#1E293B"/><g fill="#D97706"><rect x="14" y="10" width="92" height="8"/><rect x="14" y="24" width="92" height="8"/><rect x="14" y="38" width="92" height="8"/><rect x="14" y="52" width="92" height="8"/></g></svg>'
+    };
+    $('catalog-grid').innerHTML = CATALOG.map((d) => `<button type="button" class="cat-card ${d.id === state.selectedCatalog ? 'active' : ''}" data-cat="${d.id}">${thumbs[d.id]}<strong>${esc(d.name)}</strong><small>${esc(d.desc)}</small></button>`).join('');
+    $('catalog-grid').querySelectorAll('.cat-card').forEach((b) => { b.onclick = () => { state.selectedCatalog = b.dataset.cat; renderCatalogCards(); }; });
   }
 
   function init() {
     state.profile = readLS(KEYS.PROFILE, state.profile);
+    state.theme = readLS(KEYS.THEME, 'ingenieria');
+    state.units = readLS(KEYS.UNITS, 'metric');
     state.security = readLS(KEYS.SECURITY, state.security);
     state.history = readLS(KEYS.HISTORY, []);
     state.aiCfg = readLS(KEYS.AI, state.aiCfg);
     state.chat = readLS(KEYS.CHAT, []);
-    state.units = readLS(KEYS.UNITS, 'metric');
 
     initIcons();
-    applyTheme(readLS(KEYS.THEME, 'ingenieria'));
+    applyTheme(state.theme);
     syncUnitLabels();
     syncCfgUI();
-    updateNetworkUI();
     renderCatalogCards();
     renderMurosLists();
     recalcMuros();
     renderHistory();
+    drawCalibCanvas();
     drawMeshEditor('piso');
     drawMeshEditor('plafon');
     drawMeshEditor('cat');
-    drawCalibCanvas();
+    updateNetworkUI();
     bindEvents();
-    initDonationsAndFeedback();
 
-    // Splash de exactamente 1 segundo
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     setTimeout(() => {
-      if (!readLS(KEYS.ONBOARDED, false)) {
-        $('splash-screen').classList.add('hidden');
-        $('onboarding-screen').classList.remove('hidden');
-      } else if (state.security.lockEnabled && state.security.pinHash) {
-        showLock();
-      } else {
-        enterApp();
-      }
-    }, 1000);
+      const ob = readLS(KEYS.ONBOARDED, false);
+      if (state.security.lockEnabled && state.security.pinHash) showLock();
+      else if (!ob) { $('splash-screen').classList.add('hidden'); $('onboarding-screen').classList.remove('hidden'); refreshSceneBackground(); }
+      else enterApp();
+    }, 950);
   }
 
   document.addEventListener('DOMContentLoaded', init);
 })();
-```
