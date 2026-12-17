@@ -1,20 +1,32 @@
 {
-  "name": "90 Grados — Precisión en Obra",
+  "id": "./index.html",
+  "name": "90 Grados — Precisión en Obra (Híbrida Beta)",
   "short_name": "90 Grados",
-  "description": "Calculadora geométrica de descuadre, plafón, muros y fotomontaje membretado 100% offline.",
-  "lang": "es-MX",
+  "description": "PWA Híbrida Beta Online/Offline de ingeniería y construcción en México: descuadre, entortado, muros de tablaroca, plafones, rendimientos de acabados, estudio visual Imagina tu Espacio e IA de obra.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0F172A",
-  "theme_color": "#0F172A",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "lang": "es-MX",
+  "categories": [
+    "utilities",
+    "productivity",
+    "business"
+  ],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230F172A'/%3E%3Cpath d='M0 128h512M0 256h512M0 384h512M128 0v512M256 0v512M384 0v512' stroke='%231E293B' stroke-width='4'/%3E%3Cpath d='M124 88h76v248h224v76H124z' fill='%23F59E0B'/%3E%3Cpath d='M200 220a116 116 0 0 1 116 116' fill='none' stroke='%2306B6D4' stroke-width='18' stroke-linecap='round'/%3E%3Cline x1='200' y1='336' x2='366' y2='170' stroke='%2306B6D4' stroke-width='12' stroke-dasharray='18 14'/%3E%3Ccircle cx='366' cy='170' r='16' fill='%2306B6D4'/%3E%3Ctext x='295' y='152' fill='%2306B6D4' font-family='Arial,sans-serif' font-size='76' font-weight='900'%3E90%C2%B0%3C/text%3E%3C/svg%3E",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
