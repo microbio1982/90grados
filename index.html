@@ -4,105 +4,133 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070d19" />
-  <meta name="description" content="90 Grados — Calculadora híbrida (offline/online) de trazo, albañilería, tablaroca, plafón, colocación de piso y fotomontaje en obra." />
+  <meta name="description" content="90 Grados — Calculadora híbrida (offline/online) de pisos, entortado, falsos plafones, muros de tablaroca, acabados y fotomontaje en obra." />
   <title>90 Grados — Precisión en Obra (Híbrida V1)</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="theme-ingenieria">
 
-  <!-- Capa de fondo consistente por tema -->
+  <!-- Capa de fondo dinámico por tema y vista -->
   <div id="theme-bg-layer" aria-hidden="true"></div>
 
-  <!-- Pantalla de carga inicial (Splash) -->
+  <!-- 1. Pantalla Splash -->
   <div id="splash-screen" class="fullscreen-screen">
     <div class="splash-logo-wrap">
-      <img src="icons/icon-192.png" alt="Logo 90 Grados" class="splash-logo" />
+      <img src="./icon-192.png" alt="Logo 90 Grados" class="splash-logo" />
     </div>
     <h1 class="splash-title">90 Grados</h1>
     <p class="splash-sub">Precisión en Obra · Híbrida V1</p>
-    <div class="loader-bar" role="progressbar" aria-label="Cargando aplicación"></div>
+    <div class="loader-bar" role="progressbar" aria-label="Cargando"></div>
   </div>
 
-  <!-- Pantalla de bloqueo con PIN (opcional) -->
-  <div id="pin-screen" class="fullscreen-screen hidden">
-    <div class="splash-logo-wrap" style="width:88px;height:88px;border-radius:20px;">
-      <img src="icons/icon-192.png" alt="90 Grados" class="splash-logo" style="border-radius:16px;" />
+  <!-- 2. Pantalla de Bienvenida / Perfil (Onboarding) -->
+  <div id="onboarding-screen" class="fullscreen-screen hidden">
+    <div class="card" style="width:100%;max-width:440px;">
+      <div style="text-align:center;margin-bottom:14px;">
+        <img src="./icon-192.png" alt="Logo 90 Grados" style="width:72px;height:72px;border-radius:18px;border:2px solid var(--border-accent);" />
+        <h2 style="margin:8px 0 4px;">Bienvenido a 90 Grados</h2>
+        <p class="small-note" style="margin:0;">Personaliza tu membrete para informes y fotomontajes (se guarda solo en tu teléfono).</p>
+      </div>
+      <form id="onboarding-form">
+        <label class="field"><span>Tu nombre o profesión</span><input type="text" id="ob-nombre" placeholder="Ej. Maestro Diego Martínez" /></label>
+        <label class="field"><span>Teléfono / WhatsApp</span><input type="tel" id="ob-tel" placeholder="Ej. 669 155 7770" /></label>
+        <label class="field"><span>Nombre de tu empresa (opcional)</span><input type="text" id="ob-empresa" placeholder="Ej. Construcciones 90°" /></label>
+        <label class="field"><span>Teléfono de empresa (opcional)</span><input type="tel" id="ob-tel-empresa" placeholder="Opcional" /></label>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-gold full-w">Guardar y entrar</button>
+          <button type="button" class="btn btn-ghost full-w" id="btn-ob-skip">Omitir por ahora</button>
+        </div>
+      </form>
     </div>
-    <h2 style="margin:0 0 6px;">Ingresa tu PIN</h2>
-    <p class="small-note" id="pin-hint">Desbloquea 90 Grados para continuar</p>
-    <div class="pin-dots" id="pin-dots">
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-    </div>
-    <div class="keypad" id="pin-keypad">
-      <button type="button" class="key-btn" data-key="1">1</button>
-      <button type="button" class="key-btn" data-key="2">2</button>
-      <button type="button" class="key-btn" data-key="3">3</button>
-      <button type="button" class="key-btn" data-key="4">4</button>
-      <button type="button" class="key-btn" data-key="5">5</button>
-      <button type="button" class="key-btn" data-key="6">6</button>
-      <button type="button" class="key-btn" data-key="7">7</button>
-      <button type="button" class="key-btn" data-key="8">8</button>
-      <button type="button" class="key-btn" data-key="9">9</button>
-      <button type="button" class="key-btn" data-key="clear">C</button>
-      <button type="button" class="key-btn" data-key="0">0</button>
-      <button type="button" class="key-btn" data-key="back">⌫</button>
-    </div>
-    <button type="button" class="btn btn-ghost small-btn" id="btn-pin-skip">Continuar sin PIN</button>
   </div>
 
-  <!-- Contenedor principal -->
-  <div id="app-shell">
+  <!-- 3. Pantalla de Bloqueo (Biometría / PIN) -->
+  <div id="lock-screen" class="fullscreen-screen hidden">
+    <div class="card" style="width:100%;max-width:360px;text-align:center;">
+      <img src="./icon-192.png" alt="90 Grados" style="width:68px;height:68px;border-radius:16px;border:2px solid var(--border-accent);margin-bottom:8px;" />
+      <h2 style="margin:0 0 6px;">Acceso Protegido</h2>
+      <p class="small-note" id="lock-status">Desbloquea 90 Grados para continuar</p>
+
+      <div id="biometric-box" class="hidden">
+        <p class="small-note" id="bio-attempts-text">Usa tu huella o desbloqueo facial</p>
+        <button type="button" class="btn btn-primary full-w" id="btn-try-biometric">🔐 Desbloquear con biometría</button>
+        <button type="button" class="btn btn-ghost full-w mt-sm" id="btn-switch-pin">Usar PIN numérico</button>
+      </div>
+
+      <div id="pin-pad-box">
+        <div class="pin-dots" id="pin-dots">
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <div class="keypad">
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
+          <button type="button" class="key-btn" data-key="clear">C</button>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button type="button" class="key-btn" data-key="back">⌫</button>
+        </div>
+        <button type="button" class="btn btn-gold full-w" id="btn-pin-enter">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Shell Principal de la App -->
+  <div id="app-shell" class="hidden">
 
     <!-- Barra superior -->
     <header class="app-topbar">
       <div class="topbar-row-main">
-        <button type="button" class="brand-btn" id="btn-go-home" aria-label="Ir al inicio">
-          <img src="icons/icon-192.png" alt="Logo 90 Grados" class="brand-logo" />
+        <button type="button" class="brand-btn" id="btn-brand-home" aria-label="Ir al inicio">
+          <img src="./icon-192.png" alt="Logo 90 Grados" class="brand-logo" />
           <span>
             <span class="brand-title">90 Grados</span>
-            <span class="brand-badge" id="active-theme-badge">Ingeniería y Trazo</span>
+            <span class="brand-badge">Híbrida V1 · Obra</span>
           </span>
         </button>
 
         <div class="quick-actions">
-          <button type="button" class="quick-btn chat" data-nav="view-chat">💬<span>Chat en obra</span></button>
-          <button type="button" class="quick-btn tip" id="btn-open-feedback">💡<span>Consejo</span></button>
-          <button type="button" class="quick-btn cfg" data-nav="view-settings">⚙️<span>Config</span></button>
+          <button type="button" class="quick-btn chat ai-only" id="btn-open-ai">💬<span>Chat en obra</span></button>
+          <button type="button" class="quick-btn tip" id="btn-open-tips">💡<span>Consejo</span></button>
+          <button type="button" class="quick-btn cfg" id="btn-go-settings">⚙️<span>Ajustes</span></button>
         </div>
       </div>
 
       <div class="topbar-row-meta">
-        <span class="status-pill" id="net-status-pill">● En línea / Listo Offline</span>
+        <span class="status-pill offline hidden" id="offline-pill">● Modo Offline (Local)</span>
         <div class="unit-switch" role="group" aria-label="Unidades de medida">
-          <button type="button" class="unit-btn active" data-unit="m">Metros (m)</button>
-          <button type="button" class="unit-btn" data-unit="in">Pulgadas (in)</button>
+          <button type="button" class="unit-btn active" data-unit="metric">Métrico (m/cm)</button>
+          <button type="button" class="unit-btn" data-unit="imperial">Imperial (ft/in)</button>
         </div>
       </div>
     </header>
 
-    <!-- VISTA: Menú Principal -->
+    <!-- VISTA: Inicio -->
     <main id="view-home" class="module-view active">
-      <section class="menu-stack" aria-label="Módulos de 90 Grados">
-        <button type="button" class="menu-tile" data-nav="view-trazo">
-          <span class="menu-tile-icon">📐</span>
+      <section class="menu-stack" aria-label="Módulos principales">
+        <button type="button" class="menu-tile" data-nav="view-piso">
+          <span class="menu-tile-icon">🟦</span>
           <span class="menu-tile-body">
-            <strong>Trazo y Escuadra 3-4-5</strong>
-            <small>Diagonal exacta, error de descuadre y plano rápido</small>
+            <strong>Descuadre y Colocación de Piso</strong>
+            <small>4 lados + diagonales, piezas, cajas, entortado y fotomontaje</small>
           </span>
           <span class="menu-tile-arrow">›</span>
         </button>
 
-        <button type="button" class="menu-tile" data-nav="view-tablaroca">
+        <button type="button" class="menu-tile" data-nav="view-plafon">
           <span class="menu-tile-icon">🧱</span>
           <span class="menu-tile-body">
             <strong>Falso Plafón y Tablaroca</strong>
-            <small>Plafón corrido, muros divisorios, postes, canales y pasta</small>
+            <small>Reticular, placa corrida, muros de tablaroca, fotomontaje y LED</small>
           </span>
           <span class="menu-tile-arrow">›</span>
         </button>
@@ -111,179 +139,441 @@
           <span class="menu-tile-icon">🖌️</span>
           <span class="menu-tile-body">
             <strong>m² de Muros, Boquillas y Columnas</strong>
-            <small>Yeso, mortero, estuco, pintura e impermeabilizante</small>
+            <small>Yeso, mortero, estuco, pintura, impermeabilizante y foto calibrada</small>
           </span>
           <span class="menu-tile-arrow">›</span>
         </button>
 
-        <button type="button" class="menu-tile" data-nav="view-piso">
-          <span class="menu-tile-icon">🟦</span>
-          <span class="menu-tile-body">
-            <strong>Descuadre y Colocación de Piso</strong>
-            <small>Porcelanato, piezas, cajas, pegazulejo y entortado</small>
-          </span>
-          <span class="menu-tile-arrow">›</span>
-        </button>
-
-        <button type="button" class="menu-tile" data-nav="view-estudio">
+        <button type="button" class="menu-tile" data-nav="view-imagina">
           <span class="menu-tile-icon">📸</span>
           <span class="menu-tile-body">
-            <strong>Estudio y Fotomontaje</strong>
-            <small>Previsualiza plafón o piso sobre la foto real de tu obra</small>
+            <strong>Imagina Cómo se Vería (Estudio)</strong>
+            <small>Fotomontaje rápido con proyección en perspectiva y luz real</small>
           </span>
           <span class="menu-tile-arrow">›</span>
         </button>
 
-        <button type="button" class="menu-tile" data-nav="view-history">
+        <button type="button" class="menu-tile" data-nav="view-historial">
           <span class="menu-tile-icon">🗂️</span>
           <span class="menu-tile-body">
-            <strong>Historial y Presupuestos</strong>
-            <small>Reabre cálculos, imprime informe o comparte por WhatsApp</small>
+            <strong>Historial e Informes</strong>
+            <small>Duplica mediciones, genera PDF membretado o comparte por WhatsApp</small>
           </span>
           <span class="menu-tile-arrow">›</span>
         </button>
       </section>
 
-      <!-- Tarjeta de apoyo / Donaciones Spin by OXXO -->
+      <!-- Tarjeta de Donaciones Spin by OXXO + Sugerencias -->
       <section class="card mt-sm">
         <h3>☕ Apoya 90 Grados (Opcional)</h3>
-        <p class="small-note">Si la app te ahorra tiempo y material en obra, puedes invitar un café vía Spin by OXXO:</p>
+        <p class="small-note">Si esta herramienta te ahorra tiempo y material en obra, puedes apoyar vía Spin by OXXO:</p>
         <div class="donation-box">
-          <span id="donation-account-text">4217 4700 0000 0000</span>
-          <button type="button" class="btn btn-gold small-btn" id="btn-copy-donation">Copiar</button>
+          <span id="don-clabe-val">728969000078119388</span>
+          <button type="button" class="btn btn-gold small-btn" id="btn-copy-clabe">Copiar</button>
         </div>
-        <p class="small-note mt-sm" style="margin-bottom:0;">Beneficiario: <strong id="donation-holder-text">Diego Rubén Martínez Dado</strong> · Edita esta cuenta solo en <code>index.html</code>.</p>
+        <div class="btn-row mt-sm">
+          <button type="button" class="btn btn-ghost small-btn full-w" id="btn-open-feedback">✉️ Enviar sugerencia o reportar un fallo</button>
+        </div>
       </section>
     </main>
 
-    <!-- VISTA: Trazo y Escuadra 3-4-5 -->
-    <section id="view-trazo" class="module-view">
-      <div class="view-header">
-        <h2>📐 Trazo y Escuadra 3-4-5</h2>
-        <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
-      </div>
-      <div class="card">
-        <div class="grid-2">
-          <label class="field">
-            <span>Lado A (<em class="unit-label">m</em>)</span>
-            <input type="number" step="0.01" id="trazo-a" value="3" />
-          </label>
-          <label class="field">
-            <span>Lado B (<em class="unit-label">m</em>)</span>
-            <input type="number" step="0.01" id="trazo-b" value="4" />
-          </label>
-        </div>
-        <label class="field">
-          <span>Diagonal medida en obra (<em class="unit-label">m</em>, opcional)</span>
-          <input type="number" step="0.01" id="trazo-diag-real" placeholder="Ej. 5.02" />
-        </label>
-        <button type="button" class="btn btn-primary full-w" id="btn-calc-trazo">Calcular Escuadra</button>
-      </div>
-      <div id="trazo-result"></div>
-    </section>
-
-    <!-- VISTA: Falso Plafón y Tablaroca -->
-    <section id="view-tablaroca" class="module-view">
-      <div class="view-header">
-        <h2>🧱 Falso Plafón y Tablaroca</h2>
-        <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
-      </div>
-
-      <div class="subtab-bar">
-        <button type="button" class="subtab-btn active" data-subtab="tab-plafon">Plafón Corrido</button>
-        <button type="button" class="subtab-btn" data-subtab="tab-muro-tb">Muro Tablaroca</button>
-      </div>
-
-      <div id="tab-plafon" class="subtab-panel active card">
-        <div class="grid-2">
-          <label class="field"><span>Largo (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="plafon-largo" value="4" /></label>
-          <label class="field"><span>Ancho (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="plafon-ancho" value="3.5" /></label>
-        </div>
-        <label class="field"><span>% Desperdicio</span><input type="number" step="1" id="plafon-desp" value="10" /></label>
-        <button type="button" class="btn btn-primary full-w" id="btn-calc-plafon">Calcular Plafón</button>
-      </div>
-
-      <div id="tab-muro-tb" class="subtab-panel card">
-        <div class="grid-2">
-          <label class="field"><span>Largo del muro (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="murotb-largo" value="4" /></label>
-          <label class="field"><span>Alto del muro (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="murotb-alto" value="2.6" /></label>
-        </div>
-        <div class="grid-2">
-          <label class="field">
-            <span>Caras forradas</span>
-            <select id="murotb-caras">
-              <option value="2">2 caras (divisorio)</option>
-              <option value="1">1 cara (bastidor/lambrín)</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Separación de postes</span>
-            <select id="murotb-sep">
-              <option value="0.61">61 cm (estándar)</option>
-              <option value="0.406">40.6 cm (reforzado)</option>
-            </select>
-          </label>
-        </div>
-        <button type="button" class="btn btn-primary full-w" id="btn-calc-murotb">Calcular Muro</button>
-      </div>
-      <div id="tablaroca-result"></div>
-    </section>
-
-    <!-- VISTA: m² de Muros, Boquillas y Columnas -->
-    <section id="view-muros" class="module-view">
-      <div class="view-header">
-        <h2>🖌️ Muros, Boquillas y Columnas</h2>
-        <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
-      </div>
-      <div class="card">
-        <div class="grid-2">
-          <label class="field"><span>Largo total (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="muros-largo" value="5" /></label>
-          <label class="field"><span>Alto (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="muros-alto" value="2.7" /></label>
-        </div>
-        <div class="grid-2">
-          <label class="field"><span>Descuento puertas/ventanas (m²)</span><input type="number" step="0.01" id="muros-vanos" value="0" /></label>
-          <label class="field">
-            <span>Acabado / Material</span>
-            <select id="muros-material">
-              <option value="yeso">Yeso (liso)</option>
-              <option value="mortero">Mortero / Zarpeo</option>
-              <option value="estuco">Estuco / Pasta</option>
-              <option value="pintura">Pintura vinílica (2 manos)</option>
-              <option value="imper">Impermeabilizante acrílico</option>
-            </select>
-          </label>
-        </div>
-        <button type="button" class="btn btn-primary full-w" id="btn-calc-muros">Calcular Materiales</button>
-      </div>
-      <div id="muros-result"></div>
-    </section>
-
-    <!-- VISTA: Descuadre y Colocación de Piso -->
+    <!-- VISTA: Piso -->
     <section id="view-piso" class="module-view">
       <div class="view-header">
-        <h2>🟦 Descuadre y Colocación de Piso</h2>
+        <h2>🟦 Descuadre y Piso</h2>
         <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
       </div>
-      <div class="card">
-        <div class="grid-2">
-          <label class="field"><span>Largo cuarto (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="piso-largo" value="4" /></label>
-          <label class="field"><span>Ancho cuarto (<em class="unit-label">m</em>)</span><input type="number" step="0.01" id="piso-ancho" value="4" /></label>
-        </div>
-        <div class="grid-3">
-          <label class="field"><span>Formato pieza (cm)</span><input type="number" step="1" id="piso-piezal" value="60" /></label>
-          <label class="field"><span>Ancho pieza (cm)</span><input type="number" step="1" id="piso-piezaa" value="60" /></label>
-          <label class="field"><span>% Desperdicio</span><input type="number" step="1" id="piso-desp" value="10" /></label>
-        </div>
-        <label class="field"><span>¿Requiere entortado/nivelación? (espesor en cm, 0 si no)</span><input type="number" step="0.5" id="piso-entortado" value="0" /></label>
-        <button type="button" class="btn btn-primary full-w" id="btn-calc-piso">Calcular Piso</button>
+
+      <div class="subtab-bar" data-group="piso">
+        <button type="button" class="subtab-btn active" data-subtab="piso-calc">Cálculo y Entortado</button>
+        <button type="button" class="subtab-btn" data-subtab="piso-sim">Fotomontaje Real</button>
       </div>
-      <div id="piso-result"></div>
+
+      <div id="piso-calc" class="subtab-panel active">
+        <div class="card">
+          <h3>Medidas de los 4 lados y 2 diagonales</h3>
+          <div class="grid-2">
+            <label class="field"><span>Frente (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-frente" value="4.00" /></label>
+            <label class="field"><span>Fondo (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-fondo" value="4.00" /></label>
+            <label class="field"><span>Izquierdo (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-izq" value="4.00" /></label>
+            <label class="field"><span>Derecho (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-der" value="4.00" /></label>
+            <label class="field"><span>Diagonal 1: Frente-Izq → Fondo-Der (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-d1" value="5.66" /></label>
+            <label class="field"><span>Diagonal 2: Frente-Der → Fondo-Izq (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-d2" value="5.66" /></label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Formato de loseta</span>
+              <select id="piso-formato">
+                <option value="60x60">60×60 cm (24"×24")</option>
+                <option value="45x45">45×45 cm (18"×18")</option>
+                <option value="33x33">33×33 cm (12"×12")</option>
+                <option value="20x120">20×120 cm Duela (8"×48")</option>
+                <option value="custom">Medida personalizada</option>
+              </select>
+            </label>
+            <label class="field"><span><em class="u-area">m²</em> por caja (opcional)</span><input type="number" step="0.01" id="piso-caja-m2" placeholder="Ej. 1.44" /></label>
+          </div>
+
+          <div id="piso-custom-dims" class="grid-2 hidden">
+            <label class="field"><span>Ancho pieza (<em class="u-sm">cm</em>)</span><input type="number" step="0.1" id="piso-custom-w" value="60" /></label>
+            <label class="field"><span>Largo pieza (<em class="u-sm">cm</em>)</span><input type="number" step="0.1" id="piso-custom-l" value="60" /></label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field"><span>Ancho de puertas para descontar zoclo (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="piso-puertas" value="0.90" /></label>
+            <label class="field"><span>Desnivel / entortado (<em class="u-sm">cm</em>, 0 si no)</span><input type="number" step="0.1" id="piso-desnivel" value="0" /></label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field"><span>Precio base entortado ($ / m²)</span><input type="number" step="1" id="piso-entortado-precio-m2" value="120" /></label>
+            <label class="field"><span>Recargo por cm extra ($ / m² / cm)</span><input type="number" step="1" id="piso-entortado-recargo-cm" value="25" /></label>
+          </div>
+
+          <button type="button" class="btn btn-primary full-w" id="btn-calc-piso">Calcular Descuadre y Piso</button>
+        </div>
+
+        <div id="piso-results-wrap" class="card hidden">
+          <div id="piso-alert-box" class="status-banner"></div>
+          <div id="piso-metrics-grid" class="metrics-grid"></div>
+          <div id="piso-extra-notes" class="small-note"></div>
+          <div id="piso-svg-container" class="svg-box mt-sm"></div>
+          <div class="btn-row mt-sm">
+            <button type="button" class="btn btn-gold full-w" id="btn-piso-report">🖨 Generar Informe Membretado</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="piso-sim" class="subtab-panel">
+        <div class="card">
+          <h3>Fotomontaje con muestra real de piso</h3>
+          <label class="field"><span>1. Foto del espacio (piso real)</span><input type="file" accept="image/*" id="piso-foto-area" /></label>
+          <p class="small-note" id="piso-foto-area-name">Ninguna foto seleccionada.</p>
+          <div class="canvas-box"><canvas id="canvas-piso-mesh"></canvas></div>
+
+          <label class="field mt-sm"><span>2. Foto de la loseta / muestra</span><input type="file" accept="image/*" id="piso-foto-pieza" /></label>
+          <p class="small-note" id="piso-foto-pieza-name">Ninguna muestra seleccionada.</p>
+
+          <div id="piso-crop-wrap" class="hidden">
+            <div style="text-align:center;margin:8px 0;">
+              <canvas id="canvas-piso-crop" width="220" height="220" style="width:160px;height:160px;border-radius:10px;border:1px solid var(--border-accent);"></canvas>
+            </div>
+            <div class="grid-3">
+              <label class="field"><span>Zoom</span><input type="range" id="piso-crop-zoom" min="100" max="250" value="120" /></label>
+              <label class="field"><span>Mover X</span><input type="range" id="piso-crop-x" min="-100" max="100" value="0" /></label>
+              <label class="field"><span>Mover Y</span><input type="range" id="piso-crop-y" min="-100" max="100" value="0" /></label>
+            </div>
+          </div>
+
+          <div class="grid-2 mt-sm">
+            <label class="field"><span>Columnas</span><input type="number" id="piso-sim-cols" min="2" max="16" value="6" /></label>
+            <label class="field"><span>Filas</span><input type="number" id="piso-sim-rows" min="2" max="16" value="6" /></label>
+            <label class="field"><span>Opacidad (%)</span><input type="range" id="piso-sim-alpha" min="40" max="100" value="90" /></label>
+            <label class="field">
+              <span>Color de boquilla</span>
+              <select id="piso-sim-grout">
+                <option value="rgba(226,232,240,0.85)">Blanca / Marfil</option>
+                <option value="rgba(100,116,139,0.85)">Gris claro</option>
+                <option value="rgba(30,41,59,0.9)">Gris oscuro</option>
+                <option value="rgba(120,80,45,0.85)">Arena / Café</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary full-w" id="btn-render-piso-sim">Generar Fotomontaje</button>
+        </div>
+
+        <div id="piso-sim-output" class="card hidden">
+          <div class="canvas-box"><canvas id="canvas-piso-final"></canvas></div>
+          <div class="btn-row mt-sm">
+            <button type="button" class="btn btn-gold" id="btn-dl-piso-sim">⬇ Descargar Imagen</button>
+            <button type="button" class="btn btn-cyan ai-only" id="btn-ai-piso-sim">🤖 Revisar con IA</button>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- VISTA: Estudio y Fotomontaje -->
-    <section id="view-estudio" class="module-view">
+    <!-- VISTA: Plafón y Tablaroca -->
+    <section id="view-plafon" class="module-view">
       <div class="view-header">
-        <h2>📸 Estudio y Fotomontaje</h2>
+        <h2>🧱 Plafón y Tablaroca</h2>
+        <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
+      </div>
+
+      <div class="subtab-bar" data-group="plafon">
+        <button type="button" class="subtab-btn active" data-subtab="plafon-calc">Plafón</button>
+        <button type="button" class="subtab-btn" data-subtab="plafon-muro-tr">Muro Tablaroca</button>
+        <button type="button" class="subtab-btn" data-subtab="plafon-sim">Fotomontaje</button>
+        <button type="button" class="subtab-btn" data-subtab="plafon-cat">Catálogo LED</button>
+      </div>
+
+      <div id="plafon-calc" class="subtab-panel active">
+        <div class="card">
+          <h3>Cálculo de Plafón (Anti-Cuchillas)</h3>
+          <div class="grid-2">
+            <label class="field"><span>Frente (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="plaf-frente" value="4.00" /></label>
+            <label class="field"><span>Fondo (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="plaf-fondo" value="4.00" /></label>
+            <label class="field"><span>Izquierdo (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="plaf-izq" value="3.50" /></label>
+            <label class="field"><span>Derecho (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="plaf-der" value="3.50" /></label>
+            <label class="field"><span>Diagonal 1 (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="plaf-d1" value="5.32" /></label>
+            <label class="field"><span>Diagonal 2 (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="plaf-d2" value="5.32" /></label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Sistema</span>
+              <select id="plaf-sistema">
+                <option value="corrido">Tablaroca Placa Corrida</option>
+                <option value="reticular">Plafón Reticular 61×61</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Separación bastidor</span>
+              <select id="plaf-bastidor">
+                <option value="0.61">61 cm (24")</option>
+                <option value="0.406">40.6 cm (16")</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary full-w" id="btn-calc-plafon">Calcular Plafón</button>
+        </div>
+
+        <div id="plafon-results-wrap" class="card hidden">
+          <div id="plafon-alert-box" class="status-banner"></div>
+          <div id="plafon-metrics-grid" class="metrics-grid"></div>
+          <div id="plafon-materials-list" class="small-note"></div>
+          <div id="plafon-svg-container" class="svg-box mt-sm"></div>
+          <div class="btn-row mt-sm">
+            <button type="button" class="btn btn-gold full-w" id="btn-plafon-report">🖨 Generar Informe Membretado</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="plafon-muro-tr" class="subtab-panel">
+        <div class="card">
+          <h3>Muro de Tablaroca (Descuadre y Materiales)</h3>
+          <div class="grid-2">
+            <label class="field"><span>Largo del muro (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="tr-muro-largo" value="4.00" /></label>
+            <label class="field"><span>Alto del muro (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="tr-muro-alto" value="2.60" /></label>
+            <label class="field"><span>Ángulo en esquina (°)</span><input type="number" step="0.1" id="tr-muro-angulo" value="90" /></label>
+            <label class="field"><span>Pandeo / descuadre piso-techo (<em class="u-sm">cm</em>)</span><input type="number" step="0.1" id="tr-muro-descuadre" value="0" /></label>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>Calibre</span>
+              <select id="tr-muro-calibre">
+                <option value="26">Calibre 26</option>
+                <option value="24">Calibre 24</option>
+                <option value="20">Calibre 20</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Postes cada</span>
+              <select id="tr-muro-poste-sep">
+                <option value="0.61">61 cm</option>
+                <option value="0.406">40.6 cm</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Caras</span>
+              <select id="tr-muro-caras">
+                <option value="2">2 caras</option>
+                <option value="1">1 cara</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary full-w" id="btn-calc-tablaroca-muro">Calcular Muro de Tablaroca</button>
+        </div>
+
+        <div id="tr-muro-results" class="card hidden">
+          <div id="tr-muro-banner" class="status-banner"></div>
+          <div id="tr-muro-metrics" class="metrics-grid"></div>
+          <div id="tr-muro-guide" class="small-note"></div>
+          <div id="tr-muro-materials" class="small-note mt-sm"></div>
+        </div>
+      </div>
+
+      <div id="plafon-sim" class="subtab-panel">
+        <div class="card">
+          <h3>Fotomontaje de Plafón con muestra real</h3>
+          <label class="field"><span>1. Foto del techo</span><input type="file" accept="image/*" id="plaf-foto-techo" /></label>
+          <p class="small-note" id="plaf-foto-techo-name">Ninguna foto seleccionada.</p>
+          <div class="canvas-box"><canvas id="canvas-plaf-mesh"></canvas></div>
+
+          <label class="field mt-sm"><span>2. Foto del panel / acabado</span><input type="file" accept="image/*" id="plaf-foto-panel" /></label>
+          <p class="small-note" id="plaf-foto-panel-name">Ninguna muestra seleccionada.</p>
+
+          <div id="plaf-crop-wrap" class="hidden">
+            <div style="text-align:center;margin:8px 0;">
+              <canvas id="canvas-plaf-crop" width="220" height="220" style="width:160px;height:160px;border-radius:10px;border:1px solid var(--border-accent);"></canvas>
+            </div>
+            <div class="grid-3">
+              <label class="field"><span>Zoom</span><input type="range" id="plaf-crop-zoom" min="100" max="250" value="120" /></label>
+              <label class="field"><span>Mover X</span><input type="range" id="plaf-crop-x" min="-100" max="100" value="0" /></label>
+              <label class="field"><span>Mover Y</span><input type="range" id="plaf-crop-y" min="-100" max="100" value="0" /></label>
+            </div>
+          </div>
+
+          <div class="grid-3 mt-sm">
+            <label class="field"><span>Columnas</span><input type="number" id="plaf-sim-cols" min="2" max="16" value="5" /></label>
+            <label class="field"><span>Filas</span><input type="number" id="plaf-sim-rows" min="2" max="16" value="5" /></label>
+            <label class="field"><span>Opacidad (%)</span><input type="range" id="plaf-sim-alpha" min="40" max="100" value="90" /></label>
+          </div>
+          <button type="button" class="btn btn-primary full-w" id="btn-render-plaf-sim">Generar Fotomontaje</button>
+        </div>
+
+        <div id="plaf-sim-output" class="card hidden">
+          <div class="canvas-box"><canvas id="canvas-plaf-final"></canvas></div>
+          <div class="btn-row mt-sm">
+            <button type="button" class="btn btn-gold" id="btn-dl-plaf-sim">⬇ Descargar Imagen</button>
+            <button type="button" class="btn btn-cyan ai-only" id="btn-ai-plaf-sim">🤖 Revisar con IA</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="plafon-cat" class="subtab-panel">
+        <div class="card">
+          <h3>Catálogo Decorativo con Luz LED</h3>
+          <div id="catalog-grid" class="catalog-grid"></div>
+          <label class="field mt-sm"><span>Foto de tu techo (opcional)</span><input type="file" accept="image/*" id="cat-foto-techo" /></label>
+          <p class="small-note" id="cat-foto-techo-name">Usando escena base.</p>
+          <div class="canvas-box"><canvas id="canvas-cat-mesh"></canvas></div>
+          <div class="grid-2 mt-sm">
+            <label class="field"><span>Color LED</span><input type="color" id="cat-led-color" value="#fde68a" /></label>
+            <label class="field"><span>Intensidad brillo</span><input type="range" id="cat-led-glow" min="10" max="100" value="75" /></label>
+          </div>
+          <button type="button" class="btn btn-primary full-w" id="btn-render-cat">Generar Propuesta LED</button>
+        </div>
+
+        <div id="cat-output" class="card hidden">
+          <div class="canvas-box"><canvas id="canvas-cat-final"></canvas></div>
+          <div class="btn-row mt-sm">
+            <button type="button" class="btn btn-gold" id="btn-dl-cat-sim">⬇ Descargar</button>
+            <button type="button" class="btn btn-cyan ai-only" id="btn-ai-cat-sim">🤖 Revisar con IA</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA: Muros, Boquillas y Columnas -->
+    <section id="view-muros" class="module-view">
+      <div class="view-header">
+        <h2>🖌️ Muros y Acabados</h2>
+        <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
+      </div>
+
+      <div class="subtab-bar" data-group="muros">
+        <button type="button" class="subtab-btn active" data-subtab="muros-rapidas">Medidas Rápidas</button>
+        <button type="button" class="subtab-btn" data-subtab="muros-foto">Foto Calibrada</button>
+      </div>
+
+      <div id="muros-rapidas" class="subtab-panel active">
+        <div class="card">
+          <h3>Agregar Muro</h3>
+          <div class="grid-3">
+            <label class="field"><span>Nombre</span><input type="text" id="muro-nombre" placeholder="Ej. Sala" /></label>
+            <label class="field"><span>Largo (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="muro-largo" /></label>
+            <label class="field"><span>Alto (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="muro-alto" /></label>
+          </div>
+          <button type="button" class="btn btn-primary small-btn" id="btn-add-muro">+ Agregar Muro</button>
+          <div id="lista-muros" class="mt-sm"></div>
+        </div>
+
+        <div class="card">
+          <h3>Agregar Vanos (Puertas / Ventanas)</h3>
+          <div class="grid-2">
+            <label class="field"><span>Nombre</span><input type="text" id="vano-nombre" placeholder="Ventana" /></label>
+            <label class="field"><span>Tipo</span><select id="vano-tipo"><option value="ventana">Ventana (4 lados)</option><option value="puerta">Puerta (3 lados)</option></select></label>
+            <label class="field"><span>Ancho (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="vano-ancho" /></label>
+            <label class="field"><span>Alto (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="vano-alto" /></label>
+            <label class="field"><span>Cantidad</span><input type="number" id="vano-cant" value="1" min="1" /></label>
+          </div>
+          <button type="button" class="btn btn-primary small-btn" id="btn-add-vano">+ Agregar Vano</button>
+          <div id="lista-vanos" class="mt-sm"></div>
+        </div>
+
+        <div class="card">
+          <h3>Agregar Columnas</h3>
+          <div class="grid-3">
+            <label class="field"><span>Tipo</span><select id="col-tipo"><option value="cuadrada">Cuadrada/Rect.</option><option value="redonda">Redonda</option></select></label>
+            <label class="field"><span>Alto (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="col-alto" /></label>
+            <label class="field"><span>Cantidad</span><input type="number" id="col-cant" value="1" min="1" /></label>
+          </div>
+          <div id="col-dims-cuad" class="grid-2">
+            <label class="field"><span>Lado A (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="col-lado-a" /></label>
+            <label class="field"><span>Lado B (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="col-lado-b" /></label>
+          </div>
+          <div id="col-dims-red" class="hidden">
+            <label class="field"><span>Diámetro (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="col-diametro" /></label>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;margin-bottom:8px;">
+            <input type="checkbox" id="col-sumar-acabado" style="width:auto;" /> Sumar área lateral de columnas al acabado
+          </label>
+          <button type="button" class="btn btn-primary small-btn" id="btn-add-col">+ Agregar Columna</button>
+          <div id="lista-cols" class="mt-sm"></div>
+        </div>
+
+        <div class="card">
+          <h3>Resumen y Rendimientos</h3>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div style="display:flex;gap:12px;align-items:center;font-size:0.86rem;">
+              <label style="display:flex;align-items:center;gap:4px;"><input type="radio" name="muro-criterio" value="descontar" checked style="width:auto;" /> Descontar vanos</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="radio" name="muro-criterio" value="parejo" style="width:auto;" /> Medir parejo</label>
+            </div>
+            <label class="field" style="margin:0;">
+              <span>Filtrar acabado</span>
+              <select id="muro-acabado-tipo">
+                <option value="todos">Todos los acabados</option>
+                <option value="yeso">Yeso (40 kg)</option>
+                <option value="mortero">Mortero / Repello</option>
+                <option value="estuco">Estuco / Pasta fina</option>
+                <option value="pintura">Pintura vinílica</option>
+                <option value="impermeabilizante">Impermeabilizante</option>
+              </select>
+            </label>
+          </div>
+          <div id="muros-metrics-grid" class="metrics-grid"></div>
+          <div id="muros-yields" class="small-note"></div>
+          <button type="button" class="btn btn-gold full-w mt-sm" id="btn-muros-report">🖨 Generar Informe Membretado</button>
+        </div>
+      </div>
+
+      <div id="muros-foto" class="subtab-panel">
+        <div class="card">
+          <h3>Medir muro desde fotografía</h3>
+          <label class="field"><span>Subir foto frontal del muro</span><input type="file" accept="image/*" id="foto-muro-input" /></label>
+          <p class="small-note" id="foto-muro-name">Sin foto seleccionada.</p>
+          <div class="grid-2">
+            <label class="field">
+              <span>Referencia conocida</span>
+              <select id="ref-preset">
+                <option value="0.28">Hoja carta (0.28 m)</option>
+                <option value="0.90">Puerta estándar (0.90 m)</option>
+                <option value="2.10">Alto puerta (2.10 m)</option>
+                <option value="custom">Otra medida</option>
+              </select>
+            </label>
+            <label class="field"><span>Longitud ref. (<em class="u-len">m</em>)</span><input type="number" step="0.01" id="ref-meters" value="0.28" /></label>
+          </div>
+          <div class="canvas-box"><canvas id="canvas-muro-foto"></canvas></div>
+          <div id="calib-status" class="status-banner status-info mt-sm">Sube una foto para calibrar.</div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost small-btn" id="btn-foto-undo">↩ Deshacer</button>
+            <button type="button" class="btn btn-ghost small-btn" id="btn-foto-reset">🔄 Reiniciar</button>
+          </div>
+          <div id="foto-muro-result" class="hidden mt-sm">
+            <div id="foto-muro-metrics" class="metrics-grid"></div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary small-btn" id="btn-foto-to-list">+ Pasar a lista</button>
+              <button type="button" class="btn btn-gold small-btn" id="btn-foto-report">🖨 Informe directo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA: Imagina Cómo se Vería (estudio.js) -->
+    <section id="view-imagina" class="module-view">
+      <div class="view-header">
+        <h2>📸 Imagina Cómo se Vería</h2>
         <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
       </div>
       <div class="card">
@@ -311,84 +601,156 @@
       </div>
     </section>
 
-    <!-- VISTA: Chat en obra -->
-    <section id="view-chat" class="module-view">
-      <div class="view-header">
-        <h2>💬 Chat Técnico en Obra</h2>
-        <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
-      </div>
-      <div class="card">
-        <div class="chat-log" id="chat-log">
-          <div class="chat-msg ai">Listo en obra. Pregúntame sobre dosificaciones, rendimientos de tablaroca, pegazulejo, descuadres o presupuestos.</div>
-        </div>
-        <div class="grid-2" style="grid-template-columns:1fr auto;">
-          <input type="text" id="chat-input" placeholder="Escribe tu duda técnica..." />
-          <button type="button" class="btn btn-primary" id="btn-chat-send">Enviar</button>
-        </div>
-      </div>
-    </section>
-
     <!-- VISTA: Historial -->
-    <section id="view-history" class="module-view">
+    <section id="view-historial" class="module-view">
       <div class="view-header">
         <h2>🗂️ Historial de Obra</h2>
         <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
       </div>
       <div class="btn-row" style="margin-bottom:12px;">
-        <button type="button" class="btn btn-gold small-btn" id="btn-open-report">🖨 Informe Imprimible</button>
         <button type="button" class="btn btn-ghost small-btn" id="btn-clear-history">🗑 Vaciar Historial</button>
       </div>
       <div id="history-list"></div>
     </section>
 
-    <!-- VISTA: Configuración -->
-    <section id="view-settings" class="module-view">
+    <!-- VISTA: Ajustes -->
+    <section id="view-ajustes" class="module-view">
       <div class="view-header">
-        <h2>⚙️ Configuración</h2>
+        <h2>⚙️ Ajustes</h2>
         <button type="button" class="btn btn-ghost small-btn" data-nav="view-home">← Inicio</button>
       </div>
+
       <div class="card">
-        <h3>Tema visual (fondo y paleta en toda la app)</h3>
-        <div class="theme-grid" id="theme-picker">
+        <h3>Tema visual (aplica a toda la app)</h3>
+        <div class="theme-grid" id="theme-selector">
           <button type="button" class="theme-card active" data-theme="ingenieria"><strong>Ingeniería y Trazo</strong><small class="muted-text">Azul técnico + Dorado</small></button>
           <button type="button" class="theme-card" data-theme="albanileria"><strong>Albañilería</strong><small class="muted-text">Terracota y ámbar</small></button>
           <button type="button" class="theme-card" data-theme="tablaroca"><strong>Tablaroca y Plafón</strong><small class="muted-text">Azul acero y cian</small></button>
           <button type="button" class="theme-card" data-theme="piso"><strong>Colocación de Piso</strong><small class="muted-text">Verde esmeralda + Dorado</small></button>
         </div>
       </div>
+
       <div class="card">
-        <h3>Datos de Obra / Contratista</h3>
-        <label class="field"><span>Nombre o empresa</span><input type="text" id="cfg-brand-name" placeholder="90 Grados — Diego Martínez" /></label>
-        <label class="field"><span>Teléfono / WhatsApp</span><input type="tel" id="cfg-phone" placeholder="669 155 7770" /></label>
-        <label class="field"><span>Seguridad con PIN (4 dígitos, opcional)</span><input type="password" maxlength="4" id="cfg-pin" placeholder="Dejar vacío para desactivar" /></label>
-        <button type="button" class="btn btn-primary full-w" id="btn-save-settings">Guardar Configuración</button>
+        <h3>Membrete Profesional</h3>
+        <form id="profile-form">
+          <label class="field"><span>Nombre</span><input type="text" id="cfg-nombre" /></label>
+          <label class="field"><span>Teléfono</span><input type="tel" id="cfg-tel" /></label>
+          <label class="field"><span>Empresa</span><input type="text" id="cfg-empresa" /></label>
+          <label class="field"><span>Tel. Empresa</span><input type="tel" id="cfg-tel-empresa" /></label>
+          <button type="submit" class="btn btn-primary full-w">Guardar Membrete</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Motor de IA Online (Opcional)</h3>
+        <label class="field">
+          <span>Proveedor</span>
+          <select id="cfg-ai-provider">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI compatible</option>
+            <option value="custom">Endpoint personalizado</option>
+          </select>
+        </label>
+        <label class="field"><span>API Key</span><input type="password" id="cfg-ai-key" placeholder="Se guarda solo en tu navegador" /></label>
+        <label class="field hidden" id="cfg-ai-url-wrap"><span>URL personalizada</span><input type="url" id="cfg-ai-url" placeholder="https://..." /></label>
+        <button type="button" class="btn btn-cyan full-w" id="btn-save-ai">Guardar Configuración IA</button>
+      </div>
+
+      <div class="card">
+        <h3>Seguridad Local (PIN / Biometría)</h3>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:0.9rem;">
+          <input type="checkbox" id="cfg-lock-enabled" style="width:auto;" /> Activar bloqueo al abrir la app
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:0.9rem;">
+          <input type="checkbox" id="cfg-bio-enabled" style="width:auto;" /> Desbloqueo con huella / rostro
+        </label>
+        <div class="grid-2">
+          <label class="field"><span>Nuevo PIN (4-6 dígitos)</span><input type="password" id="cfg-pin-new" maxlength="6" /></label>
+          <label class="field"><span>Confirmar PIN</span><input type="password" id="cfg-pin-confirm" maxlength="6" /></label>
+        </div>
+        <button type="button" class="btn btn-ghost full-w" id="btn-save-pin">Guardar PIN</button>
+        <p class="small-note mt-sm" id="sec-msg"></p>
+      </div>
+
+      <div class="card">
+        <h3>Utilidades PWA</h3>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost small-btn" id="btn-dl-icon-192">Icono 192px</button>
+          <button type="button" class="btn btn-ghost small-btn" id="btn-dl-icon-512">Icono 512px</button>
+          <button type="button" class="btn btn-ghost small-btn" id="btn-open-privacy">Privacidad</button>
+          <button type="button" class="btn btn-ghost small-btn" id="btn-open-install">Instalar App</button>
+        </div>
       </div>
     </section>
 
   </div>
 
-  <!-- MODAL: Sugerencias y Reporte de Fallos -->
+  <!-- MODAL: Chat Técnico IA -->
+  <div id="ai-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>💬 Asistente Técnico 90 Grados</h3>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-ghost small-btn" id="btn-clear-chat">Limpiar</button>
+          <button type="button" class="btn btn-ghost small-btn" data-close="ai-modal">✕</button>
+        </div>
+      </div>
+      <div id="ai-chat-log" class="chat-log"></div>
+      <form id="ai-chat-form" class="grid-2" style="grid-template-columns:1fr auto;">
+        <input type="text" id="ai-input" placeholder="Pregunta sobre pisos, plafón, muros..." />
+        <button type="submit" class="btn btn-primary">Enviar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Consejos Contextuales -->
+  <div id="tips-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="tips-title">Consejos Técnicos</h3>
+        <button type="button" class="btn btn-ghost small-btn" data-close="tips-modal">✕</button>
+      </div>
+      <div id="tips-content" class="small-note"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Sugerencias / Fallos -->
   <div id="feedback-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>💡 Sugerencia o Reporte de Fallo</h3>
-        <button type="button" class="btn btn-ghost small-btn" data-close-modal="feedback-modal">✕</button>
+        <h3>✉️ Sugerencias o Fallos</h3>
+        <button type="button" class="btn btn-ghost small-btn" data-close="feedback-modal">✕</button>
       </div>
       <label class="field">
-        <span>Tipo de mensaje</span>
-        <select id="fb-type">
-          <option value="sugerencia">Sugerencia / Mejora</option>
-          <option value="fallo">Reportar un fallo</option>
+        <span>Tipo</span>
+        <select id="fb-tipo">
+          <option value="Sugerencia">Sugerencia / Mejora</option>
+          <option value="Reporte de fallo">Reportar un fallo</option>
         </select>
       </label>
       <label class="field">
-        <span>Describe tu comentario</span>
-        <textarea id="fb-text" rows="4" placeholder="Cuéntanos qué podemos mejorar o qué error apareció..."></textarea>
+        <span>Detalle</span>
+        <textarea id="fb-detalle" rows="4" placeholder="Describe tu idea o el problema..."></textarea>
       </label>
       <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="btn-fb-wa">Enviar por WhatsApp</button>
-        <button type="button" class="btn btn-ghost" id="btn-fb-mail">Enviar por Correo</button>
+        <button type="button" class="btn btn-primary" id="btn-send-fb-wa">Enviar por WhatsApp</button>
+        <button type="button" class="btn btn-ghost" id="btn-send-fb-email">Enviar por Correo</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Datos de Cliente para Informe -->
+  <div id="client-prompt-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>Datos del Informe</h3>
+        <button type="button" class="btn btn-ghost small-btn" data-close="client-prompt-modal">✕</button>
+      </div>
+      <form id="client-prompt-form">
+        <label class="field"><span>Nombre del cliente</span><input type="text" id="rpt-cliente" placeholder="Ej. Sr. Juan Pérez" /></label>
+        <label class="field"><span>Espacio / Área</span><input type="text" id="rpt-espacio" placeholder="Ej. Sala - Comedor" /></label>
+        <button type="submit" class="btn btn-gold full-w">Generar Informe</button>
+      </form>
     </div>
   </div>
 
@@ -396,50 +758,32 @@
   <div id="report-modal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:680px;">
       <div class="modal-header no-print">
-        <h3>🖨 Informe Técnico</h3>
-        <button type="button" class="btn btn-ghost small-btn" data-close-modal="report-modal">✕</button>
+        <h3>🖨 Informe Técnico Membretado</h3>
+        <button type="button" class="btn btn-ghost small-btn" data-close="report-modal">✕</button>
       </div>
-      <div id="report-sheet" class="report-sheet">
-        <div class="rpt-header">
-          <div class="rpt-brand">
-            <img src="icons/icon-192.png" alt="Logo" class="brand-img-rpt" />
-            <div>
-              <strong style="font-size:1.1rem;" id="rpt-brand-title">90 Grados — Precisión en Obra</strong>
-              <div style="font-size:0.8rem;color:#475569;" id="rpt-brand-sub">Mazatlán, Sinaloa</div>
-            </div>
-          </div>
-          <div style="text-align:right;font-size:0.8rem;" id="rpt-date"></div>
-        </div>
-        <div class="rpt-client-box">
-          <span><strong>Proyecto:</strong> Obra en curso</span>
-          <span id="rpt-items-count">0 registros</span>
-        </div>
-        <table class="rpt-table">
-          <thead>
-            <tr><th>Módulo</th><th>Detalle</th><th>Resultado</th></tr>
-          </thead>
-          <tbody id="rpt-tbody"></tbody>
-        </table>
-        <div class="rpt-dictamen">Generado localmente con <strong>90 Grados (Híbrida V1)</strong>. Verifica medidas físicas antes de ejecutar cortes.</div>
-        <div class="rpt-footer">Gracias por tu preferencia · Precisión en Obra</div>
+      <div id="report-sheet" class="report-sheet"></div>
+      <div class="btn-row no-print mt-sm">
+        <button type="button" class="btn btn-gold" id="btn-print-pdf">Imprimir / PDF</button>
+        <button type="button" class="btn btn-primary" id="btn-share-wa">Compartir WhatsApp</button>
       </div>
-      <div class="btn-row no-print">
-        <button type="button" class="btn btn-gold" id="btn-print-report">Imprimir / Guardar PDF</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Información (Privacidad / Instalación) -->
+  <div id="info-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 id="info-modal-title">Información</h3>
+        <button type="button" class="btn btn-ghost small-btn" data-close="info-modal">✕</button>
       </div>
+      <div id="info-modal-body" class="small-note"></div>
     </div>
   </div>
 
   <!-- Notificación Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="estudio.js"></script>
-  <script src="app.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-  </script>
+  <script src="./estudio.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
