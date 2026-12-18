@@ -773,7 +773,7 @@
   <script src="./estudio.js"></script>
   <script src="./app.js"></script>
   <script>
-    // Sincroniza el nombre del tema visible en la barra superior
+    // Sincroniza nombre del tema y evita doble etiqueta En línea / Offline
     (function () {
       const names = {
         ingenieria: 'Ingeniería y Trazo',
@@ -782,16 +782,38 @@
         piso: 'Colocación de Piso'
       };
       const badge = document.getElementById('active-theme-badge');
-      const sync = () => {
+      const netPill = document.getElementById('net-status-pill');
+      const offPill = document.getElementById('offline-pill');
+
+      const syncTheme = () => {
         if (!badge) return;
         const cls = Array.from(document.body.classList).find((c) => c.startsWith('theme-'));
         const key = cls ? cls.replace('theme-', '') : 'ingenieria';
         badge.textContent = names[key] || 'Ingeniería y Trazo';
       };
-      const obs = new MutationObserver(sync);
-      obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-      document.addEventListener('DOMContentLoaded', sync);
+
+      const syncNet = () => {
+        if (!netPill || !offPill) return;
+        const isOffline = !offPill.classList.contains('hidden');
+        netPill.classList.toggle('hidden', isOffline);
+      };
+
+      new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      if (offPill) {
+        new MutationObserver(syncNet).observe(offPill, { attributes: true, attributeFilter: ['class'] });
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        syncTheme();
+        syncNet();
+      });
     })();
+
+    // Registro del Service Worker para modo Offline / PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
