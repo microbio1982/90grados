@@ -1,0 +1,831 @@
+{
+  "version": "2026.12.1",
+  "updatedAt": "2026-12-20",
+  "currency": "MXN",
+  "note": "Precios de referencia locales aproximados por estado en México (MXN). Ajustables manualmente en Revisar Costos.",
+  "materials": {
+    "loseta_piso": {
+      "label": "Loseta / piso",
+      "unit": "m²",
+      "detail": "Cerámico o porcelánico estándar"
+    },
+    "adhesivo": {
+      "label": "Adhesivo",
+      "unit": "bulto",
+      "detail": "Bulto 20 kg"
+    },
+    "zoclo": {
+      "label": "Zoclo",
+      "unit": "metro lineal",
+      "detail": "Cerámico / porcelánico"
+    },
+    "entortado": {
+      "label": "Entortado",
+      "unit": "m²",
+      "detail": "Mortero de nivelación"
+    },
+    "plafon_reticular": {
+      "label": "Plafón reticular",
+      "unit": "m²",
+      "detail": "Sistema modular y suspensión"
+    },
+    "hoja_tablaroca": {
+      "label": "Hoja de tablaroca",
+      "unit": "pieza",
+      "detail": "1.22 × 2.44 m (1/2\")"
+    },
+    "canal": {
+      "label": "Canal",
+      "unit": "pieza",
+      "detail": "Perfil metálico 3.05 m"
+    },
+    "poste": {
+      "label": "Poste",
+      "unit": "pieza",
+      "detail": "Perfil metálico 3.05 m"
+    },
+    "cinta": {
+      "label": "Cinta",
+      "unit": "rollo",
+      "detail": "Cinta de papel / refuerzo 75 m"
+    },
+    "pasta_redimix": {
+      "label": "Pasta Redimix",
+      "unit": "cubeta",
+      "detail": "Cubeta 28 kg"
+    },
+    "tornilleria": {
+      "label": "Tornillería",
+      "unit": "caja",
+      "detail": "Caja 1,000 pzas"
+    },
+    "yeso": {
+      "label": "Yeso",
+      "unit": "bulto",
+      "detail": "Bulto 40 kg"
+    },
+    "mortero_repello": {
+      "label": "Mortero / repello",
+      "unit": "bulto",
+      "detail": "Bulto 50 kg"
+    },
+    "estuco": {
+      "label": "Estuco",
+      "unit": "bulto",
+      "detail": "Bulto 40 kg"
+    },
+    "pintura_vinilica": {
+      "label": "Pintura vinílica",
+      "unit": "cubeta",
+      "detail": "Cubeta 19 L"
+    },
+    "impermeabilizante": {
+      "label": "Impermeabilizante",
+      "unit": "cubeta",
+      "detail": "Cubeta 19 L"
+    },
+    "esquineros": {
+      "label": "Esquineros",
+      "unit": "pieza",
+      "detail": "Perfil metálico 3.05 m"
+    }
+  },
+  "states": {
+    "AGU": {
+      "name": "Aguascalientes",
+      "region": "Bajío",
+      "prices": {
+        "loseta_piso": 254,
+        "adhesivo": 178,
+        "zoclo": 91,
+        "entortado": 139,
+        "plafon_reticular": 230,
+        "hoja_tablaroca": 206,
+        "canal": 84,
+        "poste": 101,
+        "cinta": 69,
+        "pasta_redimix": 570,
+        "tornilleria": 187,
+        "yeso": 132,
+        "mortero_repello": 165,
+        "estuco": 202,
+        "pintura_vinilica": 1130,
+        "impermeabilizante": 1580,
+        "esquineros": 61
+      }
+    },
+    "BCN": {
+      "name": "Baja California",
+      "region": "Noroeste",
+      "prices": {
+        "loseta_piso": 302,
+        "adhesivo": 211,
+        "zoclo": 108,
+        "entortado": 165,
+        "plafon_reticular": 274,
+        "hoja_tablaroca": 245,
+        "canal": 100,
+        "poste": 120,
+        "cinta": 82,
+        "pasta_redimix": 670,
+        "tornilleria": 222,
+        "yeso": 157,
+        "mortero_repello": 196,
+        "estuco": 239,
+        "pintura_vinilica": 1350,
+        "impermeabilizante": 1880,
+        "esquineros": 73
+      }
+    },
+    "BCS": {
+      "name": "Baja California Sur",
+      "region": "Noroeste",
+      "prices": {
+        "loseta_piso": 321,
+        "adhesivo": 224,
+        "zoclo": 115,
+        "entortado": 175,
+        "plafon_reticular": 290,
+        "hoja_tablaroca": 260,
+        "canal": 106,
+        "poste": 127,
+        "cinta": 87,
+        "pasta_redimix": 710,
+        "tornilleria": 236,
+        "yeso": 167,
+        "mortero_repello": 208,
+        "estuco": 254,
+        "pintura_vinilica": 1430,
+        "impermeabilizante": 2000,
+        "esquineros": 77
+      }
+    },
+    "CAM": {
+      "name": "Campeche",
+      "region": "Sureste",
+      "prices": {
+        "loseta_piso": 273,
+        "adhesivo": 191,
+        "zoclo": 98,
+        "entortado": 149,
+        "plafon_reticular": 247,
+        "hoja_tablaroca": 221,
+        "canal": 91,
+        "poste": 108,
+        "cinta": 74,
+        "pasta_redimix": 610,
+        "tornilleria": 201,
+        "yeso": 142,
+        "mortero_repello": 177,
+        "estuco": 216,
+        "pintura_vinilica": 1220,
+        "impermeabilizante": 1700,
+        "esquineros": 66
+      }
+    },
+    "CHP": {
+      "name": "Chiapas",
+      "region": "Sur",
+      "prices": {
+        "loseta_piso": 244,
+        "adhesivo": 170,
+        "zoclo": 87,
+        "entortado": 133,
+        "plafon_reticular": 221,
+        "hoja_tablaroca": 198,
+        "canal": 81,
+        "poste": 97,
+        "cinta": 66,
+        "pasta_redimix": 540,
+        "tornilleria": 179,
+        "yeso": 127,
+        "mortero_repello": 158,
+        "estuco": 193,
+        "pintura_vinilica": 1090,
+        "impermeabilizante": 1520,
+        "esquineros": 59
+      }
+    },
+    "CHH": {
+      "name": "Chihuahua",
+      "region": "Norte",
+      "prices": {
+        "loseta_piso": 284,
+        "adhesivo": 198,
+        "zoclo": 102,
+        "entortado": 155,
+        "plafon_reticular": 257,
+        "hoja_tablaroca": 230,
+        "canal": 94,
+        "poste": 112,
+        "cinta": 77,
+        "pasta_redimix": 630,
+        "tornilleria": 209,
+        "yeso": 148,
+        "mortero_repello": 184,
+        "estuco": 225,
+        "pintura_vinilica": 1260,
+        "impermeabilizante": 1770,
+        "esquineros": 68
+      }
+    },
+    "CMX": {
+      "name": "Ciudad de México",
+      "region": "Centro",
+      "prices": {
+        "loseta_piso": 286,
+        "adhesivo": 200,
+        "zoclo": 103,
+        "entortado": 157,
+        "plafon_reticular": 259,
+        "hoja_tablaroca": 232,
+        "canal": 95,
+        "poste": 113,
+        "cinta": 78,
+        "pasta_redimix": 640,
+        "tornilleria": 211,
+        "yeso": 149,
+        "mortero_repello": 186,
+        "estuco": 227,
+        "pintura_vinilica": 1270,
+        "impermeabilizante": 1780,
+        "esquineros": 69
+      }
+    },
+    "COA": {
+      "name": "Coahuila",
+      "region": "Norte",
+      "prices": {
+        "loseta_piso": 276,
+        "adhesivo": 192,
+        "zoclo": 99,
+        "entortado": 151,
+        "plafon_reticular": 250,
+        "hoja_tablaroca": 224,
+        "canal": 92,
+        "poste": 109,
+        "cinta": 75,
+        "pasta_redimix": 610,
+        "tornilleria": 203,
+        "yeso": 144,
+        "mortero_repello": 179,
+        "estuco": 218,
+        "pintura_vinilica": 1230,
+        "impermeabilizante": 1720,
+        "esquineros": 67
+      }
+    },
+    "COL": {
+      "name": "Colima",
+      "region": "Occidente",
+      "prices": {
+        "loseta_piso": 262,
+        "adhesivo": 183,
+        "zoclo": 94,
+        "entortado": 144,
+        "plafon_reticular": 238,
+        "hoja_tablaroca": 213,
+        "canal": 87,
+        "poste": 104,
+        "cinta": 71,
+        "pasta_redimix": 580,
+        "tornilleria": 193,
+        "yeso": 137,
+        "mortero_repello": 170,
+        "estuco": 208,
+        "pintura_vinilica": 1170,
+        "impermeabilizante": 1630,
+        "esquineros": 63
+      }
+    },
+    "DUR": {
+      "name": "Durango",
+      "region": "Norte",
+      "prices": {
+        "loseta_piso": 260,
+        "adhesivo": 181,
+        "zoclo": 93,
+        "entortado": 142,
+        "plafon_reticular": 235,
+        "hoja_tablaroca": 211,
+        "canal": 86,
+        "poste": 103,
+        "cinta": 71,
+        "pasta_redimix": 580,
+        "tornilleria": 191,
+        "yeso": 135,
+        "mortero_repello": 169,
+        "estuco": 206,
+        "pintura_vinilica": 1160,
+        "impermeabilizante": 1620,
+        "esquineros": 63
+      }
+    },
+    "MEX": {
+      "name": "Estado de México",
+      "region": "Centro",
+      "prices": {
+        "loseta_piso": 268,
+        "adhesivo": 187,
+        "zoclo": 96,
+        "entortado": 146,
+        "plafon_reticular": 242,
+        "hoja_tablaroca": 217,
+        "canal": 89,
+        "poste": 106,
+        "cinta": 73,
+        "pasta_redimix": 600,
+        "tornilleria": 197,
+        "yeso": 139,
+        "mortero_repello": 174,
+        "estuco": 212,
+        "pintura_vinilica": 1190,
+        "impermeabilizante": 1670,
+        "esquineros": 65
+      }
+    },
+    "GUA": {
+      "name": "Guanajuato",
+      "region": "Bajío",
+      "prices": {
+        "loseta_piso": 252,
+        "adhesivo": 176,
+        "zoclo": 90,
+        "entortado": 138,
+        "plafon_reticular": 228,
+        "hoja_tablaroca": 204,
+        "canal": 84,
+        "poste": 100,
+        "cinta": 68,
+        "pasta_redimix": 560,
+        "tornilleria": 185,
+        "yeso": 131,
+        "mortero_repello": 163,
+        "estuco": 200,
+        "pintura_vinilica": 1120,
+        "impermeabilizante": 1570,
+        "esquineros": 61
+      }
+    },
+    "GRO": {
+      "name": "Guerrero",
+      "region": "Sur",
+      "prices": {
+        "loseta_piso": 257,
+        "adhesivo": 179,
+        "zoclo": 92,
+        "entortado": 141,
+        "plafon_reticular": 233,
+        "hoja_tablaroca": 209,
+        "canal": 85,
+        "poste": 102,
+        "cinta": 70,
+        "pasta_redimix": 570,
+        "tornilleria": 189,
+        "yeso": 134,
+        "mortero_repello": 167,
+        "estuco": 204,
+        "pintura_vinilica": 1140,
+        "impermeabilizante": 1600,
+        "esquineros": 62
+      }
+    },
+    "HID": {
+      "name": "Hidalgo",
+      "region": "Centro",
+      "prices": {
+        "loseta_piso": 246,
+        "adhesivo": 172,
+        "zoclo": 88,
+        "entortado": 135,
+        "plafon_reticular": 223,
+        "hoja_tablaroca": 200,
+        "canal": 82,
+        "poste": 98,
+        "cinta": 67,
+        "pasta_redimix": 550,
+        "tornilleria": 181,
+        "yeso": 128,
+        "mortero_repello": 160,
+        "estuco": 195,
+        "pintura_vinilica": 1100,
+        "impermeabilizante": 1530,
+        "esquineros": 60
+      }
+    },
+    "JAL": {
+      "name": "Jalisco",
+      "region": "Occidente",
+      "prices": {
+        "loseta_piso": 273,
+        "adhesivo": 191,
+        "zoclo": 98,
+        "entortado": 149,
+        "plafon_reticular": 247,
+        "hoja_tablaroca": 221,
+        "canal": 91,
+        "poste": 108,
+        "cinta": 74,
+        "pasta_redimix": 610,
+        "tornilleria": 201,
+        "yeso": 142,
+        "mortero_repello": 177,
+        "estuco": 216,
+        "pintura_vinilica": 1220,
+        "impermeabilizante": 1700,
+        "esquineros": 66
+      }
+    },
+    "MIC": {
+      "name": "Michoacán",
+      "region": "Occidente",
+      "prices": {
+        "loseta_piso": 249,
+        "adhesivo": 174,
+        "zoclo": 89,
+        "entortado": 136,
+        "plafon_reticular": 226,
+        "hoja_tablaroca": 202,
+        "canal": 83,
+        "poste": 99,
+        "cinta": 68,
+        "pasta_redimix": 550,
+        "tornilleria": 183,
+        "yeso": 130,
+        "mortero_repello": 162,
+        "estuco": 197,
+        "pintura_vinilica": 1110,
+        "impermeabilizante": 1550,
+        "esquineros": 60
+      }
+    },
+    "MOR": {
+      "name": "Morelos",
+      "region": "Centro",
+      "prices": {
+        "loseta_piso": 260,
+        "adhesivo": 181,
+        "zoclo": 93,
+        "entortado": 142,
+        "plafon_reticular": 235,
+        "hoja_tablaroca": 211,
+        "canal": 86,
+        "poste": 103,
+        "cinta": 71,
+        "pasta_redimix": 580,
+        "tornilleria": 191,
+        "yeso": 135,
+        "mortero_repello": 169,
+        "estuco": 206,
+        "pintura_vinilica": 1160,
+        "impermeabilizante": 1620,
+        "esquineros": 63
+      }
+    },
+    "NAY": {
+      "name": "Nayarit",
+      "region": "Occidente",
+      "prices": {
+        "loseta_piso": 270,
+        "adhesivo": 189,
+        "zoclo": 97,
+        "entortado": 148,
+        "plafon_reticular": 245,
+        "hoja_tablaroca": 219,
+        "canal": 90,
+        "poste": 107,
+        "cinta": 73,
+        "pasta_redimix": 600,
+        "tornilleria": 199,
+        "yeso": 141,
+        "mortero_repello": 175,
+        "estuco": 214,
+        "pintura_vinilica": 1200,
+        "impermeabilizante": 1680,
+        "esquineros": 65
+      }
+    },
+    "NLE": {
+      "name": "Nuevo León",
+      "region": "Noreste",
+      "prices": {
+        "loseta_piso": 294,
+        "adhesivo": 205,
+        "zoclo": 105,
+        "entortado": 161,
+        "plafon_reticular": 266,
+        "hoja_tablaroca": 239,
+        "canal": 98,
+        "poste": 117,
+        "cinta": 80,
+        "pasta_redimix": 650,
+        "tornilleria": 216,
+        "yeso": 153,
+        "mortero_repello": 191,
+        "estuco": 233,
+        "pintura_vinilica": 1310,
+        "impermeabilizante": 1830,
+        "esquineros": 71
+      }
+    },
+    "OAX": {
+      "name": "Oaxaca",
+      "region": "Sur",
+      "prices": {
+        "loseta_piso": 246,
+        "adhesivo": 172,
+        "zoclo": 88,
+        "entortado": 135,
+        "plafon_reticular": 223,
+        "hoja_tablaroca": 200,
+        "canal": 82,
+        "poste": 98,
+        "cinta": 67,
+        "pasta_redimix": 550,
+        "tornilleria": 181,
+        "yeso": 128,
+        "mortero_repello": 160,
+        "estuco": 195,
+        "pintura_vinilica": 1100,
+        "impermeabilizante": 1530,
+        "esquineros": 60
+      }
+    },
+    "PUE": {
+      "name": "Puebla",
+      "region": "Centro",
+      "prices": {
+        "loseta_piso": 249,
+        "adhesivo": 174,
+        "zoclo": 89,
+        "entortado": 136,
+        "plafon_reticular": 226,
+        "hoja_tablaroca": 202,
+        "canal": 83,
+        "poste": 99,
+        "cinta": 68,
+        "pasta_redimix": 550,
+        "tornilleria": 183,
+        "yeso": 130,
+        "mortero_repello": 162,
+        "estuco": 197,
+        "pintura_vinilica": 1110,
+        "impermeabilizante": 1550,
+        "esquineros": 60
+      }
+    },
+    "QUE": {
+      "name": "Querétaro",
+      "region": "Bajío",
+      "prices": {
+        "loseta_piso": 270,
+        "adhesivo": 189,
+        "zoclo": 97,
+        "entortado": 148,
+        "plafon_reticular": 245,
+        "hoja_tablaroca": 219,
+        "canal": 90,
+        "poste": 107,
+        "cinta": 73,
+        "pasta_redimix": 600,
+        "tornilleria": 199,
+        "yeso": 141,
+        "mortero_repello": 175,
+        "estuco": 214,
+        "pintura_vinilica": 1200,
+        "impermeabilizante": 1680,
+        "esquineros": 65
+      }
+    },
+    "ROO": {
+      "name": "Quintana Roo",
+      "region": "Sureste",
+      "prices": {
+        "loseta_piso": 307,
+        "adhesivo": 215,
+        "zoclo": 110,
+        "entortado": 168,
+        "plafon_reticular": 278,
+        "hoja_tablaroca": 249,
+        "canal": 102,
+        "poste": 122,
+        "cinta": 84,
+        "pasta_redimix": 680,
+        "tornilleria": 226,
+        "yeso": 160,
+        "mortero_repello": 200,
+        "estuco": 244,
+        "pintura_vinilica": 1370,
+        "impermeabilizante": 1910,
+        "esquineros": 74
+      }
+    },
+    "SLP": {
+      "name": "San Luis Potosí",
+      "region": "Bajío",
+      "prices": {
+        "loseta_piso": 257,
+        "adhesivo": 179,
+        "zoclo": 92,
+        "entortado": 141,
+        "plafon_reticular": 233,
+        "hoja_tablaroca": 209,
+        "canal": 85,
+        "poste": 102,
+        "cinta": 70,
+        "pasta_redimix": 570,
+        "tornilleria": 189,
+        "yeso": 134,
+        "mortero_repello": 167,
+        "estuco": 204,
+        "pintura_vinilica": 1140,
+        "impermeabilizante": 1600,
+        "esquineros": 62
+      }
+    },
+    "SIN": {
+      "name": "Sinaloa",
+      "region": "Noroeste",
+      "prices": {
+        "loseta_piso": 276,
+        "adhesivo": 192,
+        "zoclo": 99,
+        "entortado": 151,
+        "plafon_reticular": 250,
+        "hoja_tablaroca": 224,
+        "canal": 92,
+        "poste": 109,
+        "cinta": 75,
+        "pasta_redimix": 610,
+        "tornilleria": 203,
+        "yeso": 144,
+        "mortero_repello": 179,
+        "estuco": 218,
+        "pintura_vinilica": 1230,
+        "impermeabilizante": 1720,
+        "esquineros": 67
+      }
+    },
+    "SON": {
+      "name": "Sonora",
+      "region": "Noroeste",
+      "prices": {
+        "loseta_piso": 289,
+        "adhesivo": 202,
+        "zoclo": 104,
+        "entortado": 158,
+        "plafon_reticular": 262,
+        "hoja_tablaroca": 234,
+        "canal": 96,
+        "poste": 114,
+        "cinta": 78,
+        "pasta_redimix": 640,
+        "tornilleria": 213,
+        "yeso": 150,
+        "mortero_repello": 187,
+        "estuco": 229,
+        "pintura_vinilica": 1290,
+        "impermeabilizante": 1800,
+        "esquineros": 70
+      }
+    },
+    "TAB": {
+      "name": "Tabasco",
+      "region": "Sureste",
+      "prices": {
+        "loseta_piso": 270,
+        "adhesivo": 189,
+        "zoclo": 97,
+        "entortado": 148,
+        "plafon_reticular": 245,
+        "hoja_tablaroca": 219,
+        "canal": 90,
+        "poste": 107,
+        "cinta": 73,
+        "pasta_redimix": 600,
+        "tornilleria": 199,
+        "yeso": 141,
+        "mortero_repello": 175,
+        "estuco": 214,
+        "pintura_vinilica": 1200,
+        "impermeabilizante": 1680,
+        "esquineros": 65
+      }
+    },
+    "TAM": {
+      "name": "Tamaulipas",
+      "region": "Noreste",
+      "prices": {
+        "loseta_piso": 268,
+        "adhesivo": 187,
+        "zoclo": 96,
+        "entortado": 146,
+        "plafon_reticular": 242,
+        "hoja_tablaroca": 217,
+        "canal": 89,
+        "poste": 106,
+        "cinta": 73,
+        "pasta_redimix": 600,
+        "tornilleria": 197,
+        "yeso": 139,
+        "mortero_repello": 174,
+        "estuco": 212,
+        "pintura_vinilica": 1190,
+        "impermeabilizante": 1670,
+        "esquineros": 65
+      }
+    },
+    "TLA": {
+      "name": "Tlaxcala",
+      "region": "Centro",
+      "prices": {
+        "loseta_piso": 241,
+        "adhesivo": 168,
+        "zoclo": 86,
+        "entortado": 132,
+        "plafon_reticular": 218,
+        "hoja_tablaroca": 196,
+        "canal": 80,
+        "poste": 96,
+        "cinta": 66,
+        "pasta_redimix": 540,
+        "tornilleria": 177,
+        "yeso": 126,
+        "mortero_repello": 157,
+        "estuco": 191,
+        "pintura_vinilica": 1070,
+        "impermeabilizante": 1500,
+        "esquineros": 58
+      }
+    },
+    "VER": {
+      "name": "Veracruz",
+      "region": "Golfo",
+      "prices": {
+        "loseta_piso": 254,
+        "adhesivo": 178,
+        "zoclo": 91,
+        "entortado": 139,
+        "plafon_reticular": 230,
+        "hoja_tablaroca": 206,
+        "canal": 84,
+        "poste": 101,
+        "cinta": 69,
+        "pasta_redimix": 570,
+        "tornilleria": 187,
+        "yeso": 132,
+        "mortero_repello": 165,
+        "estuco": 202,
+        "pintura_vinilica": 1130,
+        "impermeabilizante": 1580,
+        "esquineros": 61
+      }
+    },
+    "YUC": {
+      "name": "Yucatán",
+      "region": "Sureste",
+      "prices": {
+        "loseta_piso": 278,
+        "adhesivo": 194,
+        "zoclo": 100,
+        "entortado": 152,
+        "plafon_reticular": 252,
+        "hoja_tablaroca": 226,
+        "canal": 92,
+        "poste": 110,
+        "cinta": 76,
+        "pasta_redimix": 620,
+        "tornilleria": 205,
+        "yeso": 145,
+        "mortero_repello": 181,
+        "estuco": 221,
+        "pintura_vinilica": 1240,
+        "impermeabilizante": 1730,
+        "esquineros": 67
+      }
+    },
+    "ZAC": {
+      "name": "Zacatecas",
+      "region": "Norte",
+      "prices": {
+        "loseta_piso": 252,
+        "adhesivo": 176,
+        "zoclo": 90,
+        "entortado": 138,
+        "plafon_reticular": 228,
+        "hoja_tablaroca": 204,
+        "canal": 84,
+        "poste": 100,
+        "cinta": 68,
+        "pasta_redimix": 560,
+        "tornilleria": 185,
+        "yeso": 131,
+        "mortero_repello": 163,
+        "estuco": 200,
+        "pintura_vinilica": 1120,
+        "impermeabilizante": 1570,
+        "esquineros": 61
+      }
+    }
+  }
+}

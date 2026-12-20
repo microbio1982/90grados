@@ -1,16 +1,20 @@
 {
   "id": "./index.html",
-  "name": "90 Grados — Precisión en Obra (Híbrida V1)",
+  "name": "90 Grados — Precisión en Obra (Híbrida Beta)",
   "short_name": "90 Grados",
-  "description": "PWA Híbrida V1 Online/Offline de ingeniería y construcción en México: descuadre de piso, entortado, plafón y tablaroca, m² de muros y boquillas, estudio visual Imagina Cómo se Vería e IA de obra.",
+  "description": "PWA Híbrida Beta Online/Offline de ingeniería y construcción en México: descuadre, entortado, muros de tablaroca, plafones, rendimientos de acabados, precios por estado de México e IA de obra opcional.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#070D19",
-  "theme_color": "#070D19",
+  "background_color": "#0D131F",
+  "theme_color": "#0D131F",
   "lang": "es-MX",
-  "categories": ["utilities", "productivity", "business"],
+  "categories": [
+    "utilities",
+    "productivity",
+    "business"
+  ],
   "icons": [
     {
       "src": "icon-192.png",
