@@ -14,7 +14,7 @@
  <link id="app-favicon" rel="icon" type="image/png" href="./icon-192.png">
  <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png">
  <link rel="stylesheet" href="./styles.css">
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body class="theme-ingenieria">
  <div id="theme-bg-layer" class="theme-bg-layer" aria-hidden="true"></div>
  <div class="bg-scrim" aria-hidden="true"></div>
@@ -427,12 +427,57 @@
 
  <div class="card">
  <h3>1. Muros y Techos</h3>
- <div class="grid-3">
- <label class="field"><span>Nombre</span><input type="text" id="muro-nombre" placeholder="Muro Sala"></label>
- <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-largo" placeholder="4.50"></label>
- <label class="field"><span>Alto (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-alto" placeholder="2.60"></label>
+ <div class="grid-2">
+ <label class="field">
+ <span>Qué vas a medir</span>
+ <select id="muro-modo-medicion">
+ <option value="cuarto_con_techo">Cuarto: 4 muros + techo automático</option>
+ <option value="cuarto_solo_muros">Cuarto: solo 4 muros (sin techo)</option>
+ <option value="solo_techo">Solo techo / losa (Impermeabilizar)</option>
+ <option value="un_muro">1 muro individual</option>
+ </select>
+ </label>
+ <label class="field"><span>Nombre</span><input type="text" id="muro-nombre" placeholder="Ej. Sala / Azotea"></label>
  </div>
- <button type="button" id="btn-add-muro" class="btn btn-secondary full-width mt-sm">+ Agregar Muro / Techo</button>
+
+ <!-- Modo Cuarto (4 muros: Frente, Fondo, Izquierdo, Derecho) -->
+ <div id="muro-grupo-cuarto" class="mt-sm">
+ <label class="checkbox-row"><input type="checkbox" id="muro-misma-altura" checked><span>Misma altura en los 4 muros</span></label>
+ <div id="muro-grupo-alto-gen" class="mt-sm">
+ <label class="field"><span>Altura general (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-alto-gen" placeholder="2.60"></label>
+ </div>
+ <div class="grid-2 mt-sm">
+ <div class="field">
+ <span>Muro Frente (<span class="u-len">m</span>)</span>
+ <input type="number" step="0.01" id="muro-l-frente" placeholder="Largo">
+ <input type="number" step="0.01" id="muro-a-frente" class="muro-alto-ind hidden" placeholder="Alto">
+ </div>
+ <div class="field">
+ <span>Muro Fondo (<span class="u-len">m</span>)</span>
+ <input type="number" step="0.01" id="muro-l-fondo" placeholder="Largo">
+ <input type="number" step="0.01" id="muro-a-fondo" class="muro-alto-ind hidden" placeholder="Alto">
+ </div>
+ <div class="field">
+ <span>Muro Izquierdo (<span class="u-len">m</span>)</span>
+ <input type="number" step="0.01" id="muro-l-izq" placeholder="Largo">
+ <input type="number" step="0.01" id="muro-a-izq" class="muro-alto-ind hidden" placeholder="Alto">
+ </div>
+ <div class="field">
+ <span>Muro Derecho (<span class="u-len">m</span>)</span>
+ <input type="number" step="0.01" id="muro-l-der" placeholder="Largo">
+ <input type="number" step="0.01" id="muro-a-der" class="muro-alto-ind hidden" placeholder="Alto">
+ </div>
+ </div>
+ <div id="muro-preview-cuarto" class="small-note mt-sm">Muros: 0.00 m² | Techo auto: 0.00 m² | Total: 0.00 m²</div>
+ </div>
+
+ <!-- Modo Simple (Solo techo o 1 muro) -->
+ <div id="muro-grupo-simple" class="grid-2 mt-sm hidden">
+ <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-largo" placeholder="4.50"></label>
+ <label class="field"><span id="lbl-muro-alto-simple">Alto (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-alto" placeholder="2.60"></label>
+ </div>
+
+ <button type="button" id="btn-add-muro" class="btn btn-secondary full-width mt-sm">+ Agregar Cuarto / Muro / Techo</button>
  <div id="lista-muros" class="items-list mt-sm"></div>
  </div>
 
