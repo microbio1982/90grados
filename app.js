@@ -111,7 +111,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  ['piso-frente', 'piso-fondo', 'piso-izq', 'piso-der', 'piso-d1', 'piso-d2', 'piso-puertas',
  'plaf-frente', 'plaf-fondo', 'plaf-izq', 'plaf-der', 'plaf-d1', 'plaf-d2',
  'tr-muro-largo', 'tr-muro-alto',
- 'muro-largo', 'muro-alto', 'vano-ancho', 'vano-alto', 'col-alto', 'col-lado-a', 'col-lado-b', 'col-diametro', 'ref-meters'
+ 'muro-largo', 'muro-alto', 'muro-alto-gen',
+ 'muro-l-frente', 'muro-a-frente', 'muro-l-fondo', 'muro-a-fondo',
+ 'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der',
+ 'vano-ancho', 'vano-alto', 'col-alto', 'col-lado-a', 'col-lado-b', 'col-diametro', 'ref-meters'
  ].forEach((id) => convertInputValue(id, lenF));
  ['piso-custom-w', 'piso-custom-l', 'piso-desnivel', 'tr-muro-descuadre'].forEach((id) => convertInputValue(id, smF));
  convertInputValue('piso-caja-m2', arF);
@@ -122,6 +125,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (state.lastPiso) calculatePiso(false);
  if (state.lastPlafon) calculatePlafon(false);
  if (state.lastTablarocaMuro) calculateTablarocaMuro(false);
+ updateMuroCuartoPreview();
  recalcMuros();
  updateCalibStatus();
  toast(toImp ? 'Unidades: Imperial (ft / in)' : 'Unidades: Métrico (m / cm)');
@@ -472,11 +476,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  const precioM2 = Math.max(0, parseFloat($('piso-entortado-precio-m2').value) || 0);
  const recargoCm = Math.max(0, parseFloat($('piso-entortado-recargo-cm').value) || 0);
- const precioM2Calc = isImp() ? precioM2 * FT2_PER_M2 : precioM2;
- const recargoCmCalc = isImp() ? recargoCm * IN_PER_CM : recargoCm;
  const espesorPromedioM = desnivelCm > 0 ? Math.max(0.025, (desnivelCm / 2 + 1.5) / 100) : 0;
  const volEntortadoM3 = geom.area * espesorPromedioM;
- const presupuestoEntortado = desnivelCm > 0 ? geom.area * (precioM2Calc + desnivelCm * recargoCmCalc) : 0;
+ const presupuestoEntortado = desnivelCm > 0 ? geom.area * (precioM2 + desnivelCm * recargoCm) : 0;
 
  const r = {
  type: 'piso', timestamp: Date.now(), geom, tile,
@@ -683,6 +685,65 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  rd.readAsDataURL(file);
  }
 
+ function updateMuroModoUI() {
+ const modoEl = $('muro-modo-medicion');
+ if (!modoEl) return;
+ const modo = modoEl.value;
+ const esCuarto = modo === 'cuarto_con_techo' || modo === 'cuarto_solo_muros';
+ if ($('muro-grupo-cuarto')) $('muro-grupo-cuarto').classList.toggle('hidden', !esCuarto);
+ if ($('muro-grupo-simple')) $('muro-grupo-simple').classList.toggle('hidden', esCuarto);
+ if ($('lbl-muro-alto-simple')) {
+ $('lbl-muro-alto-simple').innerHTML = modo === 'solo_techo'
+ ? 'Ancho (<span class="u-len">m</span>)'
+ : 'Alto (<span class="u-len">m</span>)';
+ syncUnitLabels();
+ }
+ if ($('btn-add-muro')) {
+ if (modo === 'cuarto_con_techo') $('btn-add-muro').textContent = '+ Agregar Cuarto (4 Muros + Techo)';
+ else if (modo === 'cuarto_solo_muros') $('btn-add-muro').textContent = '+ Agregar 4 Muros del Cuarto';
+ else if (modo === 'solo_techo') $('btn-add-muro').textContent = '+ Agregar Techo / Losa';
+ else $('btn-add-muro').textContent = '+ Agregar Muro';
+ }
+ updateMuroCuartoPreview();
+ }
+
+ function updateMuroMismaAlturaUI() {
+ const chk = $('muro-misma-altura');
+ if (!chk) return;
+ const misma = chk.checked;
+ if ($('muro-grupo-alto-gen')) $('muro-grupo-alto-gen').classList.toggle('hidden', !misma);
+ document.querySelectorAll('.muro-alto-ind').forEach((el) => el.classList.toggle('hidden', misma));
+ updateMuroCuartoPreview();
+ }
+
+ function readCuartoMurosData() {
+ const modo = $('muro-modo-medicion') ? $('muro-modo-medicion').value : 'cuarto_con_techo';
+ const misma = $('muro-misma-altura') ? $('muro-misma-altura').checked : true;
+ const altoGen = inToM(parseFloat($('muro-alto-gen')?.value) || 0);
+ const lados = [
+ { label: 'Frente', l: inToM(parseFloat($('muro-l-frente')?.value) || 0), a: misma ? altoGen : inToM(parseFloat($('muro-a-frente')?.value) || 0) },
+ { label: 'Fondo', l: inToM(parseFloat($('muro-l-fondo')?.value) || 0), a: misma ? altoGen : inToM(parseFloat($('muro-a-fondo')?.value) || 0) },
+ { label: 'Izq.', l: inToM(parseFloat($('muro-l-izq')?.value) || 0), a: misma ? altoGen : inToM(parseFloat($('muro-a-izq')?.value) || 0) },
+ { label: 'Der.', l: inToM(parseFloat($('muro-l-der')?.value) || 0), a: misma ? altoGen : inToM(parseFloat($('muro-a-der')?.value) || 0) }
+ ];
+ const areaMuros = lados.reduce((s, m) => s + (m.l > 0 && m.a > 0 ? m.l * m.a : 0), 0);
+ const avgW = (lados[0].l > 0 && lados[1].l > 0) ? (lados[0].l + lados[1].l) / 2 : (lados[0].l || lados[1].l || 0);
+ const avgL = (lados[2].l > 0 && lados[3].l > 0) ? (lados[2].l + lados[3].l) / 2 : (lados[2].l || lados[3].l || 0);
+ const areaTecho = (modo === 'cuarto_con_techo' && avgW > 0 && avgL > 0) ? avgW * avgL : 0;
+ return { modo, lados, areaMuros, avgW, avgL, areaTecho, total: areaMuros + areaTecho };
+ }
+
+ function updateMuroCuartoPreview() {
+ const prev = $('muro-preview-cuarto');
+ if (!prev) return;
+ const d = readCuartoMurosData();
+ if (d.modo === 'cuarto_con_techo') {
+ prev.textContent = `Muros: ${dispArea(d.areaMuros)} | Techo auto: ${dispArea(d.areaTecho)} | Total: ${dispArea(d.total)}`;
+ } else {
+ prev.textContent = `Muros: ${dispArea(d.areaMuros)} (sin techo)`;
+ }
+ }
+
  function recalcMuros() {
  const crit = document.querySelector('input[name="muro-criterio"]:checked').value;
  const acabadoTipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'todos';
@@ -713,7 +774,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  state.lastMuros = r;
 
  $('muros-metrics-grid').innerHTML = `
- <div class="metric-item"><span class="m-label">Muros Brutos</span><span class="m-val">${dispArea(bruta)}</span></div>
+ <div class="metric-item"><span class="m-label">Muros / Techos</span><span class="m-val">${dispArea(bruta)}</span></div>
  <div class="metric-item"><span class="m-label">Descuento Vanos</span><span class="m-val">${dispArea(desc)}</span></div>
  <div class="metric-item highlight"><span class="m-label">Total Netos</span><span class="m-val">${dispArea(neta)}</span></div>
  <div class="metric-item highlight"><span class="m-label">Boquillas</span><span class="m-val">${dispLen(mlBoq)}</span></div>
@@ -740,7 +801,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
 
  function renderMurosLists() {
- $('lista-muros').innerHTML = state.murosItems.map((m, i) => `<div class="item-chip"><span><strong>${esc(m.nombre)}</strong> = ${dispArea(m.area)}</span><button type="button" data-dm="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin muros agregados.</p>';
+ $('lista-muros').innerHTML = state.murosItems.map((m, i) => `<div class="item-chip"><span><strong>${esc(m.nombre)}</strong> = ${dispArea(m.area)}</span><button type="button" data-dm="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin muros o techos agregados.</p>';
  $('lista-vanos').innerHTML = state.vanosItems.map((v, i) => `<div class="item-chip"><span><strong>${esc(v.nombre)}</strong> x${v.cant} | Boq: ${dispLen(v.boquillaTotal)}</span><button type="button" data-dv="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin vanos.</p>';
  $('lista-cols').innerHTML = state.colsItems.map((c, i) => `<div class="item-chip"><span><strong>Col. ${c.tipo}</strong> x${c.cant} | ${dispArea(c.areaLateral)} | ${dispVol(c.volumen)}</span><button type="button" data-dc="${i}">Quitar</button></div>`).join('') || '<p class="small-note">Sin columnas.</p>';
  $('lista-muros').querySelectorAll('[data-dm]').forEach((b) => { b.onclick = () => { state.murosItems.splice(+b.dataset.dm, 1); renderMurosLists(); recalcMuros(); }; });
@@ -807,7 +868,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  body = `<h4>Máxima precisión fotográfica</h4><ul><li>Toma la foto lo más frontal posible al muro (sin inclinación lateral).</li><li>Coloca la referencia (hoja carta o flexómetro) pegada al mismo plano de la pared.</li></ul>`;
  } else if (v === 'view-muros') {
  title = 'Consejos: Acabados en Muros, Boquillas y Columnas';
- body = `<h4>Yeso, mortero, estuco, pintura e impermeabilizante</h4><ul><li>Verifica que la superficie esté limpia, firme y libre de polvo antes de aplicar yeso, mortero o estuco.</li><li>Para impermeabilizante y pintura, respeta tiempos de secado entre manos y considera absorción del sustrato.</li></ul>`;
+ body = `<h4>Yeso, mortero, estuco, pintura e impermeabilizante</h4><ul><li>Verifica que la superficie esté limpia, firme y libre de polvo antes de aplicar yeso, mortero o estuco.</li><li>Para impermeabilizante y pintura, respeta tiempos de secado entre manos y considera absorción del sustrato.</li><li>Usa el modo <strong>Cuarto: 4 muros + techo automático</strong> para ahorrar tiempo cuando cotizas habitaciones completas.</li></ul>`;
  } else if (v === 'view-historial') {
  title = 'Consejos: Historial y Reportes';
  body = `<h4>Ahorra tiempo en cuartos repetitivos</h4><ul><li>Usa el botón <strong>Duplicar</strong> en cuartos tipo o departamentos iguales para no capturar todo desde cero.</li></ul>`;
@@ -950,8 +1011,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (tipo === 'todos' || tipo === 'yeso') mItems.push({ key: 'yeso', nombre: 'Yeso (40 kg)', cantidad: r.bultosYeso || 0, unidad: 'bulto' });
  if (tipo === 'todos' || tipo === 'mortero') mItems.push({ key: 'mortero_repello', nombre: 'Mortero / repello (50 kg)', cantidad: r.bultosMortero || 0, unidad: 'bulto' });
  if (tipo === 'todos' || tipo === 'estuco') mItems.push({ key: 'estuco', nombre: 'Estuco (25 kg)', cantidad: r.sacosEstuco || 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'pintura') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: (r.litrosPintura > 0 ? Math.ceil(r.litrosPintura / 19) : 0), unidad: 'cubeta' });
- if (tipo === 'todos' || tipo === 'impermeabilizante') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: (r.litrosImpermeabilizante > 0 ? Math.ceil(r.litrosImpermeabilizante / 19) : 0), unidad: 'cubeta' });
+ if (tipo === 'todos' || tipo === 'pintura') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: Math.max(1, Math.ceil((r.litrosPintura || 0) / 19)), unidad: 'cubeta' });
+ if (tipo === 'todos' || tipo === 'impermeabilizante') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: Math.max(1, Math.ceil((r.litrosImpermeabilizante || 0) / 19)), unidad: 'cubeta' });
  if ((r.piezasEsquinero || 0) > 0) mItems.push({ key: 'esquineros', nombre: 'Esquineros 2.44 m', cantidad: r.piezasEsquinero, unidad: 'pieza' });
  return { modulo: 'Muros / Acabados', titulo: 'Muros ' + dispArea(r.areaTotalAcabados), items: mItems, cantidadManoObra: Number((r.areaTotalAcabados || 0).toFixed(2)) };
  }
@@ -1184,13 +1245,53 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if ($('btn-tr-muro-report')) $('btn-tr-muro-report').onclick = () => openCostReviewThenReport(state.lastTablarocaMuro);
 
  document.querySelectorAll('input[name="muro-criterio"]').forEach((r) => { r.onchange = recalcMuros; });
- if ($('muro-acabado-tipo')) $('muro-acabado-tipo').onchange = recalcMuros;
+ if ($('muro-acabado-tipo')) {
+ $('muro-acabado-tipo').onchange = () => {
+ if ($('muro-acabado-tipo').value === 'impermeabilizante' && $('muro-modo-medicion')) {
+ $('muro-modo-medicion').value = 'solo_techo';
+ updateMuroModoUI();
+ }
+ recalcMuros();
+ };
+ }
+ if ($('muro-modo-medicion')) $('muro-modo-medicion').onchange = updateMuroModoUI;
+ if ($('muro-misma-altura')) $('muro-misma-altura').onchange = updateMuroMismaAlturaUI;
+ ['muro-alto-gen', 'muro-l-frente', 'muro-a-frente', 'muro-l-fondo', 'muro-a-fondo',
+ 'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der'
+ ].forEach((id) => { if ($(id)) $(id).addEventListener('input', updateMuroCuartoPreview); });
+
  $('col-sumar-acabado').onchange = recalcMuros;
  $('col-tipo').onchange = (e) => { const r = e.target.value === 'redonda'; $('col-dims-cuad').classList.toggle('hidden', r); $('col-dims-red').classList.toggle('hidden', !r); };
  $('btn-add-muro').onclick = () => {
+ const modo = $('muro-modo-medicion') ? $('muro-modo-medicion').value : 'un_muro';
+ const baseName = $('muro-nombre').value.trim();
+
+ if (modo === 'cuarto_con_techo' || modo === 'cuarto_solo_muros') {
+ const d = readCuartoMurosData();
+ if (d.areaMuros <= 0) return toast('Ingresa el largo y la altura de los muros del cuarto.');
+ const nombre = baseName || `Cuarto ${state.murosItems.length + 1}`;
+ d.lados.forEach((m) => {
+ if (m.l > 0 && m.a > 0) {
+ state.murosItems.push({ nombre: `${nombre} — ${m.label}`, largo: m.l, alto: m.a, area: m.l * m.a });
+ }
+ });
+ if (modo === 'cuarto_con_techo' && d.areaTecho > 0) {
+ state.murosItems.push({ nombre: `${nombre} — Techo`, largo: d.avgW, alto: d.avgL, area: d.areaTecho });
+ }
+ $('muro-nombre').value = '';
+ ['muro-l-frente', 'muro-a-frente', 'muro-l-fondo', 'muro-a-fondo', 'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der'].forEach((id) => {
+ if ($(id)) $(id).value = '';
+ });
+ updateMuroCuartoPreview();
+ renderMurosLists(); recalcMuros();
+ toast(modo === 'cuarto_con_techo' ? '4 muros y techo agregados' : '4 muros agregados');
+ return;
+ }
+
  const l = inToM(parseFloat($('muro-largo').value)), a = inToM(parseFloat($('muro-alto').value));
  if (!(l > 0 && a > 0)) return toast('Medidas inválidas');
- state.murosItems.push({ nombre: $('muro-nombre').value.trim() || `Muro ${state.murosItems.length + 1}`, largo: l, alto: a, area: l * a });
+ const defName = modo === 'solo_techo' ? `Techo / Losa ${state.murosItems.length + 1}` : `Muro ${state.murosItems.length + 1}`;
+ state.murosItems.push({ nombre: baseName || defName, largo: l, alto: a, area: l * a });
  $('muro-nombre').value = ''; $('muro-largo').value = ''; $('muro-alto').value = '';
  renderMurosLists(); recalcMuros();
  };
@@ -1365,8 +1466,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
  if ($('btn-check-precios-now')) {
  $('btn-check-precios-now').onclick = async () => {
- const remoteUrl = window.Precios90.obtenerUrlRemota();
- const res = await window.Precios90.verificarActualizacionRemota(remoteUrl || './precios-estados.json');
+ const res = await window.Precios90.verificarActualizacionRemota();
  toast(res.updated ? 'Precios actualizados (v' + res.version + ')' : (res.meta ? res.meta.message : 'Sin cambios'));
  syncEntortadoInput();
  };
@@ -1419,6 +1519,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  applyTheme(state.theme);
  syncUnitLabels();
  syncCfgUI();
+ updateMuroModoUI();
+ updateMuroMismaAlturaUI();
  renderMurosLists();
  recalcMuros();
  renderHistory();
