@@ -1,5 +1,5 @@
 /* ============================================================================
- 90 Grados — Precisión en Obra (Híbrida Beta · Online + Offline-First, es-MX)
+ 90 Grados — Precisión en obra (Online + Offline-First, es-MX)
  ============================================================================ */
 (() => {
  'use strict';
@@ -12,7 +12,8 @@
  SECURITY: '90g_security_beta_v1',
  HISTORY: '90g_history_beta_v1',
  AI: '90g_ai_cfg_beta_v1',
- CHAT: '90g_ai_chat_beta_v1'
+ CHAT: '90g_ai_chat_beta_v1',
+ ENTORTADO: '90g_entortado_custom_v1'
  };
 
  // Contacto privado para sugerencias/problemas
@@ -28,10 +29,20 @@
 
  const AI_REFUSAL = 'Soy el asistente técnico de 90 Grados. Solo puedo ayudarte con dudas sobre colocación de pisos, plafones, tablaroca, muros, albañilería y el uso de esta aplicación.';
 
- const AI_SYSTEM_PROMPT = `Eres el asistente técnico oficial de "90 Grados — Precisión en Obra" (México).
-REGLA ESTRICTA DE DOMINIO: Responde ÚNICAMENTE sobre colocación de pisos (vitropiso, porcelanato, duela, entortado, adhesivos, llanas, boquillas, zoclo, descuadres), falsos plafones y muros de tablaroca (canal listón, postes, retícula 61x61, anti-cuchillas, redimix), muros/albañilería (yeso, mortero, estuco, pintura, impermeabilizante, vanos, columnas, plomada), guías paso a paso para aprendices o cómo usar la app 90 Grados.
+ const AI_SYSTEM_PROMPT = `Eres el asistente técnico oficial de "90 Grados — Precisión en obra" (México).
+REGLA ESTRICTA DE DOMINIO: Responde ÚNICAMENTE sobre colocación de pisos (vitropiso, porcelanato, duela, entortado, adhesivos, llanas, boquillas, zoclo, descuadres), falsos plafones y muros de tablaroca (canal listón, postes, retícula 61x61, anti-cuchillas, redimix, spots y luminarias), muros/albañilería (yeso, mortero, estuco, pintura, impermeabilizante, vanos, columnas, plomada), trabajos especiales de acabados, guías paso a paso para aprendices o cómo usar la app 90 Grados.
 Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (política, deportes, recetas, chistes, programación general, etc.), niégate amablemente respondiendo EXACTAMENTE:
 "${AI_REFUSAL}"`;
+
+ const LUM_CATALOG = {
+ spot_empotrable: { name: 'Spot sencillo empotrable', short: 'Spot emp.' },
+ lampara_colgante: { name: 'Lámpara decorativa / colgante', short: 'Colgante' },
+ lampara_sobreponer: { name: 'Lámpara sencilla de sobreponer', short: 'Sobreponer' },
+ cubo_lineal: { name: 'Cubos / lámparas lineales o candelabros', short: 'Cubo/Lineal' },
+ cubo_decorativo: { name: 'Cubos decorativos', short: 'Cubo deco.' },
+ lineal_salon: { name: 'Lámpara lineal para salón', short: 'Lineal salón' },
+ candelabro_salon: { name: 'Candelabro decorativo', short: 'Candelabro' }
+ };
 
  const state = {
  currentView: 'view-home',
@@ -46,10 +57,13 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  history: [],
  pinBuffer: '',
  bioAttempts: 0,
+ plafLumType: 'spot_empotrable',
+ espLumType: 'cubo_decorativo',
  lastPiso: null,
  lastPlafon: null,
  lastTablarocaMuro: null,
  lastMuros: null,
+ lastEspeciales: null,
  activeReport: null,
  activeCostSummary: null,
  waText: '',
@@ -114,9 +128,12 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  'muro-largo', 'muro-alto', 'muro-alto-gen',
  'muro-l-frente', 'muro-a-frente', 'muro-l-fondo', 'muro-a-fondo',
  'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der',
- 'vano-ancho', 'vano-alto', 'col-alto', 'col-lado-a', 'col-lado-b', 'col-diametro', 'ref-meters'
+ 'vano-ancho', 'vano-alto', 'col-alto', 'col-lado-a', 'col-lado-b', 'col-diametro', 'ref-meters',
+ 'esp-muro-largo', 'esp-muro-alto', 'esp-medio-largo', 'esp-medio-alto',
+ 'esp-techo-largo', 'esp-techo-ancho', 'esp-col-alto', 'esp-col-a', 'esp-col-b', 'esp-col-d',
+ 'esp-piso-largo', 'esp-piso-ancho', 'esp-tapete-largo', 'esp-tapete-ancho'
  ].forEach((id) => convertInputValue(id, lenF));
- ['piso-custom-w', 'piso-custom-l', 'piso-desnivel', 'tr-muro-descuadre'].forEach((id) => convertInputValue(id, smF));
+ ['piso-custom-w', 'piso-custom-l', 'piso-desnivel', 'tr-muro-descuadre', 'esp-cenefa-cm'].forEach((id) => convertInputValue(id, smF));
  convertInputValue('piso-caja-m2', arF);
 
  state.units = newUnit;
@@ -125,6 +142,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (state.lastPiso) calculatePiso(false);
  if (state.lastPlafon) calculatePlafon(false);
  if (state.lastTablarocaMuro) calculateTablarocaMuro(false);
+ if (state.lastEspeciales) calculateEspeciales(false);
  updateMuroCuartoPreview();
  recalcMuros();
  updateCalibStatus();
@@ -195,6 +213,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (state.currentView === 'view-piso') return 1;
  if (state.currentView === 'view-plafon') return 2;
  if (state.currentView === 'view-muros') return 3;
+ if (state.currentView === 'view-especiales') return 2;
  if (state.currentView === 'view-historial') return 4;
  if (state.currentView === 'view-ajustes') return 5;
  return 0;
@@ -227,7 +246,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  function renderChatLog() {
  const log = $('ai-chat-log');
  if (!state.chat.length) {
- log.innerHTML = `<div class="chat-msg ai">Hola, soy el Asistente Técnico de 90 Grados (Híbrida Beta). Pregúntame sobre pisos, entortado, adhesivos, llanas, plafones, muros de tablaroca, yeso, mortero, estuco, pintura, impermeabilizante o cómo usar cualquier herramienta de la app.</div>`;
+ log.innerHTML = `<div class="chat-msg ai">Hola, soy el Asistente Técnico de 90 Grados. Pregúntame sobre pisos, entortado, adhesivos, llanas, plafones, spots y luminarias, muros de tablaroca, yeso, mortero, estuco, pintura, impermeabilizante, trabajos especiales o cómo usar cualquier herramienta de la app.</div>`;
  return;
  }
  log.innerHTML = state.chat.map((m) => `<div class="chat-msg ${m.role}">${esc(m.text)}</div>`).join('');
@@ -368,6 +387,139 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  } catch { return false; }
  }
 
+ /* =========================================================================
+  * DISTRIBUCIÓN GEOMÉTRICA DE SPOTS / LUMINARIAS
+  * ========================================================================= */
+ function computeLightGrid(aw, al, rawCount) {
+ const n = Math.max(0, Math.min(64, Math.round(Number(rawCount) || 0)));
+ if (n === 0 || aw <= 0 || al <= 0) {
+ return { count: 0, cols: 0, rows: 0, dx: 0, dy: 0, mx: 0, my: 0, layout: 'Sin luminarias', points: [] };
+ }
+
+ // Caso especial 1: 1 central
+ if (n === 1) {
+ return {
+ count: 1, cols: 1, rows: 1, dx: 0, dy: 0,
+ mx: aw / 2, my: al / 2, layout: '1 fila × 1 col (centro exacto)',
+ points: [{ x: aw / 2, y: al / 2 }]
+ };
+ }
+
+ // Caso especial 5: distribución estética "dado" (4 esquinas + 1 centro)
+ if (n === 5) {
+ const mx = aw / 4, my = al / 4;
+ const dx = aw / 2, dy = al / 2;
+ return {
+ count: 5, cols: 2, rows: 2, dx, dy, mx, my,
+ layout: 'Simétrica en cruz (4 + 1 central)',
+ points: [
+ { x: mx, y: my }, { x: aw - mx, y: my },
+ { x: aw / 2, y: al / 2 },
+ { x: mx, y: al - my }, { x: aw - mx, y: al - my }
+ ]
+ };
+ }
+
+ // Buscar pares exactos (cols * rows === n) con celdas más parejas/cuadradas
+ let bestExact = null;
+ let bestScore = Infinity;
+ for (let r = 1; r <= n; r++) {
+ if (n % r !== 0) continue;
+ const c = n / r;
+ const cellW = aw / c;
+ const cellH = al / r;
+ const ratio = Math.max(cellW / cellH, cellH / cellW);
+ const score = Math.abs(Math.log(cellW / cellH));
+ if (ratio <= 2.35 && score < bestScore) {
+ bestScore = score;
+ bestExact = { c, r, cellW, cellH };
+ }
+ }
+
+ if (bestExact) {
+ const { c, r, cellW, cellH } = bestExact;
+ const mx = cellW / 2, my = cellH / 2;
+ const points = [];
+ for (let ri = 0; ri < r; ri++) {
+ for (let ci = 0; ci < c; ci++) {
+ points.push({ x: mx + ci * cellW, y: my + ri * cellH });
+ }
+ }
+ return {
+ count: n, cols: c, rows: r,
+ dx: c > 1 ? cellW : 0, dy: r > 1 ? cellH : 0,
+ mx, my, layout: `${r} fila${r > 1 ? 's' : ''} × ${c} col.`,
+ points
+ };
+ }
+
+ // Números primos (ej. 7, 11, 13): filas simétricas centradas
+ const idealCols = Math.max(1, Math.round(Math.sqrt(n * (aw / al))));
+ const rows = Math.max(1, Math.ceil(n / idealCols));
+ const basePerRow = Math.floor(n / rows);
+ let rem = n % rows;
+ const rowCounts = [];
+ for (let r = 0; r < rows; r++) {
+ const isOuter = r === 0 || r === rows - 1;
+ rowCounts.push(basePerRow);
+ if (rem > 0 && (isOuter || r >= rows - rem)) {
+ rowCounts[r] += 1;
+ rem -= 1;
+ }
+ }
+ let sumCheck = rowCounts.reduce((a, b) => a + b, 0);
+ let riFix = 0;
+ while (sumCheck < n) { rowCounts[riFix % rows] += 1; sumCheck += 1; riFix += 1; }
+
+ const maxCols = Math.max(...rowCounts);
+ const cellH = al / rows;
+ const cellWRef = aw / maxCols;
+ const my = cellH / 2;
+ const points = [];
+ for (let r = 0; r < rows; r++) {
+ const cnt = rowCounts[r];
+ const stepX = aw / cnt;
+ const startX = stepX / 2;
+ for (let ci = 0; ci < cnt; ci++) {
+ points.push({ x: startX + ci * stepX, y: my + r * cellH });
+ }
+ }
+ return {
+ count: n, cols: maxCols, rows,
+ dx: maxCols > 1 ? cellWRef : 0, dy: rows > 1 ? cellH : 0,
+ mx: cellWRef / 2, my,
+ layout: `${rows} fila${rows > 1 ? 's' : ''} centradas (${rowCounts.join('-')})`,
+ points
+ };
+ }
+
+ function drawLuminaireSymbolSVG(x, y, type, r, colorFill, colorStroke, sw) {
+ const sy = -y;
+ if (type === 'lampara_colgante') {
+ return `<circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 1.15).toFixed(2)}" fill="none" stroke="${colorStroke}" stroke-width="${sw}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 1.4).toFixed(2)}"/><circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 0.65).toFixed(2)}" fill="${colorFill}" stroke="#D4AF37" stroke-width="${sw}"/>`;
+ }
+ if (type === 'lampara_sobreponer') {
+ const s = r * 1.5;
+ return `<rect x="${(x - s / 2).toFixed(2)}" y="${(sy - s / 2).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${(r * 0.25).toFixed(2)}" fill="${colorFill}" stroke="#38BDF8" stroke-width="${sw * 1.1}"/>`;
+ }
+ if (type === 'cubo_decorativo') {
+ const s = r * 1.55;
+ return `<rect x="${(x - s / 2).toFixed(2)}" y="${(sy - s / 2).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="#1E293B" stroke="#D4AF37" stroke-width="${sw * 1.2}"/><circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 0.42).toFixed(2)}" fill="${colorFill}"/>`;
+ }
+ if (type === 'cubo_lineal' || type === 'lineal_salon') {
+ const w = r * 2.8, h = r * 0.9;
+ return `<rect x="${(x - w / 2).toFixed(2)}" y="${(sy - h / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${(h * 0.3).toFixed(2)}" fill="${colorFill}" stroke="#D4AF37" stroke-width="${sw * 1.2}"/>`;
+ }
+ if (type === 'candelabro_salon') {
+ return `<circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 1.4).toFixed(2)}" fill="none" stroke="#D4AF37" stroke-width="${sw}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 1.5).toFixed(2)}"/><circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 0.6).toFixed(2)}" fill="${colorFill}" stroke="#D4AF37" stroke-width="${sw}"/><circle cx="${(x - r).toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 0.28).toFixed(2)}" fill="${colorFill}"/><circle cx="${(x + r).toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 0.28).toFixed(2)}" fill="${colorFill}"/><circle cx="${x.toFixed(2)}" cy="${(sy - r).toFixed(2)}" r="${(r * 0.28).toFixed(2)}" fill="${colorFill}"/><circle cx="${x.toFixed(2)}" cy="${(sy + r).toFixed(2)}" r="${(r * 0.28).toFixed(2)}" fill="${colorFill}"/>`;
+ }
+ // spot_empotrable
+ return `<circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${r.toFixed(2)}" fill="${colorFill}" fill-opacity="0.92" stroke="#D4AF37" stroke-width="${sw * 1.2}"/><circle cx="${x.toFixed(2)}" cy="${sy.toFixed(2)}" r="${(r * 0.42).toFixed(2)}" fill="#FFFFFF"/>`;
+ }
+
+ /* =========================================================================
+  * GEOMETRÍA Y PLANOS SVG DINÁMICOS CON PADDING AMPLIO (SIN CORTES)
+  * ========================================================================= */
  const validTri = (a, b, c) => a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
  const heron = (a, b, c) => { const s = (a + b + c) / 2; return Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))); };
  const vecAng = (v1, v2) => {
@@ -401,47 +553,307 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  return { valid: true, sides: { frente, fondo, izq, der, d1, d2 }, area, perimetro: frente + fondo + izq + der, pts, corners, criticalCorner: crit, diagDiffCm, descuadreMaxCm, status };
  }
 
- function renderRoomSVG(geom, { light = false, tileW = 0.6, tileL = 0.6, mode = 'piso', antiCut = null } = {}) {
+ function rectToQuad(w, l) {
+ const d = Math.hypot(w, l);
+ return solveQuad(w, w, l, l, d, d);
+ }
+
+ function renderRoomSVG(geom, {
+ light = false, tileW = 0.6, tileL = 0.6, mode = 'piso', antiCut = null,
+ lightGrid = null, lumType = 'spot_empotrable', tapete = null, titleOverride = ''
+ } = {}) {
  const pts = geom.pts, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
  const minX = Math.min(...xs, 0), maxX = Math.max(...xs, geom.sides.frente);
  const minY = Math.min(...ys, 0), maxY = Math.max(...ys, geom.sides.izq);
  const spanX = Math.max(maxX - minX, 0.5), spanY = Math.max(maxY - minY, 0.5);
- const pad = Math.max(spanX, spanY) * 0.22;
- const vb = `${(minX - pad).toFixed(2)} ${(-maxY - pad).toFixed(2)} ${(spanX + pad * 2).toFixed(2)} ${(spanY + pad * 2).toFixed(2)}`;
- const bg = light ? '#FFFFFF' : '#070D19', txt = light ? '#0F172A' : '#E2E8F0';
- const grid = light ? '#CBD5E1' : '#1E293B', master = light ? '#0284C7' : '#38BDF8';
- const poly = pts.map((p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
- const idealW = (geom.sides.frente + geom.sides.fondo) / 2, idealH = (geom.sides.izq + geom.sides.der) / 2;
- const sw = Math.max(spanX, spanY) * 0.008, fs = Math.max(spanX, spanY) * 0.042;
- const cid = `cp_${mode}_${Math.floor(Math.random() * 99999)}`;
- let gLines = '';
- const mx = mode === 'piso' ? tileW : antiCut.x.mod;
- const my = mode === 'piso' ? tileL : antiCut.y.mod;
- const sx0 = mode === 'piso' ? 0 : idealW / 2 + (antiCut.x.shiftHalf ? mx / 2 : 0);
- const sy0 = mode === 'piso' ? 0 : idealH / 2 + (antiCut.y.shiftHalf ? my / 2 : 0);
- for (let x = sx0; x <= maxX + 1; x += mx) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- for (let x = sx0 - mx; x >= minX - 1; x -= mx) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- for (let y = sy0; y <= maxY + 1; y += my) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- for (let y = sy0 - my; y >= minY - 1; y -= my) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- const crit = geom.criticalCorner;
- const maestro = mode === 'piso'
- ? `<line x1="-0.1" y1="-0.35" x2="${(idealW + 0.1).toFixed(2)}" y2="-0.35" stroke="${master}" stroke-width="${sw * 1.1}" stroke-dasharray="${sw * 3} ${sw * 2}"/><text x="${(idealW / 2).toFixed(2)}" y="-0.42" fill="${master}" font-size="${fs * 0.8}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
- : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.1).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.1" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/><line x1="-0.1" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.1).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw}" stroke-dasharray="${sw * 3} ${sw * 2}"/>`;
+ const maxSpan = Math.max(spanX, spanY);
+ // Padding amplio para evitar cortes de cotas o etiquetas de ángulo en pantalla y PDF
+ const padX = maxSpan * 0.30;
+ const padTop = maxSpan * 0.30;
+ const padBot = maxSpan * 0.28;
+ const vbX = minX - padX;
+ const vbY = -maxY - padTop;
+ const vbW = spanX + padX * 2;
+ const vbH = spanY + padTop + padBot;
 
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">
+ const bg = light ? '#FFFFFF' : '#070D19';
+ const txt = light ? '#0F172A' : '#E2E8F0';
+ const subTxt = light ? '#334155' : '#94A3B8';
+ const grid = light ? '#CBD5E1' : '#1E293B';
+ const master = light ? '#0284C7' : '#38BDF8';
+ const accent = '#D4AF37';
+ const poly = pts.map((p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
+ const idealW = (geom.sides.frente + geom.sides.fondo) / 2;
+ const idealH = (geom.sides.izq + geom.sides.der) / 2;
+ const sw = maxSpan * 0.008;
+ const fs = maxSpan * 0.044;
+ const cid = `cp_${mode}_${Math.floor(Math.random() * 999999)}`;
+
+ let gLines = '';
+ const mxMod = mode === 'piso' ? tileW : (antiCut ? antiCut.x.mod : 0.61);
+ const myMod = mode === 'piso' ? tileL : (antiCut ? antiCut.y.mod : 0.61);
+ const sx0 = mode === 'piso' ? 0 : idealW / 2 + (antiCut && antiCut.x.shiftHalf ? mxMod / 2 : 0);
+ const sy0 = mode === 'piso' ? 0 : idealH / 2 + (antiCut && antiCut.y.shiftHalf ? myMod / 2 : 0);
+ for (let x = sx0; x <= maxX + 1; x += mxMod) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+ for (let x = sx0 - mxMod; x >= minX - 1; x -= mxMod) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+ for (let y = sy0; y <= maxY + 1; y += myMod) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+ for (let y = sy0 - myMod; y >= minY - 1; y -= myMod) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+
+ // Tapete / mosaico central con cenefa en Piso (Trabajos Especiales)
+ let tapeteSvg = '';
+ if (mode === 'piso' && tapete && tapete.largo > 0 && tapete.ancho > 0) {
+ const tw = Math.min(idealW * 0.85, tapete.largo);
+ const th = Math.min(idealH * 0.85, tapete.ancho);
+ const cw = Math.max(0.05, Math.min(0.4, (tapete.cenefaCm || 15) / 100));
+ const tx = (idealW - tw) / 2;
+ const ty = (idealH - th) / 2;
+ tapeteSvg = `
+ <rect x="${(tx - cw).toFixed(3)}" y="${(-ty - th - cw).toFixed(3)}" width="${(tw + cw * 2).toFixed(3)}" height="${(th + cw * 2).toFixed(3)}" fill="#D4AF37" fill-opacity="0.32" stroke="#D4AF37" stroke-width="${sw * 1.4}"/>
+ <rect x="${tx.toFixed(3)}" y="${(-ty - th).toFixed(3)}" width="${tw.toFixed(3)}" height="${th.toFixed(3)}" fill="${light ? '#E0F2FE' : '#0F2942'}" fill-opacity="0.88" stroke="${master}" stroke-width="${sw * 1.2}"/>
+ <text x="${(idealW / 2).toFixed(2)}" y="${(-idealH / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.72}" text-anchor="middle" font-weight="bold">TAPETE ${dispLen(tw)} × ${dispLen(th)}</text>
+ <text x="${(idealW / 2).toFixed(2)}" y="${(-idealH / 2 + fs * 0.95).toFixed(2)}" fill="${accent}" font-size="${fs * 0.62}" text-anchor="middle" font-weight="bold">Cenefa: ${dispSmall(cw * 100, 0)}</text>
+ `;
+ }
+
+ // Diagonales en piso
+ let diagSvg = '';
+ if (mode === 'piso' && !tapete) {
+ diagSvg = `
+ <line x1="${pts[0].x.toFixed(2)}" y1="${(-pts[0].y).toFixed(2)}" x2="${pts[2].x.toFixed(2)}" y2="${(-pts[2].y).toFixed(2)}" stroke="${subTxt}" stroke-width="${sw * 0.6}" stroke-dasharray="${sw * 2} ${sw * 2}"/>
+ <line x1="${pts[1].x.toFixed(2)}" y1="${(-pts[1].y).toFixed(2)}" x2="${pts[3].x.toFixed(2)}" y2="${(-pts[3].y).toFixed(2)}" stroke="${subTxt}" stroke-width="${sw * 0.6}" stroke-dasharray="${sw * 2} ${sw * 2}"/>
+ `;
+ }
+
+ // Luminarias / spots y cotas de separación en Plafón
+ let lumSvg = '';
+ if (mode === 'plafon' && lightGrid && lightGrid.count > 0) {
+ const r = maxSpan * 0.032;
+ lightGrid.points.forEach((pt) => {
+ lumSvg += drawLuminaireSymbolSVG(pt.x, pt.y, lumType, r, '#FDE68A', master, sw);
+ });
+ // Cota distancia entre focos X y muro al primer eje X
+ const p0 = lightGrid.points[0];
+ if (p0) {
+ const dimY = -(idealH * 0.08 + p0.y * 0.35);
+ lumSvg += `<line x1="0" y1="${(-p0.y).toFixed(2)}" x2="${p0.x.toFixed(2)}" y2="${(-p0.y).toFixed(2)}" stroke="#F59E0B" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 1.6} ${sw * 1.2}"/>`;
+ lumSvg += `<text x="${(p0.x / 2).toFixed(2)}" y="${(-p0.y - fs * 0.45).toFixed(2)}" fill="#F59E0B" font-size="${fs * 0.66}" font-weight="bold" text-anchor="middle">${dispLen(p0.x)}</text>`;
+ if (lightGrid.cols > 1 && lightGrid.dx > 0) {
+ const xNext = p0.x + lightGrid.dx;
+ lumSvg += `<line x1="${p0.x.toFixed(2)}" y1="${(-p0.y).toFixed(2)}" x2="${xNext.toFixed(2)}" y2="${(-p0.y).toFixed(2)}" stroke="${master}" stroke-width="${sw * 0.95}"/>`;
+ lumSvg += `<text x="${((p0.x + xNext) / 2).toFixed(2)}" y="${(-p0.y - fs * 0.45).toFixed(2)}" fill="${master}" font-size="${fs * 0.66}" font-weight="bold" text-anchor="middle">↔ ${dispLen(lightGrid.dx)}</text>`;
+ }
+ if (lightGrid.rows > 1 && lightGrid.dy > 0) {
+ const yNext = p0.y + lightGrid.dy;
+ lumSvg += `<line x1="${p0.x.toFixed(2)}" y1="${(-p0.y).toFixed(2)}" x2="${p0.x.toFixed(2)}" y2="${(-yNext).toFixed(2)}" stroke="${master}" stroke-width="${sw * 0.95}"/>`;
+ lumSvg += `<text x="${(p0.x + fs * 0.4).toFixed(2)}" y="${(-(p0.y + yNext) / 2).toFixed(2)}" fill="${master}" font-size="${fs * 0.66}" font-weight="bold" text-anchor="start">↕ ${dispLen(lightGrid.dy)}</text>`;
+ }
+ // Margen desde muro inferior al primer eje
+ lumSvg += `<line x1="${p0.x.toFixed(2)}" y1="0" x2="${p0.x.toFixed(2)}" y2="${(-p0.y).toFixed(2)}" stroke="#F59E0B" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 1.6} ${sw * 1.2}"/>`;
+ lumSvg += `<text x="${(p0.x + fs * 0.35).toFixed(2)}" y="${(-p0.y / 2 + fs * 0.25).toFixed(2)}" fill="#F59E0B" font-size="${fs * 0.64}" font-weight="bold" text-anchor="start">${dispLen(p0.y)}</text>`;
+ void dimY;
+ }
+ }
+
+ // Esquina crítica con etiqueta posicionada para NO salirse nunca de los bordes
+ const crit = geom.criticalCorner;
+ const cx = (minX + maxX) / 2;
+ const cy = (minY + maxY) / 2;
+ const pushX = crit.x >= cx ? -fs * 0.6 : fs * 0.6;
+ const pushY = crit.y >= cy ? fs * 1.35 : -fs * 0.95;
+ const anchor = crit.x >= cx ? 'end' : 'start';
+
+ const critBadge = geom.descuadreMaxCm > 0.05
+ ? `<circle cx="${crit.x.toFixed(2)}" cy="${(-crit.y).toFixed(2)}" r="${(sw * 4.5).toFixed(2)}" fill="#EF4444" fill-opacity="0.28" stroke="#EF4444" stroke-width="${sw * 1.2}"/>
+ <text x="${(crit.x + pushX).toFixed(2)}" y="${(-crit.y + pushY).toFixed(2)}" fill="#EF4444" font-size="${fs * 0.78}" font-weight="bold" text-anchor="${anchor}">${fmt(crit.angleDeg, 1)}° (${dispSmall(crit.devCm, 1)})</text>`
+ : `<text x="${(pts[0].x + fs * 0.35).toFixed(2)}" y="${(-fs * 0.35).toFixed(2)}" fill="#10B981" font-size="${fs * 0.72}" font-weight="bold" text-anchor="start">90.0°</text>`;
+
+ const maestro = mode === 'piso'
+ ? `<line x1="${(minX - 0.05).toFixed(2)}" y1="${(-minY + fs * 1.05).toFixed(2)}" x2="${(maxX + 0.05).toFixed(2)}" y2="${(-minY + fs * 1.05).toFixed(2)}" stroke="${master}" stroke-width="${sw * 1.05}" stroke-dasharray="${sw * 3} ${sw * 2}"/><text x="${(idealW / 2).toFixed(2)}" y="${(-minY + fs * 0.8).toFixed(2)}" fill="${master}" font-size="${fs * 0.68}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
+ : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.06).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.06" stroke="${master}" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/><line x1="-0.06" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.06).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>`;
+
+ const titleText = titleOverride || (mode === 'piso'
+ ? 'VISTA SUPERIOR DE PISO'
+ : `VISTA SUPERIOR DE TECHO / PLAFÓN${lightGrid && lightGrid.count ? ` · ${lightGrid.count} × ${(LUM_CATALOG[lumType] || { short: 'Spot' }).short}` : ''}`);
+
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
  <defs><clipPath id="${cid}"><polygon points="${poly}"/></clipPath></defs>
- <rect x="${minX - pad}" y="${-maxY - pad}" width="${spanX + pad * 2}" height="${spanY + pad * 2}" fill="${bg}"/>
- <g clip-path="url(#${cid})">${gLines}</g>
- <rect x="0" y="${(-idealH).toFixed(2)}" width="${idealW.toFixed(2)}" height="${idealH.toFixed(2)}" fill="none" stroke="#10B981" stroke-width="${sw}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>
- <polygon points="${poly}" fill="none" stroke="#D4AF37" stroke-width="${sw * 1.5}"/>
+ <rect x="${vbX.toFixed(2)}" y="${vbY.toFixed(2)}" width="${vbW.toFixed(2)}" height="${vbH.toFixed(2)}" fill="${bg}"/>
+ <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.25).toFixed(2)}" fill="${accent}" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">${esc(titleText)}</text>
+ <g clip-path="url(#${cid})">${gLines}${tapeteSvg}</g>
+ ${diagSvg}
+ <rect x="0" y="${(-idealH).toFixed(2)}" width="${idealW.toFixed(2)}" height="${idealH.toFixed(2)}" fill="none" stroke="#10B981" stroke-width="${sw * 0.95}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>
+ <polygon points="${poly}" fill="none" stroke="${accent}" stroke-width="${sw * 1.6}"/>
  ${maestro}
- <circle cx="${crit.x.toFixed(2)}" cy="${(-crit.y).toFixed(2)}" r="${(sw * 4.5).toFixed(2)}" fill="#EF4444" fill-opacity="0.28" stroke="#EF4444" stroke-width="${sw * 1.2}"/>
- <text x="${crit.x.toFixed(2)}" y="${(-crit.y - sw * 6).toFixed(2)}" fill="#EF4444" font-size="${fs * 0.85}" font-weight="bold" text-anchor="middle">${fmt(crit.angleDeg, 1)}° (${dispSmall(crit.devCm, 1)})</text>
- <text x="${(geom.sides.frente / 2).toFixed(2)}" y="${(fs * 1.3).toFixed(2)}" fill="${txt}" font-size="${fs}" text-anchor="middle" font-weight="bold">${dispLen(geom.sides.frente)}</text>
- <text x="${((pts[2].x + pts[3].x) / 2).toFixed(2)}" y="${(-Math.max(pts[2].y, pts[3].y) - fs * 0.5).toFixed(2)}" fill="${txt}" font-size="${fs}" text-anchor="middle" font-weight="bold">${dispLen(geom.sides.fondo)}</text>
+ ${lumSvg}
+ ${critBadge}
+ <!-- Cotas de los 4 lados -->
+ <text x="${(geom.sides.frente / 2).toFixed(2)}" y="${(fs * (mode === 'piso' ? 2.5 : 1.55)).toFixed(2)}" fill="${txt}" font-size="${fs * 0.92}" text-anchor="middle" font-weight="bold">Frente: ${dispLen(geom.sides.frente)}</text>
+ <text x="${((pts[2].x + pts[3].x) / 2).toFixed(2)}" y="${(-Math.max(pts[2].y, pts[3].y) - fs * 0.75).toFixed(2)}" fill="${txt}" font-size="${fs * 0.92}" text-anchor="middle" font-weight="bold">Fondo: ${dispLen(geom.sides.fondo)}</text>
+ <text x="${(minX - fs * 0.65).toFixed(2)}" y="${(-idealH / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.85}" text-anchor="middle" font-weight="bold" transform="rotate(-90 ${(minX - fs * 0.65).toFixed(2)} ${(-idealH / 2).toFixed(2)})">Izq: ${dispLen(geom.sides.izq)}</text>
+ <text x="${(maxX + fs * 0.95).toFixed(2)}" y="${(-idealH / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.85}" text-anchor="middle" font-weight="bold" transform="rotate(90 ${(maxX + fs * 0.95).toFixed(2)} ${(-idealH / 2).toFixed(2)})">Der: ${dispLen(geom.sides.der)}</text>
  </svg>`;
  }
 
+ function renderMuroElevationSVG({ largo, alto, title = 'ALZADO DE MURO', studsSep = 0, medioAlto = 0, medioLabel = '', vanos = [], angulo = 90, light = false }) {
+ const W = Math.max(0.5, largo || 4);
+ const H = Math.max(0.5, alto || 2.6);
+ const maxSpan = Math.max(W, H);
+ const padX = maxSpan * 0.28;
+ const padTop = maxSpan * 0.28;
+ const padBot = maxSpan * 0.26;
+ const vbX = -padX, vbY = -padTop, vbW = W + padX * 2, vbH = H + padTop + padBot;
+ const bg = light ? '#FFFFFF' : '#070D19';
+ const txt = light ? '#0F172A' : '#E2E8F0';
+ const wallBg = light ? '#F8FAFC' : '#111C2E';
+ const sw = maxSpan * 0.008;
+ const fs = maxSpan * 0.045;
+
+ let studsSvg = '';
+ if (studsSep > 0) {
+ const count = Math.ceil(W / studsSep);
+ for (let k = 1; k < count; k++) {
+ const sx = Math.min(W, k * studsSep);
+ studsSvg += `<line x1="${sx.toFixed(2)}" y1="0" x2="${sx.toFixed(2)}" y2="${H.toFixed(2)}" stroke="#38BDF8" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 2} ${sw * 1.4}"/>`;
+ }
+ studsSvg += `<line x1="0" y1="${(sw * 1.5).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(sw * 1.5).toFixed(2)}" stroke="#D4AF37" stroke-width="${sw * 2.2}"/>`;
+ studsSvg += `<line x1="0" y1="${(H - sw * 1.5).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(H - sw * 1.5).toFixed(2)}" stroke="#D4AF37" stroke-width="${sw * 2.2}"/>`;
+ }
+
+ let medioSvg = '';
+ if (medioAlto > 0) {
+ const mh = Math.min(H, medioAlto);
+ const my = H - mh;
+ medioSvg = `<rect x="0" y="${my.toFixed(2)}" width="${W.toFixed(2)}" height="${mh.toFixed(2)}" fill="#D4AF37" fill-opacity="0.24" stroke="#D4AF37" stroke-width="${sw * 1.4}"/>`;
+ for (let x = 0.25; x < W; x += 0.25) {
+ medioSvg += `<line x1="${x.toFixed(2)}" y1="${my.toFixed(2)}" x2="${x.toFixed(2)}" y2="${H.toFixed(2)}" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="${sw * 0.55}"/>`;
+ }
+ medioSvg += `<text x="${(W / 2).toFixed(2)}" y="${(my + mh / 2 + fs * 0.25).toFixed(2)}" fill="${txt}" font-size="${fs * 0.72}" text-anchor="middle" font-weight="bold">${esc(medioLabel || 'MEDIO MURO')} (${dispLen(mh)})</text>`;
+ // Cota derecha medio muro
+ medioSvg += `<line x1="${(W + fs * 0.55).toFixed(2)}" y1="${my.toFixed(2)}" x2="${(W + fs * 0.55).toFixed(2)}" y2="${H.toFixed(2)}" stroke="#D4AF37" stroke-width="${sw}"/>`;
+ medioSvg += `<text x="${(W + fs * 1.2).toFixed(2)}" y="${(my + mh / 2).toFixed(2)}" fill="#D4AF37" font-size="${fs * 0.68}" font-weight="bold" text-anchor="middle" transform="rotate(90 ${(W + fs * 1.2).toFixed(2)} ${(my + mh / 2).toFixed(2)})">${dispLen(mh)}</text>`;
+ }
+
+ let vanosSvg = '';
+ if (vanos && vanos.length) {
+ let cursor = W * 0.12;
+ vanos.slice(0, 4).forEach((v) => {
+ const vw = Math.min(v.ancho || 0.9, W * 0.35);
+ const vh = Math.min(v.alto || 1.2, H * 0.85);
+ const vy = v.tipo === 'puerta' ? H - vh : Math.max(0.15, (H - vh) * 0.45);
+ if (cursor + vw <= W * 0.94) {
+ vanosSvg += `<rect x="${cursor.toFixed(2)}" y="${vy.toFixed(2)}" width="${vw.toFixed(2)}" height="${vh.toFixed(2)}" fill="${bg}" stroke="#38BDF8" stroke-width="${sw * 1.3}" stroke-dasharray="${sw * 2} ${sw * 1.2}"/>`;
+ vanosSvg += `<text x="${(cursor + vw / 2).toFixed(2)}" y="${(vy + vh / 2 + fs * 0.25).toFixed(2)}" fill="#38BDF8" font-size="${fs * 0.56}" text-anchor="middle" font-weight="bold">${esc(v.tipo === 'puerta' ? 'P' : 'V')} ${dispLen(v.ancho || 0, 1)}×${dispLen(v.alto || 0, 1)}</text>`;
+ cursor += vw + W * 0.08;
+ }
+ });
+ }
+
+ const angBadge = angulo !== undefined && Math.abs(angulo - 90) > 0.05
+ ? `<text x="${(W - fs * 0.2).toFixed(2)}" y="${(-fs * 0.45).toFixed(2)}" fill="#F59E0B" font-size="${fs * 0.72}" text-anchor="end" font-weight="bold">Áng. ${fmt(angulo, 1)}°</text>`
+ : '';
+
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
+ <rect x="${vbX.toFixed(2)}" y="${vbY.toFixed(2)}" width="${vbW.toFixed(2)}" height="${vbH.toFixed(2)}" fill="${bg}"/>
+ <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.2).toFixed(2)}" fill="#D4AF37" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">${esc(title)}</text>
+ <rect x="0" y="0" width="${W.toFixed(2)}" height="${H.toFixed(2)}" fill="${wallBg}" stroke="${txt}" stroke-width="${sw * 1.5}"/>
+ ${studsSvg}${medioSvg}${vanosSvg}${angBadge}
+ <!-- Cota Largo -->
+ <line x1="0" y1="${(H + fs * 0.65).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(H + fs * 0.65).toFixed(2)}" stroke="${txt}" stroke-width="${sw * 0.9}"/>
+ <text x="${(W / 2).toFixed(2)}" y="${(H + fs * 1.65).toFixed(2)}" fill="${txt}" font-size="${fs * 0.92}" font-weight="bold" text-anchor="middle">Largo: ${dispLen(W)}</text>
+ <!-- Cota Altura -->
+ <line x1="${(-fs * 0.6).toFixed(2)}" y1="0" x2="${(-fs * 0.6).toFixed(2)}" y2="${H.toFixed(2)}" stroke="${txt}" stroke-width="${sw * 0.9}"/>
+ <text x="${(-fs * 1.15).toFixed(2)}" y="${(H / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.88}" font-weight="bold" text-anchor="middle" transform="rotate(-90 ${(-fs * 1.15).toFixed(2)} ${(H / 2).toFixed(2)})">Alto: ${dispLen(H)}</text>
+ </svg>`;
+ }
+
+ function renderCuartoPlanSVG({ ancho, largo, altura = 0, title = 'PLANTA DE CUARTO', light = false }) {
+ const W = Math.max(0.5, ancho || 4);
+ const L = Math.max(0.5, largo || 3.5);
+ const maxSpan = Math.max(W, L);
+ const pad = maxSpan * 0.30;
+ const vbX = -pad, vbY = -pad, vbW = W + pad * 2, vbH = L + pad * 2;
+ const bg = light ? '#FFFFFF' : '#070D19';
+ const txt = light ? '#0F172A' : '#E2E8F0';
+ const sw = maxSpan * 0.01;
+ const fs = maxSpan * 0.045;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
+ <rect x="${vbX.toFixed(2)}" y="${vbY.toFixed(2)}" width="${vbW.toFixed(2)}" height="${vbH.toFixed(2)}" fill="${bg}"/>
+ <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.2).toFixed(2)}" fill="#D4AF37" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">${esc(title)}</text>
+ <rect x="0" y="0" width="${W.toFixed(2)}" height="${L.toFixed(2)}" fill="${light ? '#F8FAFC' : '#111C2E'}" stroke="#D4AF37" stroke-width="${sw * 2.2}"/>
+ <rect x="${(sw * 2.2).toFixed(2)}" y="${(sw * 2.2).toFixed(2)}" width="${(W - sw * 4.4).toFixed(2)}" height="${(L - sw * 4.4).toFixed(2)}" fill="none" stroke="#38BDF8" stroke-width="${sw * 0.7}" stroke-dasharray="${sw * 2} ${sw * 2}"/>
+ <text x="${(W / 2).toFixed(2)}" y="${(L / 2 - (altura ? fs * 0.25 : 0)).toFixed(2)}" fill="${txt}" font-size="${fs * 0.85}" font-weight="bold" text-anchor="middle">Área: ${dispArea(W * L)}</text>
+ ${altura > 0 ? `<text x="${(W / 2).toFixed(2)}" y="${(L / 2 + fs * 0.85).toFixed(2)}" fill="#38BDF8" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">Altura: ${dispLen(altura)}</text>` : ''}
+ <text x="${(W / 2).toFixed(2)}" y="${(L + fs * 1.45).toFixed(2)}" fill="${txt}" font-size="${fs * 0.9}" font-weight="bold" text-anchor="middle">Ancho: ${dispLen(W)}</text>
+ <text x="${(-fs * 0.85).toFixed(2)}" y="${(L / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.9}" font-weight="bold" text-anchor="middle" transform="rotate(-90 ${(-fs * 0.85).toFixed(2)} ${(L / 2).toFixed(2)})">Largo: ${dispLen(L)}</text>
+ </svg>`;
+ }
+
+ function renderColumnaSVG({ tipo = 'cuadrada', a = 0.35, b = 0.35, d = 0.4, alto = 2.8, cant = 1, label = 'COLUMNA', light = false }) {
+ const bg = light ? '#FFFFFF' : '#070D19';
+ const txt = light ? '#0F172A' : '#E2E8F0';
+ const secFill = light ? '#E2E8F0' : '#1E293B';
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260">
+ <rect width="420" height="260" fill="${bg}"/>
+ <text x="210" y="26" fill="#D4AF37" font-size="14" font-weight="bold" text-anchor="middle">${esc(label)} (×${cant})</text>
+ <!-- Alzado columna -->
+ <rect x="85" y="55" width="60" height="150" fill="${secFill}" stroke="#D4AF37" stroke-width="2.5"/>
+ <line x1="65" y1="55" x2="65" y2="205" stroke="${txt}" stroke-width="1.5"/>
+ <text x="48" y="130" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle" transform="rotate(-90 48 130)">H: ${dispLen(alto)}</text>
+ <text x="115" y="226" fill="#38BDF8" font-size="12" font-weight="bold" text-anchor="middle">Alzado</text>
+ <!-- Sección transversal -->
+ ${tipo === 'redonda'
+ ? `<circle cx="300" cy="130" r="46" fill="${secFill}" stroke="#38BDF8" stroke-width="2.5"/><line x1="254" y1="130" x2="346" y2="130" stroke="#D4AF37" stroke-width="1.5" stroke-dasharray="4 3"/><text x="300" y="122" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle">Ø ${dispLen(d)}</text>`
+ : `<rect x="255" y="85" width="90" height="90" fill="${secFill}" stroke="#38BDF8" stroke-width="2.5"/><text x="300" y="196" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle">${dispLen(a)}</text><text x="358" y="130" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle" transform="rotate(90 358 130)">${dispLen(b)}</text>`}
+ <text x="300" y="226" fill="#38BDF8" font-size="12" font-weight="bold" text-anchor="middle">Sección</text>
+ </svg>`;
+ }
+
+ function renderMultiDiagramsPanel(containerEl, diagrams) {
+ if (!containerEl) return;
+ if (!diagrams || !diagrams.length) {
+ containerEl.innerHTML = '<p class="small-note">Agrega o activa una zona para ver su plano geométrico.</p>';
+ return;
+ }
+ if (diagrams.length === 1) {
+ containerEl.innerHTML = `<div class="svg-stage">${diagrams[0].svg}</div>`;
+ return;
+ }
+ const tabsHtml = `<div class="diag-tabs">
+ <button type="button" class="diag-tab-btn active" data-dtab="all">Todos los planos (${diagrams.length})</button>
+ ${diagrams.map((d, idx) => `<button type="button" class="diag-tab-btn" data-dtab="${idx}">${esc(d.label)}</button>`).join('')}
+ </div>`;
+ const blocksHtml = `<div class="diag-grid two-cols" data-dgrid="1">
+ ${diagrams.map((d, idx) => `<div class="diag-block" data-didx="${idx}"><p class="diag-block-title">${esc(d.label)}</p>${d.svg}</div>`).join('')}
+ </div>`;
+ containerEl.innerHTML = tabsHtml + blocksHtml;
+ const grid = containerEl.querySelector('[data-dgrid]');
+ containerEl.querySelectorAll('.diag-tab-btn').forEach((btn) => {
+ btn.onclick = () => {
+ containerEl.querySelectorAll('.diag-tab-btn').forEach((b) => b.classList.remove('active'));
+ btn.classList.add('active');
+ const target = btn.dataset.dtab;
+ if (target === 'all') {
+ grid.classList.add('two-cols');
+ grid.querySelectorAll('.diag-block').forEach((bl) => bl.classList.remove('hidden'));
+ } else {
+ grid.classList.remove('two-cols');
+ grid.querySelectorAll('.diag-block').forEach((bl) => bl.classList.toggle('hidden', bl.dataset.didx !== target));
+ }
+ };
+ });
+ }
+
+ function renderMultiDiagramsReportHtml(diagrams) {
+ if (!diagrams || !diagrams.length) return '';
+ if (diagrams.length === 1) return `<section class="rpt-diagram">${diagrams[0].svg}</section>`;
+ return `<section class="rpt-diagram"><div class="rpt-multi-diag-grid">${
+ diagrams.map((d) => `<div class="rpt-multi-diag-item"><h4>${esc(d.label)}</h4>${d.svg}</div>`).join('')
+ }</div></section>`;
+ }
+
+ /* =========================================================================
+  * MÓDULO 1: PISO
+  * ========================================================================= */
  function getTileSpec() {
  const v = $('piso-formato').value;
  const map = {
@@ -474,22 +886,26 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const desnivelCm = Math.max(0, inToCm(parseFloat($('piso-desnivel').value) || 0));
  const sacos = Math.ceil((geom.area * (4.8 + desnivelCm * 1.4)) / 20);
 
- const precioM2 = Math.max(0, parseFloat($('piso-entortado-precio-m2').value) || 0);
- const recargoCm = Math.max(0, parseFloat($('piso-entortado-recargo-cm').value) || 0);
+ const precioRaw = $('piso-entortado-precio-m2').value.trim();
+ const recargoRaw = $('piso-entortado-recargo-cm').value.trim();
+ const precioM2 = precioRaw !== '' ? Math.max(0, parseFloat(precioRaw) || 0) : 0;
+ const recargoCm = recargoRaw !== '' ? Math.max(0, parseFloat(recargoRaw) || 0) : 0;
  const espesorPromedioM = desnivelCm > 0 ? Math.max(0.025, (desnivelCm / 2 + 1.5) / 100) : 0;
  const volEntortadoM3 = geom.area * espesorPromedioM;
- const presupuestoEntortado = desnivelCm > 0 ? geom.area * (precioM2 + desnivelCm * recargoCm) : 0;
+ const hasEntPrice = precioRaw !== '' || recargoRaw !== '';
+ const presupuestoEntortado = (desnivelCm > 0 && hasEntPrice) ? geom.area * (precioM2 + desnivelCm * recargoCm) : 0;
 
  const r = {
  type: 'piso', timestamp: Date.now(), geom, tile,
  mermaPct: Math.round(geom.status.merma * 100), areaMerma, piezas, m2Caja, cajas,
  puertasM, zocloMl, desnivelCm, sacos,
- precioM2, recargoCm, espesorPromedioM, volEntortadoM3, presupuestoEntortado
+ precioM2, recargoCm, hasEntPrice, espesorPromedioM, volEntortadoM3, presupuestoEntortado
  };
  state.lastPiso = r;
  $('piso-results-wrap').classList.remove('hidden');
  $('piso-alert-box').className = `status-banner status-${geom.status.level}`;
  $('piso-alert-box').textContent = `${geom.status.label} (${dispSmall(geom.descuadreMaxCm, 1)}) — Merma ${r.mermaPct}% | Crítica: ${geom.criticalCorner.name} (${fmt(geom.criticalCorner.angleDeg, 1)}°)`;
+ const entValTxt = desnivelCm <= 0 ? 'No requiere' : (hasEntPrice ? fmtMoney(presupuestoEntortado) : 'Captura precio');
  $('piso-metrics-grid').innerHTML = `
  <div class="metric-item highlight"><span class="m-label">Área Real</span><span class="m-val">${dispArea(geom.area)}</span></div>
  <div class="metric-item ${geom.descuadreMaxCm > 3 ? 'danger' : ''}"><span class="m-label">Descuadre Máx.</span><span class="m-val">${dispSmall(geom.descuadreMaxCm, 1)}</span></div>
@@ -497,13 +913,15 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  <div class="metric-item"><span class="m-label">Cajas (${dispArea(m2Caja)})</span><span class="m-val">${cajas} cajas</span></div>
  <div class="metric-item"><span class="m-label">Zoclo</span><span class="m-val">${dispLen(zocloMl)}</span></div>
  <div class="metric-item"><span class="m-label">Adhesivo 20kg</span><span class="m-val">${sacos} sacos</span></div>
- <div class="metric-item ${desnivelCm > 0 ? 'highlight' : ''}"><span class="m-label">Entortado (${dispSmall(desnivelCm, 1)})</span><span class="m-val">${desnivelCm > 0 ? fmtMoney(presupuestoEntortado) : 'No requiere'}</span></div>
+ <div class="metric-item ${desnivelCm > 0 ? 'highlight' : ''}"><span class="m-label">Entortado (${dispSmall(desnivelCm, 1)})</span><span class="m-val">${entValTxt}</span></div>
  <div class="metric-item"><span class="m-label">Vol. Entortado</span><span class="m-val">${desnivelCm > 0 ? dispVol(volEntortadoM3) : dispVol(0)}</span></div>
  `;
  $('piso-extra-notes').innerHTML = `
  <p><strong>Llana dentada:</strong> ${esc(tile.llana)} · <strong>Formato:</strong> ${esc(tile.name)}</p>
  <p><strong>Presupuesto de entortado:</strong> ${desnivelCm > 0
+ ? (hasEntPrice
  ? `Estimado de <strong>${fmtMoney(presupuestoEntortado)}</strong> para ${dispArea(geom.area)} con desnivel de ${dispSmall(desnivelCm, 1)} (espesor prom. ${dispSmall(espesorPromedioM * 100, 1)}, volumen ${dispVol(volEntortadoM3)}).`
+ : `Desnivel de ${dispSmall(desnivelCm, 1)} (volumen ${dispVol(volEntortadoM3)}). Captura el costo por m² y recargo por cm arriba para ver el importe.`)
  : 'Sin desnivel capturado en el piso; no se requiere presupuesto de entortado.'}</p>
  `;
  $('piso-svg-container').innerHTML = renderRoomSVG(geom, { tileW: tile.w / 100, tileL: tile.l / 100, mode: 'piso' });
@@ -512,14 +930,17 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  pushHistory({
  id: `H-${Date.now()}`, module: 'piso',
  title: `Piso ${dispArea(geom.area)} (${tile.name})`,
- summary: `Descuadre ${dispSmall(geom.descuadreMaxCm, 1)} | ${piezas} pzas${desnivelCm > 0 ? ` | Entortado ${fmtMoney(presupuestoEntortado)}` : ''}`,
+ summary: `Descuadre ${dispSmall(geom.descuadreMaxCm, 1)} | ${piezas} pzas${desnivelCm > 0 && hasEntPrice ? ` | Entortado ${fmtMoney(presupuestoEntortado)}` : ''}`,
  descuadreMaxCm: geom.descuadreMaxCm,
- inputs: { f, c, i, d, d1, d2, fmtVal: $('piso-formato').value, cw: tile.w, cl: tile.l, cajaM2: cajaIn > 0 ? m2Caja : '', puertasM: puertasM || '', desnivelCm: desnivelCm || '', precioM2, recargoCm },
+ inputs: { f, c, i, d, d1, d2, fmtVal: $('piso-formato').value, cw: tile.w, cl: tile.l, cajaM2: cajaIn > 0 ? m2Caja : '', puertasM: puertasM || '', desnivelCm: desnivelCm || '', precioRaw, recargoRaw },
  result: r
  });
  }
  }
 
+ /* =========================================================================
+  * MÓDULO 2: FALSO PLAFÓN + SPOTS/LUMINARIAS + MUROS DE TABLAROCA
+  * ========================================================================= */
  function antiCuchillas(span, mod) {
  if (span <= mod) return { mod, shiftHalf: false, edgeCm: (span * 100) / 2, txt: '1 pieza central' };
  const kJ = 2 * Math.floor((span / 2) / mod), cutJ = (span - kJ * mod) / 2;
@@ -537,6 +958,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  const sis = $('plaf-sistema').value, bast = parseFloat($('plaf-bastidor').value) || 0.61;
  const aw = (f + c) / 2, al = (i + d) / 2, areaM = geom.area * (1 + geom.status.merma);
+ const lumCount = Math.max(0, Math.min(64, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0));
+ const lumType = state.plafLumType || 'spot_empotrable';
+ const lumInfo = LUM_CATALOG[lumType] || LUM_CATALOG.spot_empotrable;
+ const lightGrid = computeLightGrid(aw, al, lumCount);
+
  let ac, mats, qtyLbl, qtyVal;
  let costData = {};
  if (sis === 'reticular') {
@@ -574,7 +1000,17 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  costData = { hojas, canalesListon, postesColgantes, cintaRollos, pastaCubetas, tornillosTotal: tornillosPlaca + tornillosEst };
  }
 
- const r = { type: 'plafon', timestamp: Date.now(), geom, sis, sistemaNombre: sis === 'reticular' ? 'Plafón Reticular' : 'Tablaroca Placa Corrida', bast, antiCut: ac, mermaPct: Math.round(geom.status.merma * 100), mainQtyLabel: qtyLbl, mainQtyVal: qtyVal, materials: mats, costData };
+ if (lumCount > 0) {
+ mats.push(`<strong>Luminarias (${esc(lumInfo.name)}):</strong> ${lumCount} pzas`);
+ }
+
+ const r = {
+ type: 'plafon', timestamp: Date.now(), geom, sis,
+ sistemaNombre: sis === 'reticular' ? 'Plafón Reticular' : 'Tablaroca Placa Corrida',
+ bast, antiCut: ac, mermaPct: Math.round(geom.status.merma * 100),
+ mainQtyLabel: qtyLbl, mainQtyVal: qtyVal, materials: mats, costData,
+ lumCount, lumType, lumName: lumInfo.name, lightGrid
+ };
  state.lastPlafon = r;
  $('plafon-results-wrap').classList.remove('hidden');
  $('plafon-alert-box').className = `status-banner status-${geom.status.level}`;
@@ -585,18 +1021,33 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  <div class="metric-item"><span class="m-label">Corte Ancho</span><span class="m-val">${dispSmall(ac.x.edgeCm, 1)}</span></div>
  <div class="metric-item"><span class="m-label">Corte Largo</span><span class="m-val">${dispSmall(ac.y.edgeCm, 1)}</span></div>
  <div class="metric-item ${geom.descuadreMaxCm > 3 ? 'danger' : ''}"><span class="m-label">Descuadre</span><span class="m-val">${dispSmall(geom.descuadreMaxCm, 1)}</span></div>
- <div class="metric-item"><span class="m-label">Perímetro</span><span class="m-val">${dispLen(geom.perimetro)}</span></div>
+ <div class="metric-item highlight"><span class="m-label">Luminarias</span><span class="m-val">${lumCount} pzas</span></div>
  `;
+
+ const lumBox = $('plaf-lum-spacing-info');
+ if (lumCount > 0) {
+ lumBox.classList.remove('hidden');
+ lumBox.innerHTML = `
+ <strong>Distribución geométrica sugerida — ${esc(lumInfo.name)}:</strong><br>
+ • Acomodo: <strong>${esc(lightGrid.layout)}</strong> (${lumCount} pzas)<br>
+ • Distancia entre focos (ancho / X): <strong>${lightGrid.dx > 0 ? dispLen(lightGrid.dx) : 'Eje único centrado'}</strong><br>
+ • Distancia entre focos (largo / Y): <strong>${lightGrid.dy > 0 ? dispLen(lightGrid.dy) : 'Eje único centrado'}</strong><br>
+ • Muro lateral al 1er eje: <strong>${dispLen(lightGrid.mx)}</strong> · Muro frontal al 1er eje: <strong>${dispLen(lightGrid.my)}</strong>
+ `;
+ } else {
+ lumBox.classList.add('hidden');
+ }
+
  $('plafon-materials-list').innerHTML = `<ul>${mats.map((m) => `<li>${m}</li>`).join('')}</ul>`;
- $('plafon-svg-container').innerHTML = renderRoomSVG(geom, { mode: 'plafon', antiCut: ac });
+ $('plafon-svg-container').innerHTML = renderRoomSVG(geom, { mode: 'plafon', antiCut: ac, lightGrid, lumType });
 
  if (save) {
  pushHistory({
  id: `H-${Date.now()}`, module: 'plafon',
  title: `${r.sistemaNombre} ${dispArea(geom.area)}`,
- summary: `${qtyVal} | Anti-cuchillas: ${dispSmall(ac.x.edgeCm, 1)} × ${dispSmall(ac.y.edgeCm, 1)}`,
+ summary: `${qtyVal}${lumCount > 0 ? ` | ${lumCount} ${lumInfo.short}` : ''} | Anti-cuchillas: ${dispSmall(ac.x.edgeCm, 1)} × ${dispSmall(ac.y.edgeCm, 1)}`,
  descuadreMaxCm: geom.descuadreMaxCm,
- inputs: { f, c, i, d, d1, d2, sis, bast: $('plaf-bastidor').value },
+ inputs: { f, c, i, d, d1, d2, sis, bast: $('plaf-bastidor').value, lumCount, lumType },
  result: r
  });
  }
@@ -665,6 +1116,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  </ul>
  `;
 
+ $('tr-muro-svg-container').innerHTML = renderMuroElevationSVG({
+ largo, alto, title: `ALZADO MURO TABLAROCA · ${caras} CARA(S) · CAL. ${calibre}`,
+ studsSep: sepPoste, angulo
+ });
+
  if (save) {
  pushHistory({
  id: `H-${Date.now()}`,
@@ -678,6 +1134,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
  }
 
+ /* =========================================================================
+  * MÓDULO 3: MUROS, BOQUILLAS, COLUMNAS Y FOTO CALIBRADA
+  * ========================================================================= */
  function loadFileImg(file, cb) {
  if (!file) return;
  const rd = new FileReader();
@@ -729,8 +1188,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const areaMuros = lados.reduce((s, m) => s + (m.l > 0 && m.a > 0 ? m.l * m.a : 0), 0);
  const avgW = (lados[0].l > 0 && lados[1].l > 0) ? (lados[0].l + lados[1].l) / 2 : (lados[0].l || lados[1].l || 0);
  const avgL = (lados[2].l > 0 && lados[3].l > 0) ? (lados[2].l + lados[3].l) / 2 : (lados[2].l || lados[3].l || 0);
+ const avgH = lados.find((m) => m.a > 0)?.a || 0;
  const areaTecho = (modo === 'cuarto_con_techo' && avgW > 0 && avgL > 0) ? avgW * avgL : 0;
- return { modo, lados, areaMuros, avgW, avgL, areaTecho, total: areaMuros + areaTecho };
+ return { modo, lados, areaMuros, avgW, avgL, avgH, areaTecho, total: areaMuros + areaTecho };
  }
 
  function updateMuroCuartoPreview() {
@@ -742,6 +1202,72 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  } else {
  prev.textContent = `Muros: ${dispArea(d.areaMuros)} (sin techo)`;
  }
+ }
+
+ function buildMurosDiagrams(r, light = false) {
+ const diagrams = [];
+ const techoItems = (r.muros || []).filter((m) => m.kind === 'techo' || /techo|losa/i.test(m.nombre));
+ const cuartoItems = (r.muros || []).filter((m) => m.kind === 'cuarto_meta');
+ const wallItems = (r.muros || []).filter((m) => m.kind !== 'techo' && m.kind !== 'cuarto_meta' && !/techo|losa/i.test(m.nombre));
+
+ cuartoItems.forEach((cm) => {
+ diagrams.push({
+ label: `Cuarto: ${cm.nombre}`,
+ svg: renderCuartoPlanSVG({ ancho: cm.largo, largo: cm.ancho, altura: cm.alto, title: `PLANTA DE CUARTO · ${cm.nombre}`, light })
+ });
+ });
+ if (wallItems.length) {
+ wallItems.slice(0, 4).forEach((m, idx) => {
+ diagrams.push({
+ label: `Muro: ${m.nombre}`,
+ svg: renderMuroElevationSVG({
+ largo: m.largo, alto: m.alto,
+ title: `ALZADO · ${m.nombre}`,
+ vanos: idx === 0 ? (r.vanos || []) : [],
+ light
+ })
+ });
+ });
+ }
+ techoItems.slice(0, 2).forEach((t) => {
+ const g = rectToQuad(t.largo, t.alto);
+ if (g.valid) {
+ diagrams.push({
+ label: `Techo: ${t.nombre}`,
+ svg: renderRoomSVG(g, { mode: 'plafon', light, titleOverride: `VISTA SUPERIOR TECHO / LOSA · ${t.nombre}` })
+ });
+ }
+ });
+ (r.cols || []).slice(0, 2).forEach((c, idx) => {
+ diagrams.push({
+ label: `Columna ${idx + 1} (${c.tipo})`,
+ svg: renderColumnaSVG({
+ tipo: c.tipo, a: c.a || 0.3, b: c.b || 0.3, d: c.d || 0.4,
+ alto: c.alto, cant: c.cant, label: `COLUMNA ${c.tipo.toUpperCase()}`, light
+ })
+ });
+ });
+ if (!diagrams.length) {
+ // Vista previa reactiva según el modo seleccionado antes de agregar elementos
+ const modo = $('muro-modo-medicion')?.value || 'cuarto_con_techo';
+ if (modo === 'cuarto_con_techo' || modo === 'cuarto_solo_muros') {
+ const d = readCuartoMurosData();
+ diagrams.push({
+ label: 'Planta de cuarto (vista previa)',
+ svg: renderCuartoPlanSVG({ ancho: d.avgW || 4, largo: d.avgL || 3.5, altura: d.avgH || 2.6, title: 'PLANTA DE CUARTO', light })
+ });
+ } else if (modo === 'solo_techo') {
+ const l = inToM(parseFloat($('muro-largo')?.value) || 4.5);
+ const a = inToM(parseFloat($('muro-alto')?.value) || 3.8);
+ const g = rectToQuad(l, a);
+ if (g.valid) diagrams.push({ label: 'Vista superior de techo / losa', svg: renderRoomSVG(g, { mode: 'plafon', light, titleOverride: 'VISTA SUPERIOR TECHO / LOSA' }) });
+ } else {
+ const l = inToM(parseFloat($('muro-largo')?.value) || 4.5);
+ const a = inToM(parseFloat($('muro-alto')?.value) || 2.6);
+ diagrams.push({ label: 'Alzado de muro (vista previa)', svg: renderMuroElevationSVG({ largo: l, alto: a, title: 'ALZADO DE MURO', vanos: r.vanos || [], light }) });
+ }
+ }
+ return diagrams;
  }
 
  function recalcMuros() {
@@ -798,6 +1324,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  <li><strong>Esquineros (2.44 m / 8'):</strong> ${dispLen(r.totalEsquinerosMl)} (~${r.piezasEsquinero} pzas)</li>
  </ul>
  `;
+
+ if ($('muros-svg-container')) {
+ renderMultiDiagramsPanel($('muros-svg-container'), buildMurosDiagrams(r, false));
+ }
  }
 
  function renderMurosLists() {
@@ -849,6 +1379,367 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  box.classList.remove('hidden');
  }
 
+ /* =========================================================================
+  * MÓDULO 4: TRABAJOS ESPECIALES
+  * ========================================================================= */
+ function syncEspecialesZoneUI() {
+ [['muro', 'esp-chk-muro', 'esp-body-muro', 'esp-card-muro'],
+ ['medio', 'esp-chk-medio', 'esp-body-medio', 'esp-card-medio'],
+ ['techo', 'esp-chk-techo', 'esp-body-techo', 'esp-card-techo'],
+ ['col', 'esp-chk-col', 'esp-body-col', 'esp-card-col'],
+ ['piso', 'esp-chk-piso', 'esp-body-piso', 'esp-card-piso']
+ ].forEach(([, chkId, bodyId, cardId]) => {
+ const on = !!$(chkId)?.checked;
+ $(bodyId)?.classList.toggle('hidden', !on);
+ $(cardId)?.classList.toggle('esp-active', on);
+ });
+ if ($('esp-col-tipo')) {
+ const isRed = $('esp-col-tipo').value === 'redonda';
+ $('esp-col-cuad')?.classList.toggle('hidden', isRed);
+ $('esp-col-red')?.classList.toggle('hidden', !isRed);
+ }
+ if ($('esp-piso-acabado')) {
+ const isTap = $('esp-piso-acabado').value === 'tapete_cenefa';
+ $('esp-tapete-dims')?.classList.toggle('hidden', !isTap);
+ }
+ }
+
+ function buildEspecialesDiagrams(r, light = false) {
+ const diagrams = [];
+ if (r.zones.muro) {
+ const z = r.zones.muro;
+ diagrams.push({
+ label: `Muro completo (${dispArea(z.area)})`,
+ svg: renderMuroElevationSVG({
+ largo: z.largo, alto: z.alto,
+ title: `MURO COMPLETO · ${z.acabadoLabel.toUpperCase()}`,
+ light
+ })
+ });
+ }
+ if (r.zones.medio) {
+ const z = r.zones.medio;
+ diagrams.push({
+ label: `Medio muro (${dispArea(z.area)})`,
+ svg: renderMuroElevationSVG({
+ largo: z.largo, alto: Math.max(z.alto * 2.1, 2.4),
+ title: `MEDIO MURO · ${z.acabadoLabel.toUpperCase()}`,
+ medioAlto: z.alto, medioLabel: 'Lambrín / Zócalo',
+ light
+ })
+ });
+ }
+ if (r.zones.techo) {
+ const z = r.zones.techo;
+ const g = rectToQuad(z.largo, z.ancho);
+ if (g.valid) {
+ diagrams.push({
+ label: `Techo / Plafón (${dispArea(z.area)})`,
+ svg: renderRoomSVG(g, {
+ mode: 'plafon', light,
+ lightGrid: r.lumCount > 0 ? r.lightGrid : null,
+ lumType: r.lumType,
+ titleOverride: `TECHO / PLAFÓN · ${z.acabadoLabel.toUpperCase()}`
+ })
+ });
+ }
+ }
+ if (r.zones.col) {
+ const z = r.zones.col;
+ diagrams.push({
+ label: `Columnas (${dispArea(z.area)})`,
+ svg: renderColumnaSVG({
+ tipo: z.tipo, a: z.a, b: z.b, d: z.d, alto: z.alto, cant: z.cant,
+ label: `COLUMNAS · ${z.acabadoLabel.toUpperCase()}`, light
+ })
+ });
+ }
+ if (r.zones.piso) {
+ const z = r.zones.piso;
+ const g = rectToQuad(z.largo, z.ancho);
+ if (g.valid) {
+ diagrams.push({
+ label: `Piso (${dispArea(z.area)})`,
+ svg: renderRoomSVG(g, {
+ mode: 'piso', tileW: 0.6, tileL: 1.2, light,
+ tapete: z.acabado === 'tapete_cenefa' ? { largo: z.tapL, ancho: z.tapA, cenefaCm: z.cenefaCm } : null,
+ titleOverride: `PISO · ${z.acabadoLabel.toUpperCase()}`
+ })
+ });
+ }
+ }
+ return diagrams;
+ }
+
+ function calculateEspeciales(save = true) {
+ const zones = {};
+ const blocks = [];
+ const costItems = [];
+ let totalArea = 0;
+
+ const finishLabels = {
+ muro: {
+ pintura_premium: 'Pintura vinílica premium',
+ estuco_texturizado: 'Estuco / pasta texturizada',
+ porcelanato_grande: 'Porcelanato formato grande 60×120',
+ lambrin_completo: 'Lambrín decorativo piso a techo',
+ tablaroca_forro: 'Forro liso de tablaroca'
+ },
+ medio: {
+ lambrin_madera: 'Lambrín acanalado madera',
+ zocalo_ceramico: 'Zócalo alto cerámico / porcelanato',
+ piedra_laja: 'Piedra decorativa / laja',
+ estuco_media: 'Estuco / repello media altura'
+ },
+ techo: {
+ liso: 'Plafón liso de tablaroca',
+ listones_madera: 'Listones / lambrín de madera',
+ espiga: 'Diseño en espiga decorativo',
+ led_indirecta: 'Cajillo con luz LED indirecta'
+ },
+ col: {
+ forro_acanalado: 'Forro acanalado decorativo',
+ piedra_formato_grande: 'Piedra / porcelanato formato grande',
+ estuco_liso: 'Estuco fino con pintura'
+ },
+ piso: {
+ formato_grande: 'Piso formato grande',
+ tapete_cenefa: 'Tapete central con cenefa'
+ }
+ };
+
+ // 1. Muro completo
+ if ($('esp-chk-muro')?.checked) {
+ const acabado = $('esp-muro-acabado').value;
+ const largo = Math.max(0.1, inToM(parseFloat($('esp-muro-largo').value) || 0));
+ const alto = Math.max(0.1, inToM(parseFloat($('esp-muro-alto').value) || 0));
+ const cant = Math.max(1, parseInt($('esp-muro-cant').value, 10) || 1);
+ const area = largo * alto * cant;
+ totalArea += area;
+ const label = finishLabels.muro[acabado] || acabado;
+ const lines = [];
+ if (acabado === 'pintura_premium') {
+ const lts = Math.ceil((area * 2) / 9);
+ lines.push(`Pintura vinílica premium (2 manos): <strong>${lts} L</strong>`);
+ lines.push(`Sellador acrílico: <strong>${Math.max(1, Math.ceil(area / 20))} L</strong>`);
+ costItems.push({ key: 'esp_muro_pintura', nombre: `Muro completo (${label})`, cantidad: Number(area.toFixed(2)), unidad: 'm²' });
+ } else if (acabado === 'estuco_texturizado') {
+ const sacos = Math.ceil(area / 7);
+ lines.push(`Estuco / pasta texturizada: <strong>${sacos} bulto(s)/cubeta(s)</strong>`);
+ costItems.push({ key: 'esp_muro_estuco', nombre: `Muro completo (${label})`, cantidad: sacos, unidad: 'bulto' });
+ } else if (acabado === 'porcelanato_grande') {
+ const aM = area * 1.12;
+ const pzas = Math.ceil(aM / 0.72);
+ const sacos = Math.ceil(area / 3.5);
+ lines.push(`Porcelanato 60×120 (incl. 12% merma): <strong>${dispArea(aM)} (~${pzas} pzas)</strong>`);
+ lines.push(`Adhesivo formato grande (20 kg): <strong>${sacos} bultos</strong>`);
+ costItems.push({ key: 'esp_muro_porc', nombre: `Muro completo (${label})`, cantidad: Number(aM.toFixed(2)), unidad: 'm²' });
+ costItems.push({ key: 'esp_muro_adh', nombre: 'Adhesivo formato grande (20 kg)', cantidad: sacos, unidad: 'bulto' });
+ } else if (acabado === 'lambrin_completo') {
+ const tiras = Math.ceil((largo * cant) / 0.16);
+ lines.push(`Paneles / duelas lambrín (16 cm ancho): <strong>${tiras} tiras de ${dispLen(alto)}</strong>`);
+ lines.push(`Adhesivo de montaje: <strong>${Math.max(1, Math.ceil(area / 3))} cartuchos</strong>`);
+ costItems.push({ key: 'esp_muro_lambrin', nombre: `Muro completo (${label})`, cantidad: Number(area.toFixed(2)), unidad: 'm²' });
+ } else {
+ const hojas = Math.ceil((area * 1.1) / 2.9768);
+ lines.push(`Hojas tablaroca (1 cara): <strong>${hojas} hojas</strong>`);
+ lines.push(`Postes + canales 3.05 m: <strong>${Math.ceil(largo / 0.61) * cant + Math.ceil((largo * 2 * cant) / 3.05)} pzas</strong>`);
+ costItems.push({ key: 'esp_muro_tablaroca', nombre: `Muro completo (${label})`, cantidad: hojas, unidad: 'pieza' });
+ }
+ zones.muro = { acabado, acabadoLabel: label, largo, alto, cant, area, lines };
+ blocks.push({ title: `Muro completo — ${label} (${dispArea(area)})`, lines });
+ }
+
+ // 2. Medio muro
+ if ($('esp-chk-medio')?.checked) {
+ const acabado = $('esp-medio-acabado').value;
+ const largo = Math.max(0.1, inToM(parseFloat($('esp-medio-largo').value) || 0));
+ const alto = Math.max(0.1, inToM(parseFloat($('esp-medio-alto').value) || 0));
+ const moldura = !!$('esp-medio-moldura')?.checked;
+ const area = largo * alto;
+ totalArea += area;
+ const label = finishLabels.medio[acabado] || acabado;
+ const lines = [`Área revestimiento medio muro: <strong>${dispArea(area)}</strong>`];
+ if (acabado === 'lambrin_madera') {
+ lines.push(`Tiras de lambrín (16 cm): <strong>${Math.ceil(largo / 0.16)} piezas</strong>`);
+ } else if (acabado === 'zocalo_ceramico' || acabado === 'piedra_laja') {
+ const aM = area * 1.10;
+ lines.push(`Material con 10% merma: <strong>${dispArea(aM)}</strong> | Adhesivo: <strong>${Math.max(1, Math.ceil(area / 4))} bultos</strong>`);
+ } else {
+ lines.push(`Estuco / repello estimado: <strong>${Math.max(1, Math.ceil(area / 7))} bultos</strong>`);
+ }
+ if (moldura) {
+ lines.push(`Moldura / remate superior: <strong>${dispLen(largo)} (~${Math.ceil(largo / 2.44)} tramos 2.44 m)</strong>`);
+ costItems.push({ key: 'esp_medio_moldura', nombre: 'Moldura / remate superior medio muro', cantidad: Number(largo.toFixed(2)), unidad: 'metro lineal' });
+ }
+ costItems.push({ key: 'esp_medio_mat', nombre: `Medio muro (${label})`, cantidad: Number(area.toFixed(2)), unidad: 'm²' });
+ zones.medio = { acabado, acabadoLabel: label, largo, alto, moldura, area, lines };
+ blocks.push({ title: `Medio muro — ${label} (${dispArea(area)})`, lines });
+ }
+
+ // Luminarias para Trabajos Especiales
+ const lumCount = Math.max(0, Math.min(64, parseInt($('esp-lum-cantidad')?.value || '0', 10) || 0));
+ const lumType = state.espLumType || 'cubo_decorativo';
+ const lumInfo = LUM_CATALOG[lumType] || LUM_CATALOG.cubo_decorativo;
+ let lightGrid = { count: 0, cols: 0, rows: 0, dx: 0, dy: 0, mx: 0, my: 0, layout: 'Sin luminarias', points: [] };
+
+ // 3. Techo / Plafón
+ if ($('esp-chk-techo')?.checked) {
+ const acabado = $('esp-techo-acabado').value;
+ const largo = Math.max(0.1, inToM(parseFloat($('esp-techo-largo').value) || 0));
+ const ancho = Math.max(0.1, inToM(parseFloat($('esp-techo-ancho').value) || 0));
+ const area = largo * ancho;
+ const perim = 2 * (largo + ancho);
+ totalArea += area;
+ const label = finishLabels.techo[acabado] || acabado;
+ const lines = [`Área techo / plafón: <strong>${dispArea(area)}</strong>`];
+ if (acabado === 'liso') {
+ lines.push(`Hojas tablaroca (10% merma): <strong>${Math.ceil((area * 1.1) / 2.9768)} hojas</strong>`);
+ } else if (acabado === 'listones_madera') {
+ lines.push(`Listones / lambrín madera (15% merma): <strong>${dispArea(area * 1.15)}</strong>`);
+ lines.push(`Bastidor de soporte: <strong>${Math.ceil((ancho * Math.ceil(largo / 0.5)) / 3.05)} tramos 3.05 m</strong>`);
+ } else if (acabado === 'espiga') {
+ lines.push(`Material diseño espiga (18% merma por cortes 45°): <strong>${dispArea(area * 1.18)}</strong>`);
+ } else if (acabado === 'led_indirecta') {
+ lines.push(`Hojas tablaroca cajillo: <strong>${Math.ceil((area * 1.18) / 2.9768)} hojas</strong>`);
+ lines.push(`Tira LED indirecta + perfil difusor: <strong>${dispLen(perim)}</strong>`);
+ lines.push(`Fuente de poder / transformador LED: <strong>${Math.max(1, Math.ceil(perim / 10))} pza(s)</strong>`);
+ costItems.push({ key: 'esp_techo_led', nombre: 'Tira LED + perfil aluminio difusor', cantidad: Number(perim.toFixed(2)), unidad: 'metro lineal' });
+ }
+ if (lumCount > 0) {
+ lightGrid = computeLightGrid(largo, ancho, lumCount);
+ lines.push(`Distribución ${esc(lumInfo.name)}: <strong>${esc(lightGrid.layout)}</strong> · Sep: ${lightGrid.dx > 0 ? dispLen(lightGrid.dx) : 'centro'} × ${lightGrid.dy > 0 ? dispLen(lightGrid.dy) : 'centro'}`);
+ lines.push(`Muro a primer eje: <strong>${dispLen(lightGrid.mx)} × ${dispLen(lightGrid.my)}</strong>`);
+ }
+ costItems.push({ key: 'esp_techo_mat', nombre: `Techo / Plafón (${label})`, cantidad: Number(area.toFixed(2)), unidad: 'm²' });
+ zones.techo = { acabado, acabadoLabel: label, largo, ancho, perim, area, lines };
+ blocks.push({ title: `Techo / Plafón — ${label} (${dispArea(area)})`, lines });
+ }
+
+ // 4. Columnas
+ if ($('esp-chk-col')?.checked) {
+ const acabado = $('esp-col-acabado').value;
+ const tipo = $('esp-col-tipo').value;
+ const alto = Math.max(0.1, inToM(parseFloat($('esp-col-alto').value) || 0));
+ const cant = Math.max(1, parseInt($('esp-col-cant').value, 10) || 1);
+ const remate = !!$('esp-col-remate')?.checked;
+ const a = Math.max(0.05, inToM(parseFloat($('esp-col-a').value) || 0.35));
+ const b = Math.max(0.05, inToM(parseFloat($('esp-col-b').value) || 0.35));
+ const d = Math.max(0.05, inToM(parseFloat($('esp-col-d').value) || 0.4));
+ const perim = tipo === 'redonda' ? Math.PI * d : 2 * (a + b);
+ const area = perim * alto * cant;
+ totalArea += area;
+ const label = finishLabels.col[acabado] || acabado;
+ const lines = [`Área lateral (${cant} col.): <strong>${dispArea(area)}</strong> (perímetro ${dispLen(perim)})`];
+ if (acabado === 'forro_acanalado') {
+ lines.push(`Tiras acanaladas (15 cm): <strong>${Math.ceil((perim / 0.15) * cant)} pzas de ${dispLen(alto)}</strong>`);
+ } else if (acabado === 'piedra_formato_grande') {
+ lines.push(`Revestimiento (12% merma): <strong>${dispArea(area * 1.12)}</strong> | Adhesivo: <strong>${Math.max(1, Math.ceil(area / 3.5))} bultos</strong>`);
+ } else {
+ lines.push(`Estuco fino estimado: <strong>${Math.max(1, Math.ceil(area / 8))} bultos</strong>`);
+ }
+ if (remate) {
+ lines.push(`Remate superior decorativo (capitel / moldura): <strong>${cant} juego(s) (${dispLen(perim * cant)})</strong>`);
+ costItems.push({ key: 'esp_col_remate', nombre: 'Remate superior decorativo columna', cantidad: cant, unidad: 'pieza' });
+ }
+ costItems.push({ key: 'esp_col_mat', nombre: `Columnas (${label})`, cantidad: Number(area.toFixed(2)), unidad: 'm²' });
+ zones.col = { acabado, acabadoLabel: label, tipo, a, b, d, alto, cant, perim, remate, area, lines };
+ blocks.push({ title: `Columnas — ${label} (${dispArea(area)})`, lines });
+ }
+
+ // 5. Piso
+ if ($('esp-chk-piso')?.checked) {
+ const acabado = $('esp-piso-acabado').value;
+ const largo = Math.max(0.1, inToM(parseFloat($('esp-piso-largo').value) || 0));
+ const ancho = Math.max(0.1, inToM(parseFloat($('esp-piso-ancho').value) || 0));
+ const area = largo * ancho;
+ totalArea += area;
+ const label = finishLabels.piso[acabado] || acabado;
+ const lines = [`Área total de piso: <strong>${dispArea(area)}</strong>`];
+ let tapL = 0, tapA = 0, cenefaCm = 15;
+ if (acabado === 'formato_grande') {
+ const aM = area * 1.12;
+ lines.push(`Piso formato grande (12% merma): <strong>${dispArea(aM)}</strong>`);
+ lines.push(`Adhesivo formato grande: <strong>${Math.ceil(area / 3.5)} bultos</strong>`);
+ costItems.push({ key: 'esp_piso_grande', nombre: 'Piso formato grande', cantidad: Number(aM.toFixed(2)), unidad: 'm²' });
+ } else {
+ tapL = Math.min(largo * 0.85, Math.max(0.3, inToM(parseFloat($('esp-tapete-largo').value) || 2.4)));
+ tapA = Math.min(ancho * 0.85, Math.max(0.3, inToM(parseFloat($('esp-tapete-ancho').value) || 1.6)));
+ cenefaCm = Math.max(5, inToCm(parseFloat($('esp-cenefa-cm').value) || 15));
+ const areaTap = tapL * tapA;
+ const perCenefa = 2 * (tapL + tapA);
+ const areaCenefa = perCenefa * (cenefaCm / 100);
+ const areaCampo = Math.max(0, area - areaTap - areaCenefa);
+ lines.push(`Tapete / mosaico central: <strong>${dispLen(tapL)} × ${dispLen(tapA)} = ${dispArea(areaTap)}</strong>`);
+ lines.push(`Cenefa perimetral (${dispSmall(cenefaCm, 0)}): <strong>${dispLen(perCenefa)} (${dispArea(areaCenefa)})</strong>`);
+ lines.push(`Piso base alrededor (+12% merma): <strong>${dispArea(areaCampo * 1.12)}</strong>`);
+ lines.push(`Adhesivo total: <strong>${Math.ceil(area / 3.8)} bultos</strong>`);
+ costItems.push({ key: 'esp_piso_campo', nombre: 'Piso base perimetral', cantidad: Number((areaCampo * 1.12).toFixed(2)), unidad: 'm²' });
+ costItems.push({ key: 'esp_piso_tapete', nombre: 'Tapete / mosaico decorativo central', cantidad: Number(areaTap.toFixed(2)), unidad: 'm²' });
+ costItems.push({ key: 'esp_piso_cenefa', nombre: `Cenefa perimetral (${dispSmall(cenefaCm, 0)})`, cantidad: Number(perCenefa.toFixed(2)), unidad: 'metro lineal' });
+ }
+ zones.piso = { acabado, acabadoLabel: label, largo, ancho, tapL, tapA, cenefaCm, area, lines };
+ blocks.push({ title: `Piso — ${label} (${dispArea(area)})`, lines });
+ }
+
+ // Luminarias en resumen
+ if (lumCount > 0) {
+ const lines = [
+ `Tipo seleccionado: <strong>${esc(lumInfo.name)}</strong>`,
+ `Cantidad total: <strong>${lumCount} pieza(s)</strong>`,
+ zones.techo ? `Distribución en plafón: <strong>${esc(lightGrid.layout)}</strong>` : 'Activa la zona Techo / Plafón para calcular su separación automática.'
+ ];
+ blocks.push({ title: `Luminarias y candelabros (${lumCount} pzas)`, lines });
+ costItems.push({ key: 'esp_luminarias', nombre: `${lumInfo.name}`, cantidad: lumCount, unidad: 'pieza' });
+ }
+
+ if (!Object.keys(zones).length && lumCount === 0) {
+ toast('Activa al menos una zona o selecciona luminarias.');
+ return;
+ }
+
+ const r = {
+ type: 'especiales', timestamp: Date.now(), zones, blocks, costItems,
+ totalArea, zoneCount: Object.keys(zones).length,
+ lumCount, lumType, lumName: lumInfo.name, lightGrid
+ };
+ state.lastEspeciales = r;
+
+ $('esp-results-wrap').classList.remove('hidden');
+ $('esp-metrics-grid').innerHTML = `
+ <div class="metric-item highlight"><span class="m-label">Zonas Activas</span><span class="m-val">${r.zoneCount}</span></div>
+ <div class="metric-item highlight"><span class="m-label">Superficie Total</span><span class="m-val">${dispArea(totalArea)}</span></div>
+ <div class="metric-item"><span class="m-label">Luminarias</span><span class="m-val">${lumCount} pzas</span></div>
+ `;
+ $('esp-materials-blocks').innerHTML = blocks.map((b) =>
+ `<div class="esp-summary-block"><h4>${esc(b.title)}</h4><ul>${b.lines.map((l) => `<li>${l}</li>`).join('')}</ul></div>`
+ ).join('');
+
+ renderMultiDiagramsPanel($('esp-svg-container'), buildEspecialesDiagrams(r, false));
+
+ if (save) {
+ pushHistory({
+ id: `H-${Date.now()}`,
+ module: 'especiales',
+ title: `Trabajos Especiales (${r.zoneCount} zonas)`,
+ summary: `${dispArea(totalArea)}${lumCount > 0 ? ` | ${lumCount} ${lumInfo.short}` : ''}`,
+ descuadreMaxCm: 0,
+ inputs: {
+ chkMuro: !!$('esp-chk-muro')?.checked,
+ chkMedio: !!$('esp-chk-medio')?.checked,
+ chkTecho: !!$('esp-chk-techo')?.checked,
+ chkCol: !!$('esp-chk-col')?.checked,
+ chkPiso: !!$('esp-chk-piso')?.checked,
+ lumCount, lumType
+ },
+ result: r
+ });
+ }
+ }
+
+ /* =========================================================================
+  * CONSEJOS, HISTORIAL Y REPORTES MEMBRETADOS
+  * ========================================================================= */
  function openContextualTips() {
  const crit = state.history.find((h) => h.descuadreMaxCm > 3);
  const v = state.currentView, sub = state.currentSubtab;
@@ -861,8 +1752,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  title = 'Consejos: Muros de Tablaroca';
  body = `<h4>Replanteo, descuadre y arranque</h4><ul><li>Revisa el descuadre de la esquina y el pandeo del piso o techo antes de fijar los canales.</li><li>Empieza el replanteo desde la zona de referencia o esquina con mejor control para evitar cortes angostos al final.</li></ul>`;
  } else if (v === 'view-plafon') {
- title = 'Consejos: Falso Plafón y Tablaroca';
- body = `<h4>Control Anti-Cuchillas y Niveles</h4><ul><li>Evita recortes perimetrales menores a 15 cm (6") desplazando medio módulo desde el Eje Maestro.</li><li>Traza primero el perímetro con nivel láser o manguera antes de fijar ángulos perimetrales.</li></ul>`;
+ title = 'Consejos: Falso Plafón y Luminarias';
+ body = `<h4>Control Anti-Cuchillas y Spots</h4><ul><li>Evita recortes perimetrales menores a 15 cm (6") desplazando medio módulo desde el Eje Maestro.</li><li>Ubica los spots centrados entre ejes de bastidor para evitar cortar perfiles metálicos.</li><li>Deja siempre la mitad de la separación entre focos desde el muro al primer eje para una iluminación pareja.</li></ul>`;
+ } else if (v === 'view-especiales') {
+ title = 'Consejos: Trabajos Especiales';
+ body = `<h4>Acabados decorativos y remates</h4><ul><li>En diseño en espiga prevé al menos 18% de merma por los cortes a 45°.</li><li>En tapetes centrales con cenefa, replantea desde el eje del cuarto antes de pegar la primera pieza.</li><li>En lambrín o medio muro, nivela con láser la línea superior antes de colocar la moldura.</li></ul>`;
  } else if (v === 'view-muros' && sub === 'muros-foto') {
  title = 'Consejos: Foto Calibrada de Muro';
  body = `<h4>Máxima precisión fotográfica</h4><ul><li>Toma la foto lo más frontal posible al muro (sin inclinación lateral).</li><li>Coloca la referencia (hoja carta o flexómetro) pegada al mismo plano de la pared.</li></ul>`;
@@ -873,8 +1767,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  title = 'Consejos: Historial y Reportes';
  body = `<h4>Ahorra tiempo en cuartos repetitivos</h4><ul><li>Usa el botón <strong>Duplicar</strong> en cuartos tipo o departamentos iguales para no capturar todo desde cero.</li></ul>`;
  } else {
- title = 'Consejos Rápidos — 90 Grados (Híbrida Beta)';
- body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Con internet, toca <strong>IA de Obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
+ title = 'Consejos Rápidos — 90 Grados';
+ body = `<h4>Guía rápida de uso</h4><ul><li>Mide los 4 lados y las 2 diagonales en cruz para conocer el descuadre real antes de comprar material.</li><li>Con internet, toca <strong>Chat en obra</strong> arriba a la derecha para consultar dudas técnicas.</li></ul>`;
  }
 
  $('tips-title').textContent = title;
@@ -921,14 +1815,16 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('piso-caja-m2').value = h.inputs.cajaM2 ? (h.inputs.cajaM2 * arF).toFixed(2) : '';
  $('piso-puertas').value = h.inputs.puertasM ? (h.inputs.puertasM * f).toFixed(2) : '';
  $('piso-desnivel').value = h.inputs.desnivelCm ? (h.inputs.desnivelCm * smF).toFixed(1) : '';
- if (typeof h.inputs.precioM2 === 'number') $('piso-entortado-precio-m2').value = h.inputs.precioM2;
- if (typeof h.inputs.recargoCm === 'number') $('piso-entortado-recargo-cm').value = h.inputs.recargoCm;
+ $('piso-entortado-precio-m2').value = h.inputs.precioRaw || '';
+ $('piso-entortado-recargo-cm').value = h.inputs.recargoRaw || '';
  navTo('view-piso'); calculatePiso(false);
  } else if (h.module === 'plafon') {
  $('plaf-frente').value = (h.inputs.f * f).toFixed(2); $('plaf-fondo').value = (h.inputs.c * f).toFixed(2);
  $('plaf-izq').value = (h.inputs.i * f).toFixed(2); $('plaf-der').value = (h.inputs.d * f).toFixed(2);
  $('plaf-d1').value = (h.inputs.d1 * f).toFixed(2); $('plaf-d2').value = (h.inputs.d2 * f).toFixed(2);
  $('plaf-sistema').value = h.inputs.sis; $('plaf-bastidor').value = h.inputs.bast;
+ if (typeof h.inputs.lumCount === 'number' && $('plaf-lum-cantidad')) $('plaf-lum-cantidad').value = h.inputs.lumCount;
+ if (h.inputs.lumType) selectLuminaireCard('plaf-lum-catalogo', h.inputs.lumType, 'plaf');
  navTo('view-plafon'); switchSubtab('plafon', 'plafon-calc'); calculatePlafon(false);
  } else if (h.module === 'tablaroca_muro') {
  $('tr-muro-largo').value = (h.inputs.largo * f).toFixed(2);
@@ -939,6 +1835,17 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('tr-muro-poste-sep').value = String(h.inputs.sepPoste);
  $('tr-muro-caras').value = String(h.inputs.caras);
  navTo('view-plafon'); switchSubtab('plafon', 'plafon-muro-tr'); calculateTablarocaMuro(false);
+ } else if (h.module === 'especiales') {
+ if ($('esp-chk-muro')) $('esp-chk-muro').checked = !!h.inputs.chkMuro;
+ if ($('esp-chk-medio')) $('esp-chk-medio').checked = !!h.inputs.chkMedio;
+ if ($('esp-chk-techo')) $('esp-chk-techo').checked = !!h.inputs.chkTecho;
+ if ($('esp-chk-col')) $('esp-chk-col').checked = !!h.inputs.chkCol;
+ if ($('esp-chk-piso')) $('esp-chk-piso').checked = !!h.inputs.chkPiso;
+ if (typeof h.inputs.lumCount === 'number' && $('esp-lum-cantidad')) $('esp-lum-cantidad').value = h.inputs.lumCount;
+ if (h.inputs.lumType) selectLuminaireCard('esp-lum-catalogo', h.inputs.lumType, 'esp');
+ syncEspecialesZoneUI();
+ navTo('view-especiales');
+ calculateEspeciales(false);
  } else if (h.module === 'muros') {
  state.murosItems = JSON.parse(JSON.stringify(h.inputs.muros || []));
  state.vanosItems = JSON.parse(JSON.stringify(h.inputs.vanos || []));
@@ -954,7 +1861,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
 
  function buildCostItemsForReport(r) {
- if (!r) return { modulo: '', titulo: '', items: [], cantidadManoObra: 0 };
+ if (!r) return { sectionId: 'general', modulo: '', titulo: '', items: [], cantidadManoObra: 0 };
  if (r.type === 'piso') {
  const items = [
  { key: 'loseta_piso', nombre: 'Loseta / piso (' + r.tile.name + ')', cantidad: Number(r.areaMerma.toFixed(2)), unidad: 'm²' },
@@ -964,34 +1871,28 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (r.desnivelCm > 0) {
  items.push({ key: 'entortado', nombre: 'Entortado por desnivel', cantidad: Number(r.geom.area.toFixed(2)), unidad: 'm²' });
  }
- return { modulo: 'Piso', titulo: 'Piso ' + dispArea(r.geom.area), items, cantidadManoObra: Number(r.geom.area.toFixed(2)) };
+ return { sectionId: 'piso', modulo: 'Piso', titulo: 'Piso ' + dispArea(r.geom.area), items, cantidadManoObra: Number(r.geom.area.toFixed(2)) };
  }
  if (r.type === 'plafon') {
  const cd = r.costData || {};
- if (r.sis === 'reticular') {
- return {
- modulo: 'Plafón',
- titulo: 'Plafón Reticular ' + dispArea(r.geom.area),
- items: [{ key: 'plafon_reticular', nombre: 'Plafón reticular completo', cantidad: Number(r.geom.area.toFixed(2)), unidad: 'm²' }],
- cantidadManoObra: Number(r.geom.area.toFixed(2))
- };
- }
- return {
- modulo: 'Plafón',
- titulo: 'Plafón Tablaroca ' + dispArea(r.geom.area),
- items: [
+ const items = r.sis === 'reticular'
+ ? [{ key: 'plafon_reticular', nombre: 'Plafón reticular completo', cantidad: Number(r.geom.area.toFixed(2)), unidad: 'm²' }]
+ : [
  { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: cd.hojas || 0, unidad: 'pieza' },
  { key: 'canal', nombre: 'Canal listón 3.05 m', cantidad: cd.canalesListon || 0, unidad: 'pieza' },
  { key: 'poste', nombre: 'Postes / colgantes', cantidad: cd.postesColgantes || 0, unidad: 'pieza' },
  { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: cd.cintaRollos || 1, unidad: 'rollo' },
  { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: cd.pastaCubetas || 1, unidad: 'cubeta' },
  { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: Math.max(1, Math.ceil((cd.tornillosTotal || 0) / 1000)), unidad: 'caja' }
- ],
- cantidadManoObra: Number(r.geom.area.toFixed(2))
- };
+ ];
+ if ((r.lumCount || 0) > 0) {
+ items.push({ key: 'luminaria', nombre: r.lumName || 'Luminaria / spot', cantidad: r.lumCount, unidad: 'pieza' });
+ }
+ return { sectionId: 'plafon', modulo: 'Plafón', titulo: r.sistemaNombre + ' ' + dispArea(r.geom.area), items, cantidadManoObra: Number(r.geom.area.toFixed(2)) };
  }
  if (r.type === 'tablaroca_muro') {
  return {
+ sectionId: 'tablaroca_muro',
  modulo: 'Muros de Tablaroca',
  titulo: 'Muro Tablaroca ' + dispArea(r.areaCara),
  items: [
@@ -1005,6 +1906,15 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  cantidadManoObra: Number(r.areaCara.toFixed(2))
  };
  }
+ if (r.type === 'especiales') {
+ return {
+ sectionId: 'especiales',
+ modulo: 'Trabajos Especiales',
+ titulo: 'Trabajos Especiales (' + r.zoneCount + ' zonas)',
+ items: r.costItems || [],
+ cantidadManoObra: Number((r.totalArea || 0).toFixed(2))
+ };
+ }
  // Muros / Acabados
  const tipo = r.acabadoTipo || 'todos';
  const mItems = [];
@@ -1014,7 +1924,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (tipo === 'todos' || tipo === 'pintura') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: Math.max(1, Math.ceil((r.litrosPintura || 0) / 19)), unidad: 'cubeta' });
  if (tipo === 'todos' || tipo === 'impermeabilizante') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: Math.max(1, Math.ceil((r.litrosImpermeabilizante || 0) / 19)), unidad: 'cubeta' });
  if ((r.piezasEsquinero || 0) > 0) mItems.push({ key: 'esquineros', nombre: 'Esquineros 2.44 m', cantidad: r.piezasEsquinero, unidad: 'pieza' });
- return { modulo: 'Muros / Acabados', titulo: 'Muros ' + dispArea(r.areaTotalAcabados), items: mItems, cantidadManoObra: Number((r.areaTotalAcabados || 0).toFixed(2)) };
+ return { sectionId: 'muros', modulo: 'Muros / Acabados', titulo: 'Muros ' + dispArea(r.areaTotalAcabados), items: mItems, cantidadManoObra: Number((r.areaTotalAcabados || 0).toFixed(2)) };
  }
 
  async function openCostReviewThenReport(reportObj) {
@@ -1035,40 +1945,43 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const r = state.activeReport; if (!r) return;
  const now = new Date(), folio = `90G-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getTime()).slice(-4)}`;
  const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
- const prof = state.profile.nombre || 'Profesional de Obra', emp = state.profile.empresa || '90 Grados — Precisión en Obra';
+ const prof = state.profile.nombre || 'Profesional de Obra';
  const tel = [state.profile.tel, state.profile.telEmpresa].filter(Boolean).join(' / ') || 'Local';
- let rows = '', diag = '', dict = '', wa = `*INFORME TÉCNICO 90 GRADOS (HÍBRIDA BETA)*\nFolio: ${folio}\nFecha: ${fecha}\n`;
+ let rows = '', diagHtml = '', dict = '';
+ let wa = `*90 Grados*\nPrecisión en obra\nFolio: ${folio}\nFecha: ${fecha}\n`;
  if (cli) wa += `Cliente: ${cli}\n`;
  if (esp) wa += `Espacio: ${esp}\n`;
 
  if (r.type === 'piso') {
- diag = renderRoomSVG(r.geom, { light: true, tileW: r.tile.w / 100, tileL: r.tile.l / 100, mode: 'piso' });
- const entTxt = r.desnivelCm > 0 ? `${fmtMoney(r.presupuestoEntortado)} (${dispSmall(r.desnivelCm, 1)} / ${dispVol(r.volEntortadoM3)})` : 'No requiere';
+ diagHtml = `<section class="rpt-diagram">${renderRoomSVG(r.geom, { light: true, tileW: r.tile.w / 100, tileL: r.tile.l / 100, mode: 'piso' })}</section>`;
+ const entTxt = r.desnivelCm > 0 ? (r.hasEntPrice ? `${fmtMoney(r.presupuestoEntortado)} (${dispSmall(r.desnivelCm, 1)} / ${dispVol(r.volEntortadoM3)})` : `${dispSmall(r.desnivelCm, 1)} (${dispVol(r.volEntortadoM3)})`) : 'No requiere';
  rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
  <tr><td>Superficie real</td><td><strong>${dispArea(r.geom.area)}</strong></td></tr>
  <tr><td>Descuadre máximo</td><td><strong>${dispSmall(r.geom.descuadreMaxCm, 1)}</strong> — ${esc(r.geom.status.label)}</td></tr>
  <tr><td>Formato y merma (${r.mermaPct}%)</td><td>${esc(r.tile.name)} | ${r.piezas} pzas (${r.cajas} cajas)</td></tr>
  <tr><td>Entortado por desnivel</td><td><strong>${entTxt}</strong></td></tr>
  <tr><td>Zoclo y adhesivo</td><td>Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos (20 kg) | Llana: ${esc(r.tile.llana)}</td></tr>`;
- dict = `Superficie evaluada de ${dispArea(r.geom.area)} con descuadre máximo de ${dispSmall(r.geom.descuadreMaxCm, 1)}. Trazar Hilo Maestro y aplicar ${r.mermaPct}% de merma.${r.desnivelCm > 0 ? ` Entortado estimado en ${fmtMoney(r.presupuestoEntortado)}.` : ''}`;
+ dict = `Superficie evaluada de ${dispArea(r.geom.area)} con descuadre máximo de ${dispSmall(r.geom.descuadreMaxCm, 1)}. Trazar Hilo Maestro y aplicar ${r.mermaPct}% de merma.${r.desnivelCm > 0 && r.hasEntPrice ? ` Entortado estimado en ${fmtMoney(r.presupuestoEntortado)}.` : ''}`;
  wa += `\n• Área: ${dispArea(r.geom.area)}\n• Descuadre: ${dispSmall(r.geom.descuadreMaxCm, 1)}\n• Material: ${r.piezas} pzas (${r.cajas} cajas)\n• Entortado: ${entTxt}\n• Zoclo: ${dispLen(r.zocloMl)} | Adhesivo: ${r.sacos} sacos`;
  } else if (r.type === 'plafon') {
- diag = renderRoomSVG(r.geom, { light: true, mode: 'plafon', antiCut: r.antiCut });
+ diagHtml = `<section class="rpt-diagram">${renderRoomSVG(r.geom, { light: true, mode: 'plafon', antiCut: r.antiCut, lightGrid: r.lightGrid, lumType: r.lumType })}</section>`;
+ const lumRow = (r.lumCount || 0) > 0
+ ? `<tr><td>Spots / Luminarias</td><td><strong>${r.lumCount} × ${esc(r.lumName)}</strong><br>${esc(r.lightGrid.layout)} | Sep: ${r.lightGrid.dx > 0 ? dispLen(r.lightGrid.dx) : 'centro'} × ${r.lightGrid.dy > 0 ? dispLen(r.lightGrid.dy) : 'centro'} | Muro al 1er eje: ${dispLen(r.lightGrid.mx)} × ${dispLen(r.lightGrid.my)}</td></tr>`
+ : '';
  rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
  <tr><td>Sistema</td><td><strong>${esc(r.sistemaNombre)}</strong></td></tr>
  <tr><td>Superficie real</td><td><strong>${dispArea(r.geom.area)}</strong> | Descuadre: ${dispSmall(r.geom.descuadreMaxCm, 1)}</td></tr>
  <tr><td>Anti-Cuchillas</td><td>Ancho: ${dispSmall(r.antiCut.x.edgeCm, 1)} | Largo: ${dispSmall(r.antiCut.y.edgeCm, 1)}</td></tr>
+ ${lumRow}
  <tr><td>Materiales</td><td><ul>${r.materials.map((m) => `<li>${m}</li>`).join('')}</ul></td></tr>`;
- dict = `Modulación simétrica Anti-Cuchillas con remates de ${dispSmall(r.antiCut.x.edgeCm, 1)} × ${dispSmall(r.antiCut.y.edgeCm, 1)}.`;
- wa += `\n• ${r.sistemaNombre}: ${dispArea(r.geom.area)}\n• ${r.mainQtyLabel}: ${r.mainQtyVal}\n• Remates: ${dispSmall(r.antiCut.x.edgeCm, 1)} × ${dispSmall(r.antiCut.y.edgeCm, 1)}`;
+ dict = `Modulación simétrica Anti-Cuchillas con remates de ${dispSmall(r.antiCut.x.edgeCm, 1)} × ${dispSmall(r.antiCut.y.edgeCm, 1)}.${(r.lumCount || 0) > 0 ? ` Distribución pareja de ${r.lumCount} luminarias (${r.lightGrid.layout}).` : ''}`;
+ wa += `\n• ${r.sistemaNombre}: ${dispArea(r.geom.area)}\n• ${r.mainQtyLabel}: ${r.mainQtyVal}\n• Remates: ${dispSmall(r.antiCut.x.edgeCm, 1)} × ${dispSmall(r.antiCut.y.edgeCm, 1)}${(r.lumCount || 0) > 0 ? `\n• Luminarias: ${r.lumCount} × ${r.lumName} (${r.lightGrid.layout})` : ''}`;
  } else if (r.type === 'tablaroca_muro') {
- const nStuds = Math.min(10, Math.max(4, Math.ceil(r.largo / r.sepPoste)));
- let studs = '';
- for (let k = 0; k <= nStuds; k++) {
- const sx = 40 + (420 * k) / nStuds;
- studs += `<line x1="${sx.toFixed(1)}" y1="18" x2="${sx.toFixed(1)}" y2="112" stroke="#0284C7" stroke-width="2"/>`;
- }
- diag = `<svg viewBox="0 0 500 130"><rect width="500" height="130" fill="#FFF"/><rect x="40" y="18" width="420" height="94" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>${studs}<line x1="40" y1="18" x2="460" y2="18" stroke="#D4AF37" stroke-width="3"/><line x1="40" y1="112" x2="460" y2="112" stroke="#D4AF37" stroke-width="3"/><text x="250" y="126" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">${dispLen(r.largo)} × ${dispLen(r.alto)} · ${r.caras} cara(s) · Cal. ${r.calibre}</text></svg>`;
+ diagHtml = `<section class="rpt-diagram">${renderMuroElevationSVG({
+ largo: r.largo, alto: r.alto,
+ title: `ALZADO MURO TABLAROCA · ${r.caras} CARA(S) · CAL. ${r.calibre}`,
+ studsSep: r.sepPoste, angulo: r.angulo, light: true
+ })}</section>`;
  rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
  <tr><td>Dimensiones del muro</td><td><strong>${dispLen(r.largo)} × ${dispLen(r.alto)}</strong> (${dispArea(r.areaCara)})</td></tr>
  <tr><td>Descuadre y ángulo</td><td><strong>${dispSmall(r.descuadreTotalCm, 1)}</strong> (Ángulo ${fmt(r.angulo, 1)}°)</td></tr>
@@ -1083,8 +1996,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  </ul></td></tr>`;
  dict = r.dondeEmpezar;
  wa += `\n• Muro Tablaroca: ${dispLen(r.largo)} × ${dispLen(r.alto)} (${dispArea(r.areaCara)})\n• Descuadre: ${dispSmall(r.descuadreTotalCm, 1)} (${fmt(r.angulo, 1)}°)\n• Hojas: ${r.hojas} | Canales: ${r.canales} | Postes: ${r.postes}\n• Cinta: ${r.cintaRollos} rollo(s) | Pasta: ${r.pastaCubetas} cub. | Tornillos: ~${r.tornillosPzas}\n• Inicio: ${r.dondeEmpezar}`;
+ } else if (r.type === 'especiales') {
+ diagHtml = renderMultiDiagramsReportHtml(buildEspecialesDiagrams(r, true));
+ rows = `<tr><th>Zona</th><th>Materiales y Especificación</th></tr>` +
+ (r.blocks || []).map((b) => `<tr><td><strong>${esc(b.title)}</strong></td><td><ul>${b.lines.map((l) => `<li>${l}</li>`).join('')}</ul></td></tr>`).join('');
+ dict = `Cuantificación de proyecto personalizado con ${r.zoneCount} zona(s) activa(s) y superficie combinada de ${dispArea(r.totalArea)}.${r.lumCount > 0 ? ` Incluye ${r.lumCount} × ${r.lumName}.` : ''}`;
+ wa += `\n• Trabajos Especiales: ${r.zoneCount} zona(s) | ${dispArea(r.totalArea)}${r.lumCount > 0 ? `\n• Luminarias: ${r.lumCount} × ${r.lumName}` : ''}`;
  } else {
- diag = `<svg viewBox="0 0 500 130"><rect width="500" height="130" fill="#FFF"/><rect x="20" y="15" width="180" height="95" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/><rect x="65" y="38" width="50" height="45" fill="#FFF" stroke="#0284C7" stroke-dasharray="4 2"/><rect x="270" y="22" width="55" height="88" fill="#E2E8F0" stroke="#0F172A"/><circle cx="400" cy="66" r="38" fill="#E2E8F0" stroke="#0F172A"/></svg>`;
+ diagHtml = renderMultiDiagramsReportHtml(buildMurosDiagrams(r, true));
  rows = `<tr><th>Concepto</th><th>Resultado</th></tr>
  <tr><td>Criterio</td><td>${r.criterio === 'descontar' ? 'Descontando vanos' : 'Medir parejo'}</td></tr>
  <tr><td>Área neta total</td><td><strong>${dispArea(r.areaTotalAcabados)}</strong> (Bruta ${dispArea(r.areaBrutaMuros)})</td></tr>
@@ -1100,16 +2019,24 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  state.waText = wa;
  $('report-sheet').innerHTML = `
  <header class="rpt-header">
- <div class="rpt-brand"><img src="./icon-192.png" alt="" class="brand-img-rpt"><div><h1>${esc(emp)}</h1><p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
+ <div class="rpt-brand"><img src="./icon-192.png" alt="" class="brand-img-rpt"><div><h1>90 Grados</h1><p class="rpt-brand-sub">Precisión en obra</p>${state.profile.empresa ? `<p><strong>Empresa:</strong> ${esc(state.profile.empresa)}</p>` : ''}<p><strong>Profesional:</strong> ${esc(prof)}</p><p><strong>Tel:</strong> ${esc(tel)}</p></div></div>
  <div class="rpt-meta"><p><strong>FOLIO:</strong> ${folio}</p><p><strong>FECHA:</strong> ${fecha}</p></div>
  </header>
  <section class="rpt-client-box"><div><strong>Cliente:</strong> ${esc(cli || 'General')}</div><div><strong>Espacio:</strong> ${esc(esp || 'Área de obra')}</div></section>
- <section class="rpt-diagram">${diag}</section>
+ ${diagHtml}
  <table class="rpt-table">${rows}</table>
  ${costosHtml}
  <section class="rpt-dictamen"><strong>Dictamen Técnico:</strong> ${esc(dict)}</section>
- <footer class="rpt-footer">Documento técnico generado con 90 Grados (Híbrida Beta) — Herramienta de Precisión en Obra</footer>`;
+ <footer class="rpt-footer"><strong>90 Grados</strong><span>Precisión en obra</span></footer>`;
  openModal('report-modal');
+ }
+
+ function selectLuminaireCard(containerId, lumKey, target) {
+ const wrap = $(containerId);
+ if (!wrap) return;
+ wrap.querySelectorAll('.lum-card').forEach((b) => b.classList.toggle('active', b.dataset.lum === lumKey));
+ if (target === 'plaf') state.plafLumType = lumKey;
+ else state.espLumType = lumKey;
  }
 
  function openModal(modalId) {
@@ -1129,6 +2056,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  document.querySelectorAll('.module-view').forEach((v) => v.classList.toggle('active', v.id === viewId));
  const activeBtn = document.querySelector(`#${viewId} .subtab-btn.active`);
  state.currentSubtab = activeBtn ? activeBtn.dataset.subtab : '';
+ mountAllSectionPriceCards();
  refreshSceneBackground();
  window.scrollTo({ top: 0, behavior: 'smooth' });
  }
@@ -1172,7 +2100,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const tipo = $('fb-tipo').value;
  const detalle = $('fb-detalle').value.trim();
  const remitente = state.profile.nombre || state.profile.empresa || 'Usuario de 90 Grados';
- const subject = `90 Grados (Híbrida Beta) — ${tipo}`;
+ const subject = `90 Grados — ${tipo}`;
  const body = `${subject}\nDe: ${remitente}\nPantalla: ${state.currentView}\n\n${detalle}`;
  return { subject, body };
  };
@@ -1194,6 +2122,23 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  closeModal('feedback-modal');
  };
  }
+ }
+
+ function mountAllSectionPriceCards() {
+ if (!window.Precios90 || typeof window.Precios90.renderizarTarjetaPreciosSeccion !== 'function') return;
+ const defs = [
+ { el: 'price-card-piso', sectionId: 'piso', titulo: 'Precios de Piso (Material y Mano de Obra)', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
+ { el: 'price-card-plafon', sectionId: 'plafon', titulo: 'Precios de Plafón (Material y Mano de Obra)', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
+ { el: 'price-card-tablaroca-muro', sectionId: 'tablaroca_muro', titulo: 'Precios de Muro de Tablaroca', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
+ { el: 'price-card-muros', sectionId: 'muros', titulo: 'Precios de Muros y Acabados', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
+ { el: 'price-card-especiales', sectionId: 'especiales', titulo: 'Precios de Trabajos Especiales', labelMaterial: 'Precio de material (MXN)', labelManoObra: 'Precio de mano de obra (MXN)' }
+ ];
+ defs.forEach((d) => {
+ const host = $(d.el);
+ if (host) {
+ window.Precios90.renderizarTarjetaPreciosSeccion(host, { ...d, forceInitialLock: true });
+ }
+ });
  }
 
  function bindEvents() {
@@ -1236,14 +2181,49 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  else { state.pinBuffer = ''; $('lock-status').textContent = 'PIN incorrecto'; }
  };
 
+ // Piso
  $('piso-formato').onchange = (e) => $('piso-custom-dims').classList.toggle('hidden', e.target.value !== 'custom');
+ const saveEntortadoInputs = () => {
+ writeLS(KEYS.ENTORTADO, {
+ precioM2: $('piso-entortado-precio-m2').value,
+ recargoCm: $('piso-entortado-recargo-cm').value
+ });
+ };
+ $('piso-entortado-precio-m2').addEventListener('input', saveEntortadoInputs);
+ $('piso-entortado-recargo-cm').addEventListener('input', saveEntortadoInputs);
  $('btn-calc-piso').onclick = () => calculatePiso(true);
  $('btn-piso-report').onclick = () => openCostReviewThenReport(state.lastPiso);
+
+ // Plafón + Luminarias
+ if ($('plaf-lum-catalogo')) {
+ $('plaf-lum-catalogo').querySelectorAll('.lum-card').forEach((btn) => {
+ btn.onclick = () => {
+ selectLuminaireCard('plaf-lum-catalogo', btn.dataset.lum, 'plaf');
+ if (state.lastPlafon) calculatePlafon(false);
+ };
+ });
+ }
  $('btn-calc-plafon').onclick = () => calculatePlafon(true);
  $('btn-plafon-report').onclick = () => openCostReviewThenReport(state.lastPlafon);
  $('btn-calc-tablaroca-muro').onclick = () => calculateTablarocaMuro(true);
  if ($('btn-tr-muro-report')) $('btn-tr-muro-report').onclick = () => openCostReviewThenReport(state.lastTablarocaMuro);
 
+ // Trabajos Especiales
+ ['esp-chk-muro', 'esp-chk-medio', 'esp-chk-techo', 'esp-chk-col', 'esp-chk-piso', 'esp-col-tipo', 'esp-piso-acabado'].forEach((id) => {
+ if ($(id)) $(id).onchange = syncEspecialesZoneUI;
+ });
+ if ($('esp-lum-catalogo')) {
+ $('esp-lum-catalogo').querySelectorAll('.lum-card').forEach((btn) => {
+ btn.onclick = () => {
+ selectLuminaireCard('esp-lum-catalogo', btn.dataset.lum, 'esp');
+ if (state.lastEspeciales) calculateEspeciales(false);
+ };
+ });
+ }
+ if ($('btn-calc-especiales')) $('btn-calc-especiales').onclick = () => calculateEspeciales(true);
+ if ($('btn-esp-report')) $('btn-esp-report').onclick = () => openCostReviewThenReport(state.lastEspeciales);
+
+ // Muros
  document.querySelectorAll('input[name="muro-criterio"]').forEach((r) => { r.onchange = recalcMuros; });
  if ($('muro-acabado-tipo')) {
  $('muro-acabado-tipo').onchange = () => {
@@ -1254,11 +2234,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  recalcMuros();
  };
  }
- if ($('muro-modo-medicion')) $('muro-modo-medicion').onchange = updateMuroModoUI;
+ if ($('muro-modo-medicion')) $('muro-modo-medicion').onchange = () => { updateMuroModoUI(); recalcMuros(); };
  if ($('muro-misma-altura')) $('muro-misma-altura').onchange = updateMuroMismaAlturaUI;
  ['muro-alto-gen', 'muro-l-frente', 'muro-a-frente', 'muro-l-fondo', 'muro-a-fondo',
- 'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der'
- ].forEach((id) => { if ($(id)) $(id).addEventListener('input', updateMuroCuartoPreview); });
+ 'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der', 'muro-largo', 'muro-alto'
+ ].forEach((id) => { if ($(id)) $(id).addEventListener('input', () => { updateMuroCuartoPreview(); recalcMuros(); }); });
 
  $('col-sumar-acabado').onchange = recalcMuros;
  $('col-tipo').onchange = (e) => { const r = e.target.value === 'redonda'; $('col-dims-cuad').classList.toggle('hidden', r); $('col-dims-red').classList.toggle('hidden', !r); };
@@ -1270,13 +2250,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const d = readCuartoMurosData();
  if (d.areaMuros <= 0) return toast('Ingresa el largo y la altura de los muros del cuarto.');
  const nombre = baseName || `Cuarto ${state.murosItems.length + 1}`;
+ state.murosItems.push({ nombre, kind: 'cuarto_meta', largo: d.avgW || 1, ancho: d.avgL || 1, alto: d.avgH || 2.6, area: 0 });
  d.lados.forEach((m) => {
  if (m.l > 0 && m.a > 0) {
- state.murosItems.push({ nombre: `${nombre} — ${m.label}`, largo: m.l, alto: m.a, area: m.l * m.a });
+ state.murosItems.push({ nombre: `${nombre} — ${m.label}`, kind: 'muro', largo: m.l, alto: m.a, area: m.l * m.a });
  }
  });
  if (modo === 'cuarto_con_techo' && d.areaTecho > 0) {
- state.murosItems.push({ nombre: `${nombre} — Techo`, largo: d.avgW, alto: d.avgL, area: d.areaTecho });
+ state.murosItems.push({ nombre: `${nombre} — Techo`, kind: 'techo', largo: d.avgW, alto: d.avgL, area: d.areaTecho });
  }
  $('muro-nombre').value = '';
  ['muro-l-frente', 'muro-a-frente', 'muro-l-fondo', 'muro-a-fondo', 'muro-l-izq', 'muro-a-izq', 'muro-l-der', 'muro-a-der'].forEach((id) => {
@@ -1290,31 +2271,32 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  const l = inToM(parseFloat($('muro-largo').value)), a = inToM(parseFloat($('muro-alto').value));
  if (!(l > 0 && a > 0)) return toast('Medidas inválidas');
- const defName = modo === 'solo_techo' ? `Techo / Losa ${state.murosItems.length + 1}` : `Muro ${state.murosItems.length + 1}`;
- state.murosItems.push({ nombre: baseName || defName, largo: l, alto: a, area: l * a });
+ const isTecho = modo === 'solo_techo';
+ const defName = isTecho ? `Techo / Losa ${state.murosItems.length + 1}` : `Muro ${state.murosItems.length + 1}`;
+ state.murosItems.push({ nombre: baseName || defName, kind: isTecho ? 'techo' : 'muro', largo: l, alto: a, area: l * a });
  $('muro-nombre').value = ''; $('muro-largo').value = ''; $('muro-alto').value = '';
  renderMurosLists(); recalcMuros();
  };
  $('btn-add-vano').onclick = () => {
  const w = inToM(parseFloat($('vano-ancho').value)), h = inToM(parseFloat($('vano-alto').value)), k = Math.max(1, parseInt($('vano-cant').value, 10) || 1), t = $('vano-tipo').value;
  if (!(w > 0 && h > 0)) return toast('Medidas inválidas');
- state.vanosItems.push({ nombre: $('vano-nombre').value.trim() || t, tipo: t, cant: k, areaTotal: w * h * k, boquillaTotal: (t === 'puerta' ? 2 * h + w : 2 * h + 2 * w) * k });
+ state.vanosItems.push({ nombre: $('vano-nombre').value.trim() || t, tipo: t, ancho: w, alto: h, cant: k, areaTotal: w * h * k, boquillaTotal: (t === 'puerta' ? 2 * h + w : 2 * h + 2 * w) * k });
  renderMurosLists(); recalcMuros();
  };
  $('btn-add-col').onclick = () => {
  const t = $('col-tipo').value, h = inToM(parseFloat($('col-alto').value)), k = Math.max(1, parseInt($('col-cant').value, 10) || 1);
  if (!(h > 0)) return toast('Altura inválida');
- let per = 0, sec = 0, ar = 0;
+ let per = 0, sec = 0, ar = 0, aVal = 0, bVal = 0, dVal = 0;
  if (t === 'cuadrada') {
- const a = inToM(parseFloat($('col-lado-a').value)), b = inToM(parseFloat($('col-lado-b').value));
- if (!(a > 0 && b > 0)) return toast('Lados inválidos');
- per = 2 * (a + b); sec = a * b; ar = 4 * h;
+ aVal = inToM(parseFloat($('col-lado-a').value)); bVal = inToM(parseFloat($('col-lado-b').value));
+ if (!(aVal > 0 && bVal > 0)) return toast('Lados inválidos');
+ per = 2 * (aVal + bVal); sec = aVal * bVal; ar = 4 * h;
  } else {
- const d = inToM(parseFloat($('col-diametro').value));
- if (!(d > 0)) return toast('Diámetro inválido');
- per = Math.PI * d; sec = Math.PI * (d / 2) ** 2;
+ dVal = inToM(parseFloat($('col-diametro').value));
+ if (!(dVal > 0)) return toast('Diámetro inválido');
+ per = Math.PI * dVal; sec = Math.PI * (dVal / 2) ** 2;
  }
- state.colsItems.push({ tipo: t, alto: h, cant: k, areaLateral: per * h * k, volumen: sec * h * k, aristasMl: ar * k });
+ state.colsItems.push({ tipo: t, alto: h, cant: k, a: aVal, b: bVal, d: dVal, areaLateral: per * h * k, volumen: sec * h * k, aristasMl: ar * k });
  renderMurosLists(); recalcMuros();
  };
  $('btn-muros-report').onclick = () => {
@@ -1332,6 +2314,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  openCostReviewThenReport(state.lastMuros);
  };
 
+ // Foto calibrada
  $('foto-muro-input').onchange = (e) => { const f = e.target.files[0]; if (!f) return; $('foto-muro-name').textContent = f.name; loadFileImg(f, (im) => { state.calibPhoto = { img: im, refPts: [], wallPts: [], lastResult: null }; drawCalibCanvas(); }); };
  $('ref-preset').onchange = (e) => { if (e.target.value !== 'custom') $('ref-meters').value = isImp() ? (parseFloat(e.target.value) * FT_PER_M).toFixed(2) : e.target.value; updateCalibStatus(); };
  $('ref-meters').oninput = updateCalibStatus;
@@ -1346,13 +2329,13 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('btn-foto-reset').onclick = () => { state.calibPhoto.refPts = []; state.calibPhoto.wallPts = []; drawCalibCanvas(); };
  $('btn-foto-to-list').onclick = () => {
  const r = state.calibPhoto.lastResult; if (!r) return;
- state.murosItems.push({ nombre: `Muro Foto ${state.murosItems.length + 1}`, largo: r.estW, alto: r.estH, area: r.areaM2 });
+ state.murosItems.push({ nombre: `Muro Foto ${state.murosItems.length + 1}`, kind: 'muro', largo: r.estW, alto: r.estH, area: r.areaM2 });
  renderMurosLists(); recalcMuros(); switchSubtab('muros', 'muros-rapidas'); toast('Agregado');
  };
  $('btn-foto-report').onclick = () => {
  const r = state.calibPhoto.lastResult; if (!r) return;
  const sM = state.murosItems, sV = state.vanosItems, sC = state.colsItems, sL = state.lastMuros;
- state.murosItems = [{ nombre: 'Muro Foto Calibrada', largo: r.estW, alto: r.estH, area: r.areaM2 }];
+ state.murosItems = [{ nombre: 'Muro Foto Calibrada', kind: 'muro', largo: r.estW, alto: r.estH, area: r.areaM2 }];
  state.vanosItems = []; state.colsItems = [];
  recalcMuros();
  const rptCopy = state.lastMuros;
@@ -1361,6 +2344,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  openCostReviewThenReport(rptCopy);
  };
 
+ // IA Chat
  $('ai-chat-form').onsubmit = async (e) => {
  e.preventDefault();
  const q = $('ai-input').value.trim(); if (!q) return;
@@ -1379,6 +2363,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  };
  $('btn-clear-chat').onclick = () => { state.chat = []; writeLS(KEYS.CHAT, []); renderChatLog(); };
 
+ // Ajustes
  document.querySelectorAll('#theme-selector .theme-card').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
  $('cfg-ai-provider').onchange = (e) => $('cfg-ai-url-wrap').classList.toggle('hidden', e.target.value !== 'custom');
  $('btn-save-ai').onclick = () => {
@@ -1413,7 +2398,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('btn-dl-icon-512').onclick = () => downloadDataUrl(state.icons.png512, 'icon-512.png');
  $('btn-open-privacy').onclick = () => {
  $('info-modal-title').textContent = 'Privacidad Online y Offline';
- $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas "IA de Obra", se envía esa consulta a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos privados de clientes.</li></ul>`;
+ $('info-modal-body').innerHTML = `<p>Todos tus membretes, medidas, precios, presupuestos y fotos permanecen <strong>únicamente en tu teléfono</strong>.</p><ul><li><strong>Sin internet:</strong> Ningún dato sale del dispositivo.</li><li><strong>Con internet:</strong> Solo si tú pulsas "Chat en obra", se envía esa consulta a Google Gemini (o al proveedor que configures).</li><li><strong>Plan gratis de Gemini:</strong> Google puede usar lo que envías para mejorar sus productos. No envíes datos privados de clientes.</li></ul>`;
  openModal('info-modal');
  };
  $('btn-open-install').onclick = () => {
@@ -1439,11 +2424,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  function initPrecios90() {
  if (!window.Precios90) return;
- const syncEntortadoInput = () => {
- const precios = window.Precios90.obtenerPreciosEstado();
- if (precios && precios.entortado && $('piso-entortado-precio-m2')) {
- $('piso-entortado-precio-m2').value = precios.entortado.price;
- }
+ const refreshRefTable = () => {
  if ($('g90-ref-table-wrap')) {
  $('g90-ref-table-wrap').innerHTML = window.Precios90.generarTablaReferenciaHtml();
  }
@@ -1455,42 +2436,19 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if ($('g90-selector-estado-ajustes')) {
  window.Precios90.renderizarSelectorEstado($('g90-selector-estado-ajustes'), { selectId: 'g90-estado-cfg' });
  }
- if ($('cfg-precios-url')) {
- $('cfg-precios-url').value = window.Precios90.obtenerUrlRemota() || '';
- }
- if ($('btn-save-precios-url')) {
- $('btn-save-precios-url').onclick = () => {
- window.Precios90.configurarUrlRemota($('cfg-precios-url').value.trim());
- toast('URL de precios guardada');
- };
- }
- if ($('btn-check-precios-now')) {
- $('btn-check-precios-now').onclick = async () => {
- const res = await window.Precios90.verificarActualizacionRemota();
- toast(res.updated ? 'Precios actualizados (v' + res.version + ')' : (res.meta ? res.meta.message : 'Sin cambios'));
- syncEntortadoInput();
- };
+
+ // Restaurar SOLO los precios de entortado que el usuario haya guardado previamente (nunca fijos)
+ const entSaved = readLS(KEYS.ENTORTADO, null);
+ if (entSaved) {
+ if ($('piso-entortado-precio-m2') && entSaved.precioM2 != null) $('piso-entortado-precio-m2').value = entSaved.precioM2;
+ if ($('piso-entortado-recargo-cm') && entSaved.recargoCm != null) $('piso-entortado-recargo-cm').value = entSaved.recargoCm;
  }
 
- window.addEventListener('precios90:actualizado', (e) => {
- syncEntortadoInput();
- if (state.lastPiso) calculatePiso(false);
- if (e && e.detail && e.detail.estadoNombre) {
- toast('Precios locales: ' + e.detail.estadoNombre);
- }
+ window.addEventListener('precios90:seccion', () => {
+ refreshRefTable();
  });
-
- syncEntortadoInput();
- // Verificación silenciosa en red: solo descarga/actualiza si hay versión más nueva o alza.
- if (navigator.onLine) {
- const remoteUrl = window.Precios90.obtenerUrlRemota();
- window.Precios90.verificarActualizacionRemota(remoteUrl || './precios-estados.json').then((res) => {
- if (res && res.updated) {
- syncEntortadoInput();
- toast('Precios actualizados a v' + res.version);
- }
- }).catch(() => {});
- }
+ mountAllSectionPriceCards();
+ refreshRefTable();
  }
 
  function syncCfgUI() {
@@ -1521,6 +2479,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  syncCfgUI();
  updateMuroModoUI();
  updateMuroMismaAlturaUI();
+ syncEspecialesZoneUI();
  renderMurosLists();
  recalcMuros();
  renderHistory();
