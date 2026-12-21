@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es-MX">
 <head>
+  <script>(function(){try{var t=localStorage.getItem('90g_theme')||'piso';if(['piso','tablaroca','albanileria','ingenieria'].indexOf(t)===-1)t='piso';document.documentElement.setAttribute('data-90g-theme',t);}catch(_){}})();</script>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
  <meta name="theme-color" content="#0D131F">
@@ -14,10 +15,12 @@
  <link id="app-favicon" rel="icon" type="image/png" href="./icon-192.png">
  <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png">
  <link rel="stylesheet" href="./styles.css">
-<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<link rel="stylesheet" href="90g-theme-estilizado.css" />
+</head>
 <body class="theme-ingenieria">
  <div id="theme-bg-layer" class="theme-bg-layer" aria-hidden="true"></div>
  <div class="bg-scrim" aria-hidden="true"></div>
+
  <!-- 1. SPLASH SCREEN -->
  <section id="splash-screen" class="overlay-screen" aria-label="Cargando 90 Grados">
  <div class="splash-card">
@@ -29,6 +32,7 @@
  <div class="splash-bar-track"><div class="splash-bar-fill"></div></div>
  </div>
  </section>
+
  <!-- 2. ONBOARDING INICIAL -->
  <section id="onboarding-screen" class="overlay-screen hidden" aria-label="Bienvenida">
  <div class="overlay-card">
@@ -41,6 +45,7 @@
  <p class="brand-sub-inline">Precisión en obra</p>
  </div>
  </div>
+
  <div class="mode-info-grid">
  <div class="mode-pill">
  <strong>Sin Internet (Offline 100%)</strong>
@@ -51,9 +56,11 @@
  <small>Activa el Asistente IA experto en obra.</small>
  </div>
  </div>
+
  <div class="privacy-notice">
  <strong>Aviso de Privacidad Transparente:</strong> Todos tus datos personales, membretes, medidas y presupuestos se guardan <u>únicamente en tu teléfono</u> y nunca se comparten. Solo cuando decidas usar las funciones de IA en modo Online se enviarán las consultas necesarias al motor de IA que configures.
  </div>
+
  <form id="onboarding-form" class="form-stack">
  <label class="field"><span>Nombre o apodo (opcional)</span><input type="text" id="ob-nombre" placeholder="Ej. Maestro Juan Pérez" autocomplete="name"></label>
  <label class="field"><span>Teléfono personal (opcional)</span><input type="tel" id="ob-tel" placeholder="Ej. 55 1234 5678" autocomplete="tel"></label>
@@ -66,6 +73,7 @@
  </form>
  </div>
  </section>
+
  <!-- 3. BLOQUEO SHA-256 + WEBAUTHN -->
  <section id="lock-screen" class="overlay-screen hidden" aria-label="Acceso protegido">
  <div class="overlay-card lock-card">
@@ -100,6 +108,7 @@
  </div>
  </div>
  </section>
+
  <!-- 4. INTERFAZ PRINCIPAL -->
  <div id="app-shell" class="app-shell hidden">
  <header class="app-header">
@@ -112,6 +121,7 @@
  <span class="brand-sub">Precisión en obra</span>
  </div>
  </button>
+
  <div class="header-actions">
  <span id="offline-pill" class="offline-pill hidden">Offline</span>
  <button type="button" id="btn-open-ai" class="icon-btn ai-only" title="Chat en obra" aria-label="Asistente IA de Obra">
@@ -132,6 +142,7 @@
  </button>
  </div>
  </header>
+
  <main class="main-content">
  <!-- HOME -->
  <section id="view-home" class="module-view active">
@@ -145,7 +156,9 @@
  <button type="button" class="unit-btn" data-unit="imperial">ft / in</button>
  </div>
  </div>
+
  <div id="g90-selector-estado-host"></div>
+
  <div class="home-grid">
  <button type="button" class="home-card" data-nav="view-piso">
  <div class="home-icon">
@@ -160,6 +173,7 @@
  <small>Herón, hilo maestro, entortado y zoclo</small>
  </div>
  </button>
+
  <button type="button" class="home-card" data-nav="view-plafon">
  <div class="home-icon">
  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -173,6 +187,7 @@
  <small>Anti-cuchillas, spots/luminarias, muros y materiales</small>
  </div>
  </button>
+
  <button type="button" class="home-card" data-nav="view-muros">
  <div class="home-icon">
  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -185,6 +200,7 @@
  <small>Yeso, mortero, estuco, pintura e impermeabilizante</small>
  </div>
  </button>
+
  <button type="button" class="home-card" data-nav="view-historial">
  <div class="home-icon">
  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -197,6 +213,7 @@
  <small>Duplicado rápido, PDF tamaño carta y envío por WhatsApp</small>
  </div>
  </button>
+
  <button type="button" class="home-card home-card-featured" data-nav="view-especiales">
  <div class="home-icon">
  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -214,6 +231,7 @@
  </button>
  </div>
  </section>
+
  <!-- MÓDULO 1: PISO -->
  <section id="view-piso" class="module-view">
  <div class="module-topbar">
@@ -224,6 +242,7 @@
  </div>
  </div>
  <div class="module-header"><h2>Descuadre y Colocación de Piso</h2></div>
+
  <div id="piso-calc" class="subtab-panel active">
  <div class="card">
  <h3>1. Medidas del Cuarto (<span class="u-len">m</span>)</h3>
@@ -236,6 +255,7 @@
  <label class="field"><span>Diagonal 2 (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="piso-d2" value="5.66"></label>
  </div>
  </div>
+
  <div class="card">
  <h3>2. Formato, Desnivel y Presupuesto de Entortado</h3>
  <label class="field">
@@ -263,7 +283,9 @@
  </div>
  <button type="button" id="btn-calc-piso" class="btn btn-primary full-width mt-md">Calcular Descuadre, Entortado y Despiece</button>
  </div>
+
  <div id="price-card-piso"></div>
+
  <div id="piso-results-wrap" class="hidden">
  <div id="piso-alert-box" class="status-banner"></div>
  <div class="card">
@@ -281,6 +303,7 @@
  </div>
  </div>
  </section>
+
  <!-- MÓDULO 2: PLAFÓN Y MUROS DE TABLAROCA -->
  <section id="view-plafon" class="module-view">
  <div class="module-topbar">
@@ -295,6 +318,7 @@
  <button type="button" class="subtab-btn active" data-subtab="plafon-calc">Plafón Anti-Cuchillas</button>
  <button type="button" class="subtab-btn" data-subtab="plafon-muro-tr">Muros de Tablaroca</button>
  </div>
+
  <div id="plafon-calc" class="subtab-panel active">
  <div class="card">
  <h3>1. Medidas del Techo (<span class="u-len">m</span>)</h3>
@@ -324,6 +348,7 @@
  </label>
  </div>
  </div>
+
  <div class="card">
  <h3>3. Spots, Focos y Catálogo de Luminarias</h3>
  <label class="field">
@@ -351,7 +376,9 @@
  </div>
  <button type="button" id="btn-calc-plafon" class="btn btn-primary full-width mt-md">Calcular Modulación Anti-Cuchillas y Luminarias</button>
  </div>
+
  <div id="price-card-plafon"></div>
+
  <div id="plafon-results-wrap" class="hidden">
  <div id="plafon-alert-box" class="status-banner"></div>
  <div class="card">
@@ -369,6 +396,7 @@
  </div>
  </div>
  </div>
+
  <div id="plafon-muro-tr" class="subtab-panel">
  <div class="card">
  <h3>1. Medidas y Descuadre del Muro de Tablaroca</h3>
@@ -400,7 +428,9 @@
  </div>
  <button type="button" id="btn-calc-tablaroca-muro" class="btn btn-primary full-width mt-md">Calcular Descuadre, Inicio y Material</button>
  </div>
+
  <div id="price-card-tablaroca-muro"></div>
+
  <div id="tr-muro-results" class="card hidden">
  <div class="card-head-row">
  <h3>Descuadre, Por Dónde Empezar y Material</h3>
@@ -417,6 +447,7 @@
  </div>
  </div>
  </section>
+
  <!-- MÓDULO 3: MUROS, BOQUILLAS Y COLUMNAS -->
  <section id="view-muros" class="module-view">
  <div class="module-topbar">
@@ -431,6 +462,7 @@
  <button type="button" class="subtab-btn active" data-subtab="muros-rapidas">Medidas Rápidas</button>
  <button type="button" class="subtab-btn" data-subtab="muros-foto">Foto Calibrada</button>
  </div>
+
  <div id="muros-rapidas" class="subtab-panel active">
  <div class="card">
  <h3>Criterio de Medición y Acabado</h3>
@@ -450,6 +482,7 @@
  </select>
  </label>
  </div>
+
  <div class="card">
  <h3>1. Muros y Techos</h3>
  <div class="grid-2">
@@ -464,6 +497,7 @@
  </label>
  <label class="field"><span>Nombre</span><input type="text" id="muro-nombre" placeholder="Ej. Sala / Azotea"></label>
  </div>
+
  <!-- Modo Cuarto (4 muros: Frente, Fondo, Izquierdo, Derecho) -->
  <div id="muro-grupo-cuarto" class="mt-sm">
  <label class="checkbox-row"><input type="checkbox" id="muro-misma-altura" checked><span>Misma altura en los 4 muros</span></label>
@@ -494,14 +528,17 @@
  </div>
  <div id="muro-preview-cuarto" class="small-note mt-sm">Muros: 0.00 m² | Techo auto: 0.00 m² | Total: 0.00 m²</div>
  </div>
+
  <!-- Modo Simple (Solo techo o 1 muro) -->
  <div id="muro-grupo-simple" class="grid-2 mt-sm hidden">
  <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-largo" placeholder="4.50"></label>
  <label class="field"><span id="lbl-muro-alto-simple">Alto (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-alto" placeholder="2.60"></label>
  </div>
+
  <button type="button" id="btn-add-muro" class="btn btn-secondary full-width mt-sm">+ Agregar Cuarto / Muro / Techo</button>
  <div id="lista-muros" class="items-list mt-sm"></div>
  </div>
+
  <div class="card">
  <h3>2. Puertas y Ventanas (Vanos y Boquillas)</h3>
  <div class="grid-2">
@@ -521,6 +558,7 @@
  <button type="button" id="btn-add-vano" class="btn btn-secondary full-width mt-sm">+ Agregar Vano</button>
  <div id="lista-vanos" class="items-list mt-sm"></div>
  </div>
+
  <div class="card">
  <h3>3. Columnas Cuadradas y Redondas</h3>
  <div class="grid-3">
@@ -539,7 +577,9 @@
  <button type="button" id="btn-add-col" class="btn btn-secondary full-width mt-sm">+ Agregar Columna</button>
  <div id="lista-cols" class="items-list mt-sm"></div>
  </div>
+
  <div id="price-card-muros"></div>
+
  <div class="card">
  <div class="card-head-row">
  <h3>Resumen y Materiales de Acabado</h3>
@@ -548,11 +588,13 @@
  <div id="muros-metrics-grid" class="metrics-grid"></div>
  <div id="muros-yields" class="materials-list mt-sm"></div>
  </div>
+
  <div class="card">
  <h3>Plano Geométrico Dinámico</h3>
  <div id="muros-svg-container"></div>
  </div>
  </div>
+
  <div id="muros-foto" class="subtab-panel">
  <div class="card">
  <h3>Foto Calibrada (Algoritmo Shoelace)</h3>
@@ -584,6 +626,7 @@
  </div>
  </div>
  </section>
+
  <!-- MÓDULO 4: TRABAJOS ESPECIALES -->
  <section id="view-especiales" class="module-view">
  <div class="module-topbar">
@@ -597,6 +640,7 @@
  <h2>Trabajos Especiales</h2>
  <p class="muted-text">Asigna acabados distintos por zona, ingresa sus medidas y elige luminarias decorativas para tu proyecto.</p>
  </div>
+
  <!-- Zona 1: Muro completo -->
  <div class="esp-zone-card esp-active" id="esp-card-muro">
  <label class="esp-zone-header">
@@ -626,6 +670,7 @@
  </div>
  </div>
  </div>
+
  <!-- Zona 2: Medio muro (zócalo o lambrín) -->
  <div class="esp-zone-card" id="esp-card-medio">
  <label class="esp-zone-header">
@@ -657,6 +702,7 @@
  </label>
  </div>
  </div>
+
  <!-- Zona 3: Techo / Plafón -->
  <div class="esp-zone-card esp-active" id="esp-card-techo">
  <label class="esp-zone-header">
@@ -684,6 +730,7 @@
  </div>
  </div>
  </div>
+
  <!-- Zona 4: Columnas -->
  <div class="esp-zone-card" id="esp-card-col">
  <label class="esp-zone-header">
@@ -727,6 +774,7 @@
  </label>
  </div>
  </div>
+
  <!-- Zona 5: Piso -->
  <div class="esp-zone-card" id="esp-card-piso">
  <label class="esp-zone-header">
@@ -757,6 +805,7 @@
  </div>
  </div>
  </div>
+
  <!-- Catálogo de lámparas para salones, cubos decorativos y candelabros -->
  <div class="card">
  <h3>Catálogo de Lámparas y Luminarias Decorativas (Sin marcas)</h3>
@@ -797,8 +846,11 @@
  </button>
  </div>
  </div>
+
  <div id="price-card-especiales"></div>
+
  <button type="button" id="btn-calc-especiales" class="btn btn-primary full-width">Calcular Trabajos Especiales y Materiales</button>
+
  <div id="esp-results-wrap" class="hidden mt-md">
  <div class="card">
  <div class="card-head-row">
@@ -814,6 +866,7 @@
  </div>
  </div>
  </section>
+
  <!-- HISTORIAL -->
  <section id="view-historial" class="module-view">
  <div class="module-topbar">
@@ -823,12 +876,14 @@
  <div class="module-header"><h2>Historial y Reportes Membretados</h2></div>
  <div id="history-list" class="history-list"></div>
  </section>
+
  <!-- CONFIGURACIÓN -->
  <section id="view-ajustes" class="module-view">
  <div class="module-topbar">
  <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
  </div>
  <div class="module-header"><h2>Configuración</h2></div>
+
  <div class="card">
  <h3>Sistema de Unidades</h3>
  <div class="unit-switch full-switch">
@@ -836,6 +891,7 @@
  <button type="button" class="unit-btn" data-unit="imperial">Imperial (ft / in / ft²)</button>
  </div>
  </div>
+
  <div class="card">
  <h3>Temas</h3>
  <div class="theme-grid" id="theme-selector">
@@ -845,12 +901,14 @@
  <button type="button" class="theme-card" data-theme="piso"><span class="swatch sw-pis"></span><strong>Colocación de Piso</strong><small>Escuadra y loseta</small></button>
  </div>
  </div>
+
  <div class="card">
  <h3>Precios Personalizables Guardados en el Dispositivo</h3>
  <p class="small-note">Todos los precios se capturan directamente en cada sección (sin precios fijos precargados) y se guardan automáticamente en tu dispositivo.</p>
  <div id="g90-selector-estado-ajustes"></div>
  <div id="g90-ref-table-wrap" class="g90-ref-table-wrap mt-sm"></div>
  </div>
+
  <div class="card">
  <h3>Motor de IA Online (Opcional)</h3>
  <p class="small-note">Tu llave se guarda solo en este dispositivo para usar el Asistente IA cuando tengas internet. <strong>Gratis:</strong> crea tu clave en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (sin tarjeta) y elige Google Gemini. El plan gratis tiene límites diarios y Google puede usar lo que envías; no mandes datos privados de clientes.</p>
@@ -867,6 +925,7 @@
  <label class="field mt-sm hidden" id="cfg-ai-url-wrap"><span>URL Endpoint (compatible OpenAI)</span><input type="text" id="cfg-ai-url" placeholder="https://..."></label>
  <button type="button" id="btn-save-ai" class="btn btn-secondary full-width mt-sm">Guardar Configuración IA</button>
  </div>
+
  <div class="card">
  <h3>Perfil y Membrete</h3>
  <form id="profile-form" class="form-stack">
@@ -877,6 +936,7 @@
  <button type="submit" class="btn btn-primary">Guardar Membrete</button>
  </form>
  </div>
+
  <div class="card">
  <h3>Seguridad Local (SHA-256 + WebAuthn)</h3>
  <label class="switch-row"><span>Bloquear al iniciar</span><input type="checkbox" id="cfg-lock-enabled"></label>
@@ -888,6 +948,7 @@
  <button type="button" id="btn-save-pin" class="btn btn-secondary full-width mt-sm">Guardar / Cambiar PIN</button>
  <p id="sec-msg" class="small-note mt-sm"></p>
  </div>
+
  <div class="card">
  <h3>Sugerencias y Soporte</h3>
  <p class="small-note">
@@ -897,6 +958,7 @@
  <button type="button" id="btn-open-feedback" class="btn btn-primary">Sugerencias o Problemas</button>
  </div>
  </div>
+
  <div class="card">
  <h3>Íconos APK/IPA y Privacidad</h3>
  <div class="grid-2">
@@ -911,6 +973,7 @@
  </section>
  </main>
  </div>
+
  <!-- MODAL: SUGERENCIAS O PROBLEMAS -->
  <div id="feedback-modal" class="modal-overlay hidden">
  <div class="modal-box">
@@ -938,6 +1001,7 @@
  </form>
  </div>
  </div>
+
  <!-- MODAL: ASISTENTE IA DE OBRA -->
  <div id="ai-modal" class="modal-overlay hidden">
  <div class="modal-box modal-lg">
@@ -954,6 +1018,7 @@
  <button type="button" id="btn-clear-chat" class="btn btn-ghost small-btn mt-sm">Limpiar historial de chat</button>
  </div>
  </div>
+
  <!-- MODAL: CLIENTE ANTES DE INFORME -->
  <div id="client-prompt-modal" class="modal-overlay hidden">
  <div class="modal-box">
@@ -968,6 +1033,7 @@
  </form>
  </div>
  </div>
+
  <!-- MODAL: INFORME CARTA BLANCA -->
  <div id="report-modal" class="modal-overlay hidden">
  <div class="report-modal-wrap">
@@ -979,6 +1045,7 @@
  <article id="report-sheet" class="report-sheet"></article>
  </div>
  </div>
+
  <!-- MODAL: CONSEJOS CONTEXTUALES -->
  <div id="tips-modal" class="modal-overlay hidden">
  <div class="modal-box modal-lg">
@@ -986,6 +1053,7 @@
  <div id="tips-content" class="tips-body"></div>
  </div>
  </div>
+
  <!-- MODAL: PRIVACIDAD / GUÍA -->
  <div id="info-modal" class="modal-overlay hidden">
  <div class="modal-box modal-lg">
@@ -993,8 +1061,10 @@
  <div id="info-modal-body" class="tips-body"></div>
  </div>
  </div>
+
  <div id="toast" class="toast hidden"></div>
  <script src="./precios.js"></script>
  <script src="./app.js"></script>
+  <script defer src="90g-theme-init.js"></script>
 </body>
 </html>

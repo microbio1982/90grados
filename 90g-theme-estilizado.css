@@ -1,0 +1,159 @@
+/* 90 Grados — Hoja de temas de cristal oscuro e íconos
+ * NO modifica fórmulas, cálculos, lógica, historial, presupuestos, PDF ni botones de WhatsApp/correo.
+ * NO agrega imágenes de fondo. NO reemplaza logo principal, icon-192.png ni icon-512.png.
+ * NO integra ni muestra "Imagina Cómo se Vería" (1797818641585.png queda reservado).
+ */
+
+:root,
+[data-90g-theme="piso"],
+body.theme-piso,
+html.theme-piso {
+  --card-bg: rgba(16, 46, 39, 0.86);
+  --border-accent: #c9b06e;
+  --accent: #d4b86a;
+  --text-main: #f5f2e6;
+  --bg-solid: #081814;
+  --accent-ink: #0c1f1a;
+  --btn-secondary-bg: rgba(16, 46, 39, 0.45);
+}
+
+[data-90g-theme="tablaroca"],
+body.theme-tablaroca,
+html.theme-tablaroca {
+  --card-bg: rgba(24, 38, 54, 0.86);
+  --border-accent: #c8b072;
+  --accent: #d6bc75;
+  --text-main: #f2f4f7;
+  --bg-solid: #0e1722;
+  --accent-ink: #111c29;
+  --btn-secondary-bg: rgba(24, 38, 54, 0.45);
+}
+
+[data-90g-theme="albanileria"],
+body.theme-albanileria,
+html.theme-albanileria {
+  --card-bg: rgba(38, 34, 31, 0.88);
+  --border-accent: #c9864e;
+  --accent: #e0914f;
+  --text-main: #f5efe9;
+  --bg-solid: #171412;
+  --accent-ink: #1c1510;
+  --btn-secondary-bg: rgba(38, 34, 31, 0.48);
+}
+
+[data-90g-theme="ingenieria"],
+body.theme-ingenieria,
+html.theme-ingenieria {
+  --card-bg: rgba(19, 34, 52, 0.88);
+  --border-accent: #5fa0c4;
+  --accent: #6ec1e8;
+  --text-main: #eef5fa;
+  --bg-solid: #0b1522;
+  --accent-ink: #0a1b2b;
+  --btn-secondary-bg: rgba(19, 34, 52, 0.46);
+}
+
+html,
+body {
+  background-color: var(--bg-solid);
+  color: var(--text-main);
+}
+
+/* Tarjetas y contenedores con estilo de cristal oscuro y borde fino */
+.card,
+.module-card,
+.menu-card,
+.menu-item,
+.panel,
+.tile,
+.glass-card,
+[data-90g-card="true"] {
+  border-radius: 16px;
+  border: 1.5px solid var(--border-accent);
+  background: var(--card-bg);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--text-main);
+}
+
+/* Botones principales y secundarios con legibilidad táctil móvil */
+.btn-primary,
+button.primary,
+[data-90g-btn="primary"] {
+  background-color: var(--accent);
+  border: 1.5px solid var(--border-accent);
+  color: var(--accent-ink);
+  border-radius: 16px;
+  min-height: 46px;
+  padding: 12px 18px;
+  font-weight: 600;
+  touch-action: manipulation;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.btn-primary:active,
+button.primary:active,
+[data-90g-btn="primary"]:active {
+  transform: scale(0.98);
+  opacity: 0.92;
+}
+
+.btn-secondary,
+button.secondary,
+[data-90g-btn="secondary"],
+[data-90g-top-btn="true"] {
+  background: var(--btn-secondary-bg);
+  border: 1.5px solid var(--border-accent);
+  color: var(--text-main);
+  border-radius: 16px;
+  min-height: 44px;
+  padding: 10px 16px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  touch-action: manipulation;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.btn-secondary:active,
+button.secondary:active,
+[data-90g-btn="secondary"]:active,
+[data-90g-top-btn="true"]:active {
+  transform: scale(0.98);
+}
+
+/* Íconos PNG transparentes con sus proporciones originales */
+img.icon-90g {
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+img.icon-90g-top {
+  width: 32px;
+  height: 32px;
+}
+
+img.icon-90g-module {
+  width: 56px;
+  height: 56px;
+}
+
+img.icon-90g-chat {
+  width: 40px;
+  height: 40px;
+}
+
+/* Mantener orden explícito si el contenedor es flex o grid */
+[data-90g-order="1"] { order: 1; }
+[data-90g-order="2"] { order: 2; }
+[data-90g-order="3"] { order: 3; }
+[data-90g-order="4"] { order: 4; }
+[data-90g-order="5"] { order: 5; }
+[data-90g-order="6"] { order: 6; }
+
+/* Función futura reservada: mantener oculta si existiera marcador */
+[data-90g-reserved="como-se-veria"] {
+  display: none !important;
+}
