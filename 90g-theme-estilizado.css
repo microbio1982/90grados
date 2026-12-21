@@ -1,110 +1,168 @@
-/* 90 Grados — Temas de cristal oscuro, botones e íconos (no intrusivo) */
+/* 90 Grados — Hoja de temas, fondos, botones superiores y precios editables
+ * Conserva fórmulas, cálculos, historial, PDF, íconos PNG y orden del menú principal:
+ * 1. Descuadre y Colocación de Piso
+ * 2. Falso Plafón y Tablaroca
+ * 3. m² de Muros, Boquillas y Columnas
+ * 4. Trabajos Especiales
+ * 5. Historial y Reportes Membretados
+ */
 
 :root,
-[data-90g-theme="ingenieria"],
-body.theme-ingenieria {
-  --bg-solid: #0b1522;
-  --bg-main: #0b1522;
-  --card-bg: rgba(19, 34, 52, 0.88);
-  --bg-card: rgba(19, 34, 52, 0.88);
-  --bg-elevated: rgba(28, 48, 74, 0.92);
-  --border-accent: #5fa0c4;
-  --border: #5fa0c4;
-  --accent: #38bdf8;
-  --accent-gold: #e5c158;
-  --accent-ink: #07131f;
-  --text-main: #eef5fa;
-  --text-muted: #9eb3c7;
-  --btn-secondary-bg: rgba(19, 34, 52, 0.55);
-  --header-bg: rgba(9, 19, 32, 0.92);
-  --pill-bg: rgba(56, 189, 248, 0.14);
-}
-
-[data-90g-theme="albanileria"],
-body.theme-albanileria {
-  --bg-solid: #171412;
-  --bg-main: #171412;
-  --card-bg: rgba(38, 34, 31, 0.9);
-  --bg-card: rgba(38, 34, 31, 0.9);
-  --bg-elevated: rgba(52, 44, 38, 0.92);
-  --border-accent: #c9864e;
-  --border: #c9864e;
-  --accent: #e07f3e;
-  --accent-gold: #f0b26a;
-  --accent-ink: #1a120c;
-  --text-main: #f5efe9;
-  --text-muted: #c2b2a3;
-  --btn-secondary-bg: rgba(38, 34, 31, 0.55);
-  --header-bg: rgba(23, 20, 18, 0.92);
-  --pill-bg: rgba(224, 127, 62, 0.15);
+[data-90g-theme="piso"],
+body.theme-piso,
+html.theme-piso {
+  --card-bg: rgba(16, 46, 39, 0.86);
+  --border-accent: #c9b06e;
+  --accent: #d4b86a;
+  --accent-gold: #d4b86a;
+  --text-main: #f5f2e6;
+  --bg-solid: #081814;
+  --bg-image-90g: url("assets/bg/bg-piso.jpg");
+  --accent-ink: #0c1f1a;
+  --btn-secondary-bg: rgba(16, 46, 39, 0.62);
 }
 
 [data-90g-theme="tablaroca"],
-body.theme-tablaroca {
-  --bg-solid: #0e1722;
-  --bg-main: #0e1722;
-  --card-bg: rgba(24, 38, 54, 0.88);
-  --bg-card: rgba(24, 38, 54, 0.88);
-  --bg-elevated: rgba(33, 52, 74, 0.92);
+body.theme-tablaroca,
+html.theme-tablaroca {
+  --card-bg: rgba(24, 38, 54, 0.86);
   --border-accent: #c8b072;
-  --border: #c8b072;
   --accent: #d6bc75;
-  --accent-gold: #e5cc84;
-  --accent-ink: #111c29;
+  --accent-gold: #d6bc75;
   --text-main: #f2f4f7;
-  --text-muted: #a6b4c4;
-  --btn-secondary-bg: rgba(24, 38, 54, 0.55);
-  --header-bg: rgba(14, 23, 34, 0.92);
-  --pill-bg: rgba(214, 188, 117, 0.15);
+  --bg-solid: #0e1722;
+  --bg-image-90g: url("assets/bg/bg-tablaroca.jpg");
+  --accent-ink: #111c29;
+  --btn-secondary-bg: rgba(24, 38, 54, 0.62);
 }
 
-[data-90g-theme="piso"],
-body.theme-piso {
-  --bg-solid: #081814;
-  --bg-main: #081814;
-  --card-bg: rgba(16, 46, 39, 0.88);
-  --bg-card: rgba(16, 46, 39, 0.88);
-  --bg-elevated: rgba(22, 60, 51, 0.92);
-  --border-accent: #c9b06e;
-  --border: #c9b06e;
-  --accent: #d4b86a;
-  --accent-gold: #e6cb7e;
-  --accent-ink: #0c1f1a;
-  --text-main: #f5f2e6;
-  --text-muted: #a8bfb6;
-  --btn-secondary-bg: rgba(16, 46, 39, 0.55);
-  --header-bg: rgba(8, 24, 20, 0.92);
-  --pill-bg: rgba(212, 184, 106, 0.15);
+[data-90g-theme="albanileria"],
+body.theme-albanileria,
+html.theme-albanileria {
+  --card-bg: rgba(38, 34, 31, 0.88);
+  --border-accent: #c9864e;
+  --accent: #e0914f;
+  --accent-gold: #e0914f;
+  --text-main: #f5efe9;
+  --bg-solid: #171412;
+  --bg-image-90g: url("assets/bg/bg-albanileria.jpg");
+  --accent-ink: #1c1510;
+  --btn-secondary-bg: rgba(38, 34, 31, 0.64);
 }
 
+[data-90g-theme="ingenieria"],
+body.theme-ingenieria,
+html.theme-ingenieria {
+  --card-bg: rgba(19, 34, 52, 0.88);
+  --border-accent: #5fa0c4;
+  --accent: #6ec1e8;
+  --accent-gold: #c9b06e;
+  --text-main: #eef5fa;
+  --bg-solid: #0b1522;
+  --bg-image-90g: url("assets/bg/bg-ingenieria.jpg");
+  --accent-ink: #0a1b2b;
+  --btn-secondary-bg: rgba(19, 34, 52, 0.64);
+}
+
+/* 2. Fondo por tema con capa oscura sutil para máximo contraste */
 html,
 body {
   background-color: var(--bg-solid);
   color: var(--text-main);
+  min-height: 100%;
 }
 
-.app-header {
-  background: var(--header-bg);
-  border-bottom: 1px solid color-mix(in srgb, var(--border-accent) 45%, transparent);
+body {
+  background-image: var(--bg-image-90g);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  position: relative;
 }
 
-.brand-title {
-  color: var(--accent-gold);
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 9, 14, 0.38);
+  pointer-events: none;
+  z-index: 0;
 }
 
-.brand-sub {
-  display: inline-block;
-  margin-top: 2px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-accent);
-  background: var(--pill-bg);
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 1. Botones superiores en columna: ícono arriba y etiqueta debajo */
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.header-actions #btn-open-ai,
+.header-actions #btn-open-tips,
+.header-actions #btn-go-settings,
+#btn-open-ai,
+#btn-open-tips,
+#btn-go-settings {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 78px;
+  min-height: 74px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-accent, var(--accent-gold, var(--accent)));
+  background: var(--card-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: var(--text-main);
-  font-size: 0.72rem;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  touch-action: manipulation;
+  box-sizing: border-box;
+  transition: transform 140ms ease, border-color 140ms ease;
 }
 
-/* Tarjetas del menú principal y paneles */
-.home-card,
+#btn-open-ai:active,
+#btn-open-tips:active,
+#btn-go-settings:active {
+  transform: scale(0.97);
+}
+
+#btn-open-ai img,
+#btn-open-tips img,
+#btn-go-settings img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+  display: block;
+}
+
+#btn-open-ai .btn-label-90g,
+#btn-open-tips .btn-label-90g,
+#btn-go-settings .btn-label-90g {
+  display: block;
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text-main);
+}
+
+/* Tarjetas de cristal oscuro con borde fino */
 .card,
 .module-card,
 .menu-card,
@@ -116,96 +174,12 @@ body {
   border-radius: 16px;
   border: 1.5px solid var(--border-accent);
   background: var(--card-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--text-main);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
-}
-
-.home-card {
-  position: relative;
-  padding: 16px 38px 16px 14px;
-}
-
-.home-card::after {
-  content: "›";
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.8rem;
-  line-height: 1;
-  color: var(--border-accent);
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.home-card strong {
-  color: var(--text-main);
-}
-
-.home-card small {
-  color: var(--text-muted);
-}
-
-.home-icon {
-  width: 58px;
-  height: 58px;
-  padding: 4px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--border-accent) 45%, transparent);
-  background: rgba(5, 10, 18, 0.45);
-}
-
-/* Botones superiores: Chat en obra, Consejo, Configuración */
-.header-actions .icon-btn,
-[data-90g-top-btn="true"] {
-  width: 46px;
-  height: 46px;
-  padding: 5px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border-accent);
-  background: var(--btn-secondary-bg);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: var(--text-main);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  touch-action: manipulation;
-  transition: transform 140ms ease, border-color 140ms ease;
 }
 
-.header-actions #btn-open-ai {
-  border-color: var(--accent);
-}
-
-.header-actions #btn-open-tips {
-  border-color: var(--accent-gold);
-}
-
-.header-actions .icon-btn:active {
-  transform: scale(0.95);
-}
-
-/* Interruptor de unidades (m/cm | ft/in) y botones */
-.unit-switch {
-  border-radius: 12px;
-  border: 1.5px solid var(--border-accent);
-  background: var(--btn-secondary-bg);
-  padding: 3px;
-}
-
-.unit-btn {
-  border-radius: 9px;
-  color: var(--text-muted);
-}
-
-.unit-btn.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
+/* Botones principales y secundarios táctiles */
 .btn-primary,
 button.primary,
 [data-90g-btn="primary"] {
@@ -215,7 +189,8 @@ button.primary,
   border-radius: 16px;
   min-height: 46px;
   padding: 12px 18px;
-  font-weight: 700;
+  font-weight: 600;
+  touch-action: manipulation;
 }
 
 .btn-secondary,
@@ -229,34 +204,120 @@ button.secondary,
   padding: 10px 16px;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  touch-action: manipulation;
 }
 
-/* Íconos PNG transparentes con proporciones originales */
+/* Íconos PNG transparentes */
 img.icon-90g {
   object-fit: contain;
   flex-shrink: 0;
   pointer-events: none;
-  display: block;
-}
-
-img.icon-90g-top {
-  width: 32px;
-  height: 32px;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 img.icon-90g-module {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
 }
 
-/* Orden explícito del menú */
+/* Orden principal preservado */
 [data-90g-order="1"] { order: 1; }
 [data-90g-order="2"] { order: 2; }
 [data-90g-order="3"] { order: 3; }
 [data-90g-order="4"] { order: 4; }
 [data-90g-order="5"] { order: 5; }
 
-/* Función futura reservada (1797818641585.png) */
+/* 3. Ocultar cualquier resto de sección Estados y precios si existiera dinámicamente */
+[data-90g-removed="estados-precios"] {
+  display: none !important;
+}
+
+/* 4. Panel de precios editables por sección con autoguardado */
+.panel-precios-90g {
+  border-radius: 16px;
+  border: 1.5px solid var(--border-accent);
+  background: var(--card-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 14px;
+  margin: 12px 0;
+  color: var(--text-main);
+}
+
+.panel-precios-90g-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 10px 0;
+  color: var(--accent);
+}
+
+.panel-precios-90g-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.panel-precios-90g-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel-precios-90g-campo label {
+  font-size: 11px;
+  color: var(--text-main);
+  opacity: 0.88;
+}
+
+.panel-precios-90g-campo input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-accent);
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--text-main);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+.panel-precios-90g-resumen {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .header-actions {
+    gap: 6px;
+  }
+  .header-actions #btn-open-ai,
+  .header-actions #btn-open-tips,
+  .header-actions #btn-go-settings,
+  #btn-open-ai,
+  #btn-open-tips,
+  #btn-go-settings {
+    min-width: 72px;
+    min-height: 70px;
+    padding: 6px 4px;
+  }
+  #btn-open-ai img,
+  #btn-open-tips img,
+  #btn-go-settings img {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 [data-90g-reserved="como-se-veria"] {
   display: none !important;
 }

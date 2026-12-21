@@ -1,79 +1,84 @@
-/* 90 Grados — Inicializador de tema, orden de menú e íconos PNG exactos */
+/* 90 Grados — Temas, fondos, botones superiores, limpieza de estados y precios editables
+ * - Botones #btn-open-ai, #btn-open-tips, #btn-go-settings en vertical (ícono 46px + texto debajo)
+ * - Fondos por tema en assets/bg/
+ * - Elimina sección "Estados y precios" sin errores de consola
+ * - Precios editables (Material y Mano de obra) con autoguardado independiente en localStorage
+ */
 (function () {
   'use strict';
 
   var STORAGE_KEY = '90g_theme';
-  var VALID_THEMES = ['ingenieria', 'albanileria', 'tablaroca', 'piso'];
+  var VALID_THEMES = ['piso', 'tablaroca', 'albanileria', 'ingenieria'];
+  var HEADER_BUTTONS = [
+  {
+    "id": "btn-open-ai",
+    "label": "Chat de obra",
+    "src": "assets/icons/1797818175892.png",
+    "size": 46
+  },
+  {
+    "id": "btn-open-tips",
+    "label": "Consejos",
+    "src": "assets/icons/1797819148850.png",
+    "size": 46
+  },
+  {
+    "id": "btn-go-settings",
+    "label": "Configuración",
+    "src": "assets/icons/1797818066644_2.png",
+    "size": 46
+  }
+];
+  var PRICE_SECTIONS = [
+  {
+    "id": "piso",
+    "label": "Descuadre y Colocación de Piso",
+    "storageKey": "90g_precios_piso",
+    "patterns": [
+      "descuadre",
+      "colocación de piso",
+      "colocacion de piso"
+    ]
+  },
+  {
+    "id": "plafon",
+    "label": "Falso Plafón y Tablaroca",
+    "storageKey": "90g_precios_plafon",
+    "patterns": [
+      "falso plafón",
+      "falso plafon",
+      "plafón",
+      "tablaroca"
+    ]
+  },
+  {
+    "id": "muros",
+    "label": "m² de Muros, Boquillas y Columnas",
+    "storageKey": "90g_precios_muros",
+    "patterns": [
+      "muros",
+      "boquillas",
+      "columnas"
+    ]
+  },
+  {
+    "id": "especiales",
+    "label": "Trabajos Especiales",
+    "storageKey": "90g_precios_especiales",
+    "patterns": [
+      "trabajos especiales",
+      "trabajos especializados"
+    ]
+  }
+];
 
-  var TOP_ICONS = [
-    {
-      selector: '#btn-open-ai',
-      label: 'Chat en obra',
-      src: 'assets/icons/1797818175892.png',
-      size: 32,
-      cls: 'icon-90g icon-90g-top'
-    },
-    {
-      selector: '#btn-open-tips',
-      label: 'Consejo',
-      src: 'assets/icons/1797819148850.png',
-      size: 32,
-      cls: 'icon-90g icon-90g-top'
-    },
-    {
-      selector: '#btn-go-settings',
-      label: 'Configuración',
-      src: 'assets/icons/1797818066644_2.png',
-      size: 32,
-      cls: 'icon-90g icon-90g-top'
-    }
-  ];
-
-  var MODULE_ICONS = [
-    {
-      order: 1,
-      selector: '.home-card[data-nav="view-piso"]',
-      label: 'Descuadre y Colocación de Piso',
-      src: 'assets/icons/1797816965377.png',
-      size: 48,
-      cls: 'icon-90g icon-90g-module'
-    },
-    {
-      order: 2,
-      selector: '.home-card[data-nav="view-plafon"]',
-      label: 'Falso Plafón y Tablaroca',
-      src: 'assets/icons/1797816973587.png',
-      size: 48,
-      cls: 'icon-90g icon-90g-module'
-    },
-    {
-      order: 3,
-      selector: '.home-card[data-nav="view-muros"]',
-      label: 'm² de Muros, Boquillas y Columnas',
-      src: 'assets/icons/1797816978772.png',
-      size: 48,
-      cls: 'icon-90g icon-90g-module'
-    },
-    {
-      order: 4,
-      selector: '.home-card[data-nav="view-especiales"]',
-      label: 'Trabajos Especiales',
-      src: 'assets/icons/1797816999504.png',
-      size: 48,
-      cls: 'icon-90g icon-90g-module'
-    },
-    {
-      order: 5,
-      selector: '.home-card[data-nav="view-historial"]',
-      label: 'Historial y Reportes Membretados',
-      src: 'assets/icons/1797816989801.png',
-      size: 48,
-      cls: 'icon-90g icon-90g-module'
-    }
-  ];
+  // Compatibilidad segura si algún script legado consulta precios por estado
+  if (typeof window.ESTADOS_PRECIOS === 'undefined') {
+    window.ESTADOS_PRECIOS = {};
+  }
 
   function apply90gTheme(theme) {
-    var next = VALID_THEMES.indexOf(theme) !== -1 ? theme : 'ingenieria';
+    var next = VALID_THEMES.indexOf(theme) !== -1 ? theme : 'piso';
     document.documentElement.setAttribute('data-90g-theme', next);
     if (document.body) {
       VALID_THEMES.forEach(function (t) {
@@ -92,54 +97,227 @@
       var saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved && VALID_THEMES.indexOf(saved) !== -1) return saved;
     } catch (_) {}
-    return 'ingenieria';
+    return 'piso';
   }
 
   window.set90gTheme = apply90gTheme;
   window.get90gTheme = read90gTheme;
 
-  function setButtonIcon(el, spec) {
-    if (!el || el.getAttribute('data-90g-icon') === spec.src) return;
-    el.setAttribute('data-90g-icon', spec.src);
-
-    var img = document.createElement('img');
-    img.src = spec.src;
-    img.alt = spec.label;
-    img.width = spec.size;
-    img.height = spec.size;
-    img.className = spec.cls;
-
-    var iconWrap = el.querySelector('.home-icon');
-    if (iconWrap) {
-      iconWrap.innerHTML = '';
-      iconWrap.appendChild(img);
-      return;
-    }
-
-    var oldSvg = el.querySelector('svg');
-    if (oldSvg && oldSvg.parentNode) {
-      oldSvg.parentNode.replaceChild(img, oldSvg);
-    } else {
-      el.innerHTML = '';
-      el.appendChild(img);
+  // --- 4. Precios editables por sección con autoguardado ---
+  function leerPrecios(storageKey) {
+    try {
+      var raw = window.localStorage.getItem(storageKey);
+      if (!raw) return { material: 0, manoObra: 0 };
+      var parsed = JSON.parse(raw);
+      return {
+        material: Number(parsed && parsed.material) || 0,
+        manoObra: Number(parsed && parsed.manoObra) || 0,
+      };
+    } catch (_) {
+      return { material: 0, manoObra: 0 };
     }
   }
 
-  function applyIconsAndOrder() {
-    TOP_ICONS.forEach(function (spec) {
-      var btn = document.querySelector(spec.selector);
-      if (btn) {
-        btn.setAttribute('data-90g-top-btn', 'true');
-        setButtonIcon(btn, spec);
+  function guardarPrecios(storageKey, data) {
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          material: Number(data.material) || 0,
+          manoObra: Number(data.manoObra) || 0,
+        })
+      );
+    } catch (_) {}
+  }
+
+  window.get90gPrecios = function (seccionId) {
+    var found = PRICE_SECTIONS.find(function (s) {
+      return s.id === seccionId || s.storageKey === seccionId;
+    });
+    return found ? leerPrecios(found.storageKey) : { material: 0, manoObra: 0 };
+  };
+
+  window.calcularTotal90g = function (seccionId, cantidad) {
+    var p = window.get90gPrecios(seccionId);
+    var qty = Number(cantidad) || 0;
+    return {
+      cantidad: qty,
+      material: qty * p.material,
+      manoObra: qty * p.manoObra,
+      total: qty * (p.material + p.manoObra),
+    };
+  };
+
+  function formatoMoneda(n) {
+    return '$' + (Number(n) || 0).toLocaleString('es-MX', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
+  function syncLegacyInputs(container, prices) {
+    var inputs = container.querySelectorAll('input[type="number"], input[type="text"]');
+    inputs.forEach(function (inp) {
+      if (inp.closest('.panel-precios-90g')) return;
+      var hint = (
+        (inp.id || '') + ' ' + (inp.name || '') + ' ' + (inp.getAttribute('placeholder') || '')
+      ).toLowerCase();
+      if (hint.indexOf('mano') !== -1 || hint.indexOf('labor') !== -1 || hint.indexOf('instalaci') !== -1) {
+        if (prices.manoObra > 0 && document.activeElement !== inp) {
+          inp.value = String(prices.manoObra);
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      } else if (hint.indexOf('material') !== -1 && hint.indexOf('precio') !== -1) {
+        if (prices.material > 0 && document.activeElement !== inp) {
+          inp.value = String(prices.material);
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
       }
     });
+  }
 
-    MODULE_ICONS.forEach(function (spec) {
-      var card = document.querySelector(spec.selector);
-      if (card) {
-        card.setAttribute('data-90g-card', 'true');
-        card.setAttribute('data-90g-order', String(spec.order));
-        setButtonIcon(card, spec);
+  function mountEditablePricePanels() {
+    var sections = document.querySelectorAll('section, .module-view, .tab-panel, [data-module], [data-section]');
+    sections.forEach(function (sec) {
+      if (sec.querySelector('.panel-precios-90g')) return;
+      var heading = sec.querySelector('h1, h2, h3, .section-title, .module-title');
+      var headerText = (heading ? heading.textContent : sec.id || '').toLowerCase();
+      if (!headerText) return;
+      // No montar en Historial ni en la pantalla de menú principal
+      if (headerText.indexOf('historial') !== -1 || headerText.indexOf('reporte') !== -1) return;
+
+      for (var i = 0; i < PRICE_SECTIONS.length; i++) {
+        var spec = PRICE_SECTIONS[i];
+        var matched = spec.patterns.some(function (p) { return headerText.indexOf(p) !== -1; });
+        if (!matched) continue;
+
+        // Evitar montar en tarjetas pequeñas del menú principal
+        if (sec.offsetHeight > 0 && sec.offsetHeight < 140) continue;
+
+        var saved = leerPrecios(spec.storageKey);
+        var panel = document.createElement('div');
+        panel.className = 'panel-precios-90g';
+        panel.setAttribute('data-90g-price-section', spec.id);
+        panel.innerHTML =
+          '<p class="panel-precios-90g-titulo">Precios de referencia · ' + spec.label + '</p>' +
+          '<div class="panel-precios-90g-grid">' +
+            '<div class="panel-precios-90g-campo">' +
+              '<label for="mat-' + spec.id + '">Precio del material</label>' +
+              '<input id="mat-' + spec.id + '" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="' + (saved.material || '') + '" />' +
+            '</div>' +
+            '<div class="panel-precios-90g-campo">' +
+              '<label for="mo-' + spec.id + '">Precio de la mano de obra</label>' +
+              '<input id="mo-' + spec.id + '" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="' + (saved.manoObra || '') + '" />' +
+            '</div>' +
+          '</div>' +
+          '<div class="panel-precios-90g-resumen">' +
+            '<span>Costo unitario combinado</span>' +
+            '<strong data-90g-unitario="' + spec.id + '">' + formatoMoneda(saved.material + saved.manoObra) + '</strong>' +
+          '</div>';
+
+        var matInput = panel.querySelector('#mat-' + spec.id);
+        var moInput = panel.querySelector('#mo-' + spec.id);
+        var unitEl = panel.querySelector('[data-90g-unitario="' + spec.id + '"]');
+
+        function onPriceChange() {
+          var next = {
+            material: parseFloat(matInput.value) || 0,
+            manoObra: parseFloat(moInput.value) || 0,
+          };
+          guardarPrecios(spec.storageKey, next);
+          if (unitEl) {
+            unitEl.textContent = formatoMoneda(next.material + next.manoObra);
+          }
+          syncLegacyInputs(sec, next);
+          window.dispatchEvent(new CustomEvent('90g:precios-actualizados', {
+            detail: { seccion: spec.id, storageKey: spec.storageKey, precios: next },
+          }));
+        }
+
+        matInput.addEventListener('input', onPriceChange);
+        matInput.addEventListener('change', onPriceChange);
+        moInput.addEventListener('input', onPriceChange);
+        moInput.addEventListener('change', onPriceChange);
+
+        if (heading && heading.parentNode === sec) {
+          heading.parentNode.insertBefore(panel, heading.nextSibling);
+        } else {
+          sec.insertBefore(panel, sec.firstChild);
+        }
+        syncLegacyInputs(sec, saved);
+        break;
+      }
+    });
+  }
+
+  // --- 1. Botones superiores en columna (ícono 46px arriba + texto debajo) ---
+  function styleHeaderButtons() {
+    HEADER_BUTTONS.forEach(function (spec) {
+      var btn = document.getElementById(spec.id);
+      if (!btn) return;
+      if (btn.getAttribute('data-90g-header-ready') === 'true') return;
+      btn.setAttribute('data-90g-header-ready', 'true');
+
+      var existingImg = btn.querySelector('img');
+      var img = existingImg || document.createElement('img');
+      img.src = existingImg && existingImg.getAttribute('src')
+        ? existingImg.getAttribute('src')
+        : spec.src;
+      img.alt = spec.label;
+      img.width = spec.size;
+      img.height = spec.size;
+      img.style.width = spec.size + 'px';
+      img.style.height = spec.size + 'px';
+      img.style.objectFit = 'contain';
+
+      var labelSpan = document.createElement('span');
+      labelSpan.className = 'btn-label-90g';
+      labelSpan.textContent = spec.label;
+
+      btn.setAttribute('aria-label', spec.label);
+      btn.setAttribute('title', spec.label);
+      btn.innerHTML = '';
+      btn.appendChild(img);
+      btn.appendChild(labelSpan);
+    });
+  }
+
+  // --- 3. Eliminar cualquier bloque remanente de "Estados y precios" ---
+  function removeEstadosYPrecios() {
+    var selectors = [
+      '#estados-precios',
+      '#estados-y-precios',
+      '#precios-estados',
+      '#section-estados',
+      '#tabla-estados',
+      '#select-estado',
+      '.estados-precios',
+      '.estados-y-precios',
+      '.state-prices',
+      '[data-section="estados"]',
+      '[data-section="estados-precios"]',
+    ];
+    selectors.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        if (el && el.parentNode) {
+          el.setAttribute('data-90g-removed', 'estados-precios');
+          el.remove();
+        }
+      });
+    });
+
+    document.querySelectorAll('section, fieldset, .card, .panel').forEach(function (el) {
+      if (el.querySelector('#btn-open-ai, #btn-open-tips, #btn-go-settings, .panel-precios-90g')) return;
+      var h = el.querySelector('h1, h2, h3, h4, legend, .section-title');
+      if (!h) return;
+      var txt = (h.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (
+        txt.indexOf('estados y precios') !== -1 ||
+        txt.indexOf('precios por estado') !== -1 ||
+        txt.indexOf('tarifas por estado') !== -1
+      ) {
+        el.setAttribute('data-90g-removed', 'estados-precios');
+        el.remove();
       }
     });
   }
@@ -160,8 +338,25 @@
 
   function init() {
     apply90gTheme(read90gTheme());
-    applyIconsAndOrder();
+    removeEstadosYPrecios();
+    styleHeaderButtons();
+    mountEditablePricePanels();
     bindThemeSelectors();
+
+    var rafId = null;
+    var observer = new MutationObserver(function () {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(function () {
+        rafId = null;
+        removeEstadosYPrecios();
+        styleHeaderButtons();
+        mountEditablePricePanels();
+        bindThemeSelectors();
+      });
+    });
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   apply90gTheme(read90gTheme());
