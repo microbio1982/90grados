@@ -450,3 +450,96 @@ img.icon-90g-module,
     height: 38px;
   }
 }
+
+/* 90G-TOP-ICONS-FIX:START */
+#btn-open-ai,
+#btn-open-tips,
+#btn-go-settings {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 8px 10px !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  line-height: 1.2 !important;
+  vertical-align: middle !important;
+  text-align: left !important;
+}
+
+#btn-open-ai img,
+#btn-open-tips img,
+#btn-go-settings img,
+#btn-open-ai .icon,
+#btn-open-tips .icon,
+#btn-go-settings .icon,
+#btn-open-ai svg,
+#btn-open-tips svg,
+#btn-go-settings svg {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  max-width: 30px !important;
+  max-height: 30px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+  margin: 0 !important;
+}
+
+#btn-open-ai span,
+#btn-open-tips span,
+#btn-go-settings span {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+  display: inline-block !important;
+  max-width: none !important;
+}
+
+@media (max-width: 640px) {
+  #btn-open-ai,
+  #btn-open-tips,
+  #btn-go-settings {
+    gap: 5px !important;
+    min-height: 44px !important;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    flex: 0 1 auto !important;
+  }
+
+  #btn-open-ai img,
+  #btn-open-tips img,
+  #btn-go-settings img,
+  #btn-open-ai .icon,
+  #btn-open-tips .icon,
+  #btn-go-settings .icon,
+  #btn-open-ai svg,
+  #btn-open-tips svg,
+  #btn-go-settings svg {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+  }
+
+  .header-actions:has(#btn-open-ai),
+  .top-actions:has(#btn-open-ai),
+  nav:has(#btn-open-ai) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow: visible !important;
+  }
+}
+/* 90G-TOP-ICONS-FIX:END */
