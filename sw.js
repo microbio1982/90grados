@@ -1,5 +1,5 @@
 /* 90 Grados — Precisión en Obra (Híbrida Beta) | Service Worker */
-const CACHE_NAME = '90-grados-hybrid-beta-v4';
+const CACHE_NAME = '90-grados-hybrid-beta-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
