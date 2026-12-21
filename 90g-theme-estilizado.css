@@ -1,11 +1,4 @@
-/* 90 Grados — Hoja de temas, fondos, encabezado, botones y precios editables
- * Conserva fórmulas, cálculos, historial, PDF, íconos PNG y orden del menú principal:
- * 1. Descuadre y Colocación de Piso
- * 2. Falso Plafón y Tablaroca
- * 3. m² de Muros, Boquillas y Columnas
- * 4. Trabajos Especiales
- * 5. Historial y Reportes Membretados
- */
+/* 90 Grados — Hoja de temas, fondos, encabezado en 1 fila, modales y precios editables */
 
 :root,
 [data-90g-theme="piso"],
@@ -68,7 +61,7 @@ html.theme-ingenieria {
   --btn-secondary-bg: rgba(19, 34, 52, 0.64);
 }
 
-/* Fondos por tema claramente visibles con una sola capa sutil */
+/* Fondos por tema claramente visibles */
 html,
 body {
   background-color: var(--bg-solid);
@@ -111,98 +104,120 @@ body > :not(#theme-bg-layer):not(.bg-scrim) {
   z-index: 1;
 }
 
-/* Encabezado en 2 niveles: marca arriba y 3 acciones simétricas abajo */
+/* Encabezado en UNA sola fila: logo a la izquierda + 3 íconos a la derecha del mismo tamaño y altura */
 .app-header {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  width: 100%;
-  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  flex-wrap: nowrap !important;
 }
 
+.app-header .header-brand,
 .app-header .brand,
 .app-header .brand-row,
-.app-header .header-brand,
 .app-header .app-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
 }
 
+.app-header .logo-box-xs,
 .app-header .brand img,
 .app-header .brand-logo,
 .app-header .app-logo {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  flex-shrink: 0;
-  display: block;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+
+.app-header .brand-img-xs {
+  width: 40px !important;
+  height: 40px !important;
+  object-fit: contain !important;
+  border-radius: 10px !important;
+  display: block !important;
 }
 
 .app-header .brand-text,
 .app-header .brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  min-width: 0 !important;
 }
 
 .brand-title {
   margin: 0;
+  font-size: 16px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .brand-sub {
   margin: 0;
+  font-size: 11px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .header-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  width: auto !important;
+  flex-shrink: 0 !important;
+  flex-wrap: nowrap !important;
+  box-sizing: border-box !important;
 }
 
-/* 3 botones superiores como tarjetas de cristal oscuro simétricas */
+/* 3 botones superiores alineados a la misma altura y tamaño del logo */
 #btn-open-ai,
 #btn-open-tips,
 #btn-go-settings {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: 100%;
-  min-width: 0;
-  min-height: 76px;
-  padding: 10px 6px;
-  border-radius: 14px;
-  border: 1.5px solid var(--border-accent);
-  background: rgba(11, 17, 25, 0.72);
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  padding: 2px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  border: 1.5px solid var(--border-accent) !important;
+  background: rgba(11, 17, 25, 0.72) !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: var(--text-main);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  box-sizing: border-box;
-  cursor: pointer;
-  overflow: hidden;
+  color: var(--text-main) !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
   touch-action: manipulation;
-  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
 #btn-open-ai:hover,
@@ -211,30 +226,30 @@ body > :not(#theme-bg-layer):not(.bg-scrim) {
 #btn-open-ai:focus-visible,
 #btn-open-tips:focus-visible,
 #btn-go-settings:focus-visible {
-  background: rgba(16, 24, 34, 0.86);
-  border-color: var(--accent-gold);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), 0 0 0 1px var(--border-accent);
+  background: rgba(16, 24, 34, 0.9) !important;
+  border-color: var(--accent-gold) !important;
   outline: none;
 }
 
 #btn-open-ai:active,
 #btn-open-tips:active,
 #btn-go-settings:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
 }
 
 #btn-open-ai img,
 #btn-open-tips img,
 #btn-go-settings img {
-  width: 40px;
-  height: 40px;
-  max-width: 44px;
-  max-height: 44px;
-  object-fit: contain;
-  flex-shrink: 0;
-  display: block;
-  margin: 0 auto;
-  pointer-events: none;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  object-fit: contain !important;
+  display: block !important;
+  margin: 0 !important;
+  pointer-events: none !important;
 }
 
 #btn-open-ai .btn-label-90g,
@@ -243,18 +258,84 @@ body > :not(#theme-bg-layer):not(.bg-scrim) {
 #btn-open-ai > span,
 #btn-open-tips > span,
 #btn-go-settings > span {
-  display: block;
+  display: none !important;
+}
+
+@media (min-width: 640px) {
+  .app-header .logo-box-xs,
+  .app-header .brand-img-xs {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  #btn-open-ai,
+  #btn-open-tips,
+  #btn-go-settings {
+    width: auto !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+    padding: 4px 10px !important;
+  }
+
+  #btn-open-ai img,
+  #btn-open-tips img,
+  #btn-go-settings img {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+
+  #btn-open-ai .btn-label-90g,
+  #btn-open-tips .btn-label-90g,
+  #btn-go-settings .btn-label-90g,
+  #btn-open-ai > span,
+  #btn-open-tips > span,
+  #btn-go-settings > span {
+    display: inline-block !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Ventanas emergentes (Chat de obra, Consejos, Sugerencias, Informe) */
+.modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(5, 10, 18, 0.80) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 14px !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+}
+
+.modal-overlay.hidden,
+.hidden {
+  display: none !important;
+}
+
+.modal-box {
   width: 100%;
-  max-width: 100%;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: inherit;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  border: 1.5px solid var(--border-accent);
+  background: rgba(13, 22, 34, 0.96);
+  color: var(--text-main);
+  padding: 16px;
+  box-sizing: border-box;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
 
 /* Tarjetas de cristal oscuro con borde fino */
@@ -303,7 +384,7 @@ button.secondary,
   touch-action: manipulation;
 }
 
-/* Íconos PNG limpios en botones y 5 tarjetas del menú principal */
+/* Íconos PNG limpios */
 img.icon-90g {
   object-fit: contain;
   flex-shrink: 0;
@@ -327,24 +408,17 @@ img.icon-90g-module,
   pointer-events: none;
 }
 
-/* Orden del menú principal preservado */
-[data-90g-order="1"] { order: 1; }
-[data-90g-order="2"] { order: 2; }
-[data-90g-order="3"] { order: 3; }
-[data-90g-order="4"] { order: 4; }
-[data-90g-order="5"] { order: 5; }
-
-/* Elementos retirados o reservados */
+/* Ocultar paneles viejos duplicados */
+.panel-precios-90g,
 [data-90g-removed="estados-precios"],
 [data-removed-estados-90g="true"],
 [data-90g-reserved="como-se-veria"] {
   display: none !important;
 }
 
-/* Paneles de precios editables por sección con autoguardado */
-.panel-precios-90g,
+/* Bloque único de precios al inicio de cada módulo */
 .precios-seccion-90g {
-  margin: 14px 0;
+  margin: 12px 0 14px 0;
   padding: 14px;
   border-radius: 16px;
   border: 1.5px solid var(--border-accent);
@@ -355,46 +429,80 @@ img.icon-90g-module,
   box-sizing: border-box;
 }
 
-.panel-precios-90g-titulo,
 .precios-seccion-90g__titulo {
   margin: 0 0 10px 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--accent-gold);
   letter-spacing: 0.01em;
 }
 
-.panel-precios-90g-grid {
+.precios-90g-summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
+.precios-90g-toggle-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.precios-90g-toggle-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-accent);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent-gold);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.precios-90g-desglose {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.precios-90g-desglose-sub {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .precios-seccion-90g__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 10px;
 }
 
-.panel-precios-90g-campo,
 .precios-seccion-90g__field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.panel-precios-90g-campo label,
 .precios-seccion-90g__field label {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-main);
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
-.panel-precios-90g-campo input,
 .precios-seccion-90g__field input {
   width: 100%;
-  min-height: 44px;
+  min-height: 42px;
   padding: 8px 10px;
   border-radius: 10px;
   border: 1.5px solid var(--border-accent);
@@ -405,24 +513,10 @@ img.icon-90g-module,
   box-sizing: border-box;
 }
 
-.panel-precios-90g-campo input:focus,
 .precios-seccion-90g__field input:focus {
   outline: none;
   border-color: var(--accent-gold);
   box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.25);
-}
-
-.panel-precios-90g-resumen {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-main);
-  font-variant-numeric: tabular-nums;
 }
 
 .precios-seccion-90g__nota {
@@ -430,116 +524,3 @@ img.icon-90g-module,
   font-size: 11px;
   color: rgba(226, 232, 240, 0.82);
 }
-
-@media (max-width: 380px) {
-  .header-actions {
-    gap: 8px;
-  }
-
-  #btn-open-ai,
-  #btn-open-tips,
-  #btn-go-settings {
-    min-height: 72px;
-    padding: 8px 4px;
-  }
-
-  #btn-open-ai img,
-  #btn-open-tips img,
-  #btn-go-settings img {
-    width: 38px;
-    height: 38px;
-  }
-}
-
-/* 90G-TOP-ICONS-FIX:START */
-#btn-open-ai,
-#btn-open-tips,
-#btn-go-settings {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  height: auto !important;
-  min-height: 44px !important;
-  padding: 8px 10px !important;
-  overflow: visible !important;
-  white-space: nowrap !important;
-  box-sizing: border-box !important;
-  line-height: 1.2 !important;
-  vertical-align: middle !important;
-  text-align: left !important;
-}
-
-#btn-open-ai img,
-#btn-open-tips img,
-#btn-go-settings img,
-#btn-open-ai .icon,
-#btn-open-tips .icon,
-#btn-go-settings .icon,
-#btn-open-ai svg,
-#btn-open-tips svg,
-#btn-go-settings svg {
-  width: 30px !important;
-  height: 30px !important;
-  min-width: 30px !important;
-  min-height: 30px !important;
-  max-width: 30px !important;
-  max-height: 30px !important;
-  object-fit: contain !important;
-  flex-shrink: 0 !important;
-  display: inline-block !important;
-  margin: 0 !important;
-}
-
-#btn-open-ai span,
-#btn-open-tips span,
-#btn-go-settings span {
-  overflow: visible !important;
-  text-overflow: clip !important;
-  white-space: nowrap !important;
-  line-height: 1.2 !important;
-  display: inline-block !important;
-  max-width: none !important;
-}
-
-@media (max-width: 640px) {
-  #btn-open-ai,
-  #btn-open-tips,
-  #btn-go-settings {
-    gap: 5px !important;
-    min-height: 44px !important;
-    padding: 8px 10px !important;
-    font-size: 13px !important;
-    white-space: nowrap !important;
-    flex: 0 1 auto !important;
-  }
-
-  #btn-open-ai img,
-  #btn-open-tips img,
-  #btn-go-settings img,
-  #btn-open-ai .icon,
-  #btn-open-tips .icon,
-  #btn-go-settings .icon,
-  #btn-open-ai svg,
-  #btn-open-tips svg,
-  #btn-go-settings svg {
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    min-height: 28px !important;
-    max-width: 28px !important;
-    max-height: 28px !important;
-  }
-
-  .header-actions:has(#btn-open-ai),
-  .top-actions:has(#btn-open-ai),
-  nav:has(#btn-open-ai) {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 6px !important;
-    overflow: visible !important;
-  }
-}
-/* 90G-TOP-ICONS-FIX:END */

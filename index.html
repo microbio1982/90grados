@@ -186,7 +186,7 @@
 
           <button type="button" class="home-card home-card-featured" data-nav="view-especiales">
             <div class="home-icon">
-              <img src="assets/icons/1797816989801.png" alt="" class="home-icon-img" style="width:100%;height:100%;object-fit:contain;">
+              <img src="assets/icons/1797816999504.png" alt="" class="home-icon-img" style="width:100%;height:100%;object-fit:contain;">
             </div>
             <div>
               <strong>Trabajos Especiales</strong>
@@ -196,7 +196,7 @@
 
           <button type="button" class="home-card" data-nav="view-historial">
             <div class="home-icon">
-              <img src="assets/icons/1797816999504.png" alt="" class="home-icon-img" style="width:100%;height:100%;object-fit:contain;">
+              <img src="assets/icons/1797816989801.png" alt="" class="home-icon-img" style="width:100%;height:100%;object-fit:contain;">
             </div>
             <div>
               <strong>Historial y Reportes Membretados</strong>
@@ -257,8 +257,6 @@
             </div>
             <button type="button" id="btn-calc-piso" class="btn btn-primary full-width mt-md">Calcular Descuadre, Entortado y Despiece</button>
           </div>
-
-          <div id="price-card-piso"></div>
 
           <div id="piso-results-wrap" class="hidden">
             <div id="piso-alert-box" class="status-banner"></div>
@@ -351,8 +349,6 @@
             <button type="button" id="btn-calc-plafon" class="btn btn-primary full-width mt-md">Calcular Modulación Anti-Cuchillas y Luminarias</button>
           </div>
 
-          <div id="price-card-plafon"></div>
-
           <div id="plafon-results-wrap" class="hidden">
             <div id="plafon-alert-box" class="status-banner"></div>
             <div class="card">
@@ -402,8 +398,6 @@
             </div>
             <button type="button" id="btn-calc-tablaroca-muro" class="btn btn-primary full-width mt-md">Calcular Descuadre, Inicio y Material</button>
           </div>
-
-          <div id="price-card-tablaroca-muro"></div>
 
           <div id="tr-muro-results" class="card hidden">
             <div class="card-head-row">
@@ -472,7 +466,6 @@
               <label class="field"><span>Nombre</span><input type="text" id="muro-nombre" placeholder="Ej. Sala / Azotea"></label>
             </div>
 
-            <!-- Modo Cuarto (4 muros: Frente, Fondo, Izquierdo, Derecho) -->
             <div id="muro-grupo-cuarto" class="mt-sm">
               <label class="checkbox-row"><input type="checkbox" id="muro-misma-altura" checked><span>Misma altura en los 4 muros</span></label>
               <div id="muro-grupo-alto-gen" class="mt-sm">
@@ -503,7 +496,6 @@
               <div id="muro-preview-cuarto" class="small-note mt-sm">Muros: 0.00 m² | Techo auto: 0.00 m² | Total: 0.00 m²</div>
             </div>
 
-            <!-- Modo Simple (Solo techo o 1 muro) -->
             <div id="muro-grupo-simple" class="grid-2 mt-sm hidden">
               <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-largo" placeholder="4.50"></label>
               <label class="field"><span id="lbl-muro-alto-simple">Alto (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="muro-alto" placeholder="2.60"></label>
@@ -551,8 +543,6 @@
             <button type="button" id="btn-add-col" class="btn btn-secondary full-width mt-sm">+ Agregar Columna</button>
             <div id="lista-cols" class="items-list mt-sm"></div>
           </div>
-
-          <div id="price-card-muros"></div>
 
           <div class="card">
             <div class="card-head-row">
@@ -615,15 +605,11 @@
           <p class="muted-text">Asigna acabados distintos por zona, ingresa sus medidas y elige luminarias decorativas para tu proyecto.</p>
         </div>
 
-        <!-- Zona 1: Muro completo -->
         <div class="esp-zone-card esp-active" id="esp-card-muro">
           <label class="esp-zone-header">
             <div class="esp-zone-title">
               <input type="checkbox" id="esp-chk-muro" checked>
-              <div>
-                <strong>Muro completo</strong>
-                <small>Revestimiento o acabado de piso a techo</small>
-              </div>
+              <div><strong>Muro completo</strong><small>Revestimiento o acabado de piso a techo</small></div>
             </div>
           </label>
           <div class="esp-zone-body" id="esp-body-muro">
@@ -645,15 +631,11 @@
           </div>
         </div>
 
-        <!-- Zona 2: Medio muro (zócalo o lambrín) -->
         <div class="esp-zone-card" id="esp-card-medio">
           <label class="esp-zone-header">
             <div class="esp-zone-title">
               <input type="checkbox" id="esp-chk-medio">
-              <div>
-                <strong>Medio muro (zócalo o lambrín)</strong>
-                <small>Acabado parcial inferior con opción a remate</small>
-              </div>
+              <div><strong>Medio muro (zócalo o lambrín)</strong><small>Acabado parcial inferior con opción a remate</small></div>
             </div>
           </label>
           <div class="esp-zone-body hidden" id="esp-body-medio">
@@ -670,22 +652,15 @@
               <label class="field"><span>Largo total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-medio-largo" value="4.20"></label>
               <label class="field"><span>Altura medio muro (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-medio-alto" value="1.20"></label>
             </div>
-            <label class="checkbox-row mt-sm">
-              <input type="checkbox" id="esp-medio-moldura" checked>
-              <span>Incluir moldura / remate superior (guardacanto o peinazo)</span>
-            </label>
+            <label class="checkbox-row mt-sm"><input type="checkbox" id="esp-medio-moldura" checked><span>Incluir moldura / remate superior (guardacanto o peinazo)</span></label>
           </div>
         </div>
 
-        <!-- Zona 3: Techo / Plafón -->
         <div class="esp-zone-card esp-active" id="esp-card-techo">
           <label class="esp-zone-header">
             <div class="esp-zone-title">
               <input type="checkbox" id="esp-chk-techo" checked>
-              <div>
-                <strong>Techo / Plafón</strong>
-                <small>Liso, listones de madera, espiga o luz LED indirecta</small>
-              </div>
+              <div><strong>Techo / Plafón</strong><small>Liso, listones de madera, espiga o luz LED indirecta</small></div>
             </div>
           </label>
           <div class="esp-zone-body" id="esp-body-techo">
@@ -705,15 +680,11 @@
           </div>
         </div>
 
-        <!-- Zona 4: Columnas -->
         <div class="esp-zone-card" id="esp-card-col">
           <label class="esp-zone-header">
             <div class="esp-zone-title">
               <input type="checkbox" id="esp-chk-col">
-              <div>
-                <strong>Columnas</strong>
-                <small>Forro acanalado, piedra/porcelanato formato grande y remate</small>
-              </div>
+              <div><strong>Columnas</strong><small>Forro acanalado, piedra/porcelanato formato grande y remate</small></div>
             </div>
           </label>
           <div class="esp-zone-body hidden" id="esp-body-col">
@@ -742,22 +713,15 @@
             <div id="esp-col-red" class="grid-2 mt-sm hidden">
               <label class="field"><span>Diámetro (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-d" value="0.40"></label>
             </div>
-            <label class="checkbox-row mt-sm">
-              <input type="checkbox" id="esp-col-remate" checked>
-              <span>Incluir remate superior decorativo (capitel / moldura)</span>
-            </label>
+            <label class="checkbox-row mt-sm"><input type="checkbox" id="esp-col-remate" checked><span>Incluir remate superior decorativo (capitel / moldura)</span></label>
           </div>
         </div>
 
-        <!-- Zona 5: Piso -->
         <div class="esp-zone-card" id="esp-card-piso">
           <label class="esp-zone-header">
             <div class="esp-zone-title">
               <input type="checkbox" id="esp-chk-piso">
-              <div>
-                <strong>Piso</strong>
-                <small>Formato grande o tapete / mosaico decorativo central con cenefa</small>
-              </div>
+              <div><strong>Piso</strong><small>Formato grande o tapete / mosaico decorativo central con cenefa</small></div>
             </div>
           </label>
           <div class="esp-zone-body hidden" id="esp-body-piso">
@@ -780,7 +744,6 @@
           </div>
         </div>
 
-        <!-- Catálogo de lámparas para salones, cubos decorativos y candelabros -->
         <div class="card">
           <h3>Catálogo de Lámparas y Luminarias Decorativas (Sin marcas)</h3>
           <div class="grid-2">
@@ -820,8 +783,6 @@
             </button>
           </div>
         </div>
-
-        <div id="price-card-especiales"></div>
 
         <button type="button" id="btn-calc-especiales" class="btn btn-primary full-width">Calcular Trabajos Especiales y Materiales</button>
 
@@ -878,7 +839,7 @@
 
         <div class="card">
           <h3>Motor de IA Online (Opcional)</h3>
-          <p class="small-note">Tu llave se guarda solo en este dispositivo para usar el Asistente IA cuando tengas internet. <strong>Gratis:</strong> crea tu clave en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (sin tarjeta) y elige Google Gemini. El plan gratis tiene límites diarios y Google puede usar lo que envías; no mandes datos privados de clientes.</p>
+          <p class="small-note">Tu llave se guarda solo en este dispositivo para usar el Asistente IA cuando tengas internet. <strong>Gratis:</strong> crea tu clave en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (sin tarjeta) y elige Google Gemini.</p>
           <div class="grid-2">
             <label class="field"><span>Proveedor IA</span>
               <select id="cfg-ai-provider">
@@ -918,9 +879,7 @@
 
         <div class="card">
           <h3>Sugerencias y Soporte</h3>
-          <p class="small-note">
-            Cuéntanos qué función te gustaría ver en <strong>90 Grados</strong> o reporta cualquier detalle técnico para seguir mejorando la herramienta.
-          </p>
+          <p class="small-note">Cuéntanos qué función te gustaría ver en <strong>90 Grados</strong> o reporta cualquier detalle técnico para seguir mejorando la herramienta.</p>
           <div class="btn-stack mt-sm">
             <button type="button" id="btn-open-feedback" class="btn btn-primary">Sugerencias o Problemas</button>
           </div>
