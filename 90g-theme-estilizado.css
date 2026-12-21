@@ -1,56 +1,80 @@
-/* 90 Grados — Hoja de temas de cristal oscuro e íconos
- * NO modifica fórmulas, cálculos, lógica, historial, presupuestos, PDF ni botones de WhatsApp/correo.
- * NO agrega imágenes de fondo. NO reemplaza logo principal, icon-192.png ni icon-512.png.
- * NO integra ni muestra "Imagina Cómo se Vería" (1797818641585.png queda reservado).
- */
+/* 90 Grados — Temas de cristal oscuro, botones e íconos (no intrusivo) */
 
 :root,
-[data-90g-theme="piso"],
-body.theme-piso,
-html.theme-piso {
-  --card-bg: rgba(16, 46, 39, 0.86);
-  --border-accent: #c9b06e;
-  --accent: #d4b86a;
-  --text-main: #f5f2e6;
-  --bg-solid: #081814;
-  --accent-ink: #0c1f1a;
-  --btn-secondary-bg: rgba(16, 46, 39, 0.45);
-}
-
-[data-90g-theme="tablaroca"],
-body.theme-tablaroca,
-html.theme-tablaroca {
-  --card-bg: rgba(24, 38, 54, 0.86);
-  --border-accent: #c8b072;
-  --accent: #d6bc75;
-  --text-main: #f2f4f7;
-  --bg-solid: #0e1722;
-  --accent-ink: #111c29;
-  --btn-secondary-bg: rgba(24, 38, 54, 0.45);
+[data-90g-theme="ingenieria"],
+body.theme-ingenieria {
+  --bg-solid: #0b1522;
+  --bg-main: #0b1522;
+  --card-bg: rgba(19, 34, 52, 0.88);
+  --bg-card: rgba(19, 34, 52, 0.88);
+  --bg-elevated: rgba(28, 48, 74, 0.92);
+  --border-accent: #5fa0c4;
+  --border: #5fa0c4;
+  --accent: #38bdf8;
+  --accent-gold: #e5c158;
+  --accent-ink: #07131f;
+  --text-main: #eef5fa;
+  --text-muted: #9eb3c7;
+  --btn-secondary-bg: rgba(19, 34, 52, 0.55);
+  --header-bg: rgba(9, 19, 32, 0.92);
+  --pill-bg: rgba(56, 189, 248, 0.14);
 }
 
 [data-90g-theme="albanileria"],
-body.theme-albanileria,
-html.theme-albanileria {
-  --card-bg: rgba(38, 34, 31, 0.88);
-  --border-accent: #c9864e;
-  --accent: #e0914f;
-  --text-main: #f5efe9;
+body.theme-albanileria {
   --bg-solid: #171412;
-  --accent-ink: #1c1510;
-  --btn-secondary-bg: rgba(38, 34, 31, 0.48);
+  --bg-main: #171412;
+  --card-bg: rgba(38, 34, 31, 0.9);
+  --bg-card: rgba(38, 34, 31, 0.9);
+  --bg-elevated: rgba(52, 44, 38, 0.92);
+  --border-accent: #c9864e;
+  --border: #c9864e;
+  --accent: #e07f3e;
+  --accent-gold: #f0b26a;
+  --accent-ink: #1a120c;
+  --text-main: #f5efe9;
+  --text-muted: #c2b2a3;
+  --btn-secondary-bg: rgba(38, 34, 31, 0.55);
+  --header-bg: rgba(23, 20, 18, 0.92);
+  --pill-bg: rgba(224, 127, 62, 0.15);
 }
 
-[data-90g-theme="ingenieria"],
-body.theme-ingenieria,
-html.theme-ingenieria {
-  --card-bg: rgba(19, 34, 52, 0.88);
-  --border-accent: #5fa0c4;
-  --accent: #6ec1e8;
-  --text-main: #eef5fa;
-  --bg-solid: #0b1522;
-  --accent-ink: #0a1b2b;
-  --btn-secondary-bg: rgba(19, 34, 52, 0.46);
+[data-90g-theme="tablaroca"],
+body.theme-tablaroca {
+  --bg-solid: #0e1722;
+  --bg-main: #0e1722;
+  --card-bg: rgba(24, 38, 54, 0.88);
+  --bg-card: rgba(24, 38, 54, 0.88);
+  --bg-elevated: rgba(33, 52, 74, 0.92);
+  --border-accent: #c8b072;
+  --border: #c8b072;
+  --accent: #d6bc75;
+  --accent-gold: #e5cc84;
+  --accent-ink: #111c29;
+  --text-main: #f2f4f7;
+  --text-muted: #a6b4c4;
+  --btn-secondary-bg: rgba(24, 38, 54, 0.55);
+  --header-bg: rgba(14, 23, 34, 0.92);
+  --pill-bg: rgba(214, 188, 117, 0.15);
+}
+
+[data-90g-theme="piso"],
+body.theme-piso {
+  --bg-solid: #081814;
+  --bg-main: #081814;
+  --card-bg: rgba(16, 46, 39, 0.88);
+  --bg-card: rgba(16, 46, 39, 0.88);
+  --bg-elevated: rgba(22, 60, 51, 0.92);
+  --border-accent: #c9b06e;
+  --border: #c9b06e;
+  --accent: #d4b86a;
+  --accent-gold: #e6cb7e;
+  --accent-ink: #0c1f1a;
+  --text-main: #f5f2e6;
+  --text-muted: #a8bfb6;
+  --btn-secondary-bg: rgba(16, 46, 39, 0.55);
+  --header-bg: rgba(8, 24, 20, 0.92);
+  --pill-bg: rgba(212, 184, 106, 0.15);
 }
 
 html,
@@ -59,7 +83,28 @@ body {
   color: var(--text-main);
 }
 
-/* Tarjetas y contenedores con estilo de cristal oscuro y borde fino */
+.app-header {
+  background: var(--header-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-accent) 45%, transparent);
+}
+
+.brand-title {
+  color: var(--accent-gold);
+}
+
+.brand-sub {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-accent);
+  background: var(--pill-bg);
+  color: var(--text-main);
+  font-size: 0.72rem;
+}
+
+/* Tarjetas del menú principal y paneles */
+.home-card,
 .card,
 .module-card,
 .menu-card,
@@ -71,12 +116,96 @@ body {
   border-radius: 16px;
   border: 1.5px solid var(--border-accent);
   background: var(--card-bg);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-main);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.home-card {
+  position: relative;
+  padding: 16px 38px 16px 14px;
+}
+
+.home-card::after {
+  content: "›";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--border-accent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.home-card strong {
   color: var(--text-main);
 }
 
-/* Botones principales y secundarios con legibilidad táctil móvil */
+.home-card small {
+  color: var(--text-muted);
+}
+
+.home-icon {
+  width: 58px;
+  height: 58px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border-accent) 45%, transparent);
+  background: rgba(5, 10, 18, 0.45);
+}
+
+/* Botones superiores: Chat en obra, Consejo, Configuración */
+.header-actions .icon-btn,
+[data-90g-top-btn="true"] {
+  width: 46px;
+  height: 46px;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-accent);
+  background: var(--btn-secondary-bg);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.header-actions #btn-open-ai {
+  border-color: var(--accent);
+}
+
+.header-actions #btn-open-tips {
+  border-color: var(--accent-gold);
+}
+
+.header-actions .icon-btn:active {
+  transform: scale(0.95);
+}
+
+/* Interruptor de unidades (m/cm | ft/in) y botones */
+.unit-switch {
+  border-radius: 12px;
+  border: 1.5px solid var(--border-accent);
+  background: var(--btn-secondary-bg);
+  padding: 3px;
+}
+
+.unit-btn {
+  border-radius: 9px;
+  color: var(--text-muted);
+}
+
+.unit-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 .btn-primary,
 button.primary,
 [data-90g-btn="primary"] {
@@ -86,22 +215,12 @@ button.primary,
   border-radius: 16px;
   min-height: 46px;
   padding: 12px 18px;
-  font-weight: 600;
-  touch-action: manipulation;
-  transition: transform 140ms ease, opacity 140ms ease;
-}
-
-.btn-primary:active,
-button.primary:active,
-[data-90g-btn="primary"]:active {
-  transform: scale(0.98);
-  opacity: 0.92;
+  font-weight: 700;
 }
 
 .btn-secondary,
 button.secondary,
-[data-90g-btn="secondary"],
-[data-90g-top-btn="true"] {
+[data-90g-btn="secondary"] {
   background: var(--btn-secondary-bg);
   border: 1.5px solid var(--border-accent);
   color: var(--text-main);
@@ -110,24 +229,14 @@ button.secondary,
   padding: 10px 16px;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  touch-action: manipulation;
-  transition: transform 140ms ease, background-color 140ms ease;
 }
 
-.btn-secondary:active,
-button.secondary:active,
-[data-90g-btn="secondary"]:active,
-[data-90g-top-btn="true"]:active {
-  transform: scale(0.98);
-}
-
-/* Íconos PNG transparentes con sus proporciones originales */
+/* Íconos PNG transparentes con proporciones originales */
 img.icon-90g {
   object-fit: contain;
   flex-shrink: 0;
   pointer-events: none;
-  display: inline-block;
-  vertical-align: middle;
+  display: block;
 }
 
 img.icon-90g-top {
@@ -136,24 +245,18 @@ img.icon-90g-top {
 }
 
 img.icon-90g-module {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
 }
 
-img.icon-90g-chat {
-  width: 40px;
-  height: 40px;
-}
-
-/* Mantener orden explícito si el contenedor es flex o grid */
+/* Orden explícito del menú */
 [data-90g-order="1"] { order: 1; }
 [data-90g-order="2"] { order: 2; }
 [data-90g-order="3"] { order: 3; }
 [data-90g-order="4"] { order: 4; }
 [data-90g-order="5"] { order: 5; }
-[data-90g-order="6"] { order: 6; }
 
-/* Función futura reservada: mantener oculta si existiera marcador */
+/* Función futura reservada (1797818641585.png) */
 [data-90g-reserved="como-se-veria"] {
   display: none !important;
 }
