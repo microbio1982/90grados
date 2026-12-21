@@ -13,7 +13,8 @@
  HISTORY: '90g_history_beta_v1',
  AI: '90g_ai_cfg_beta_v1',
  CHAT: '90g_ai_chat_beta_v1',
- ENTORTADO: '90g_entortado_custom_v1'
+ ENTORTADO: '90g_entortado_custom_v1',
+ MODULE_PRICES: '90g_module_prices_v1'
  };
 
  // Contacto privado para sugerencias/problemas
@@ -70,6 +71,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  murosItems: [],
  vanosItems: [],
  colsItems: [],
+ modulePrices: {},
  calibPhoto: { img: null, refPts: [], wallPts: [], lastResult: null },
  icons: { png192: '', png512: '' }
  };
@@ -886,13 +888,16 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const desnivelCm = Math.max(0, inToCm(parseFloat($('piso-desnivel').value) || 0));
  const sacos = Math.ceil((geom.area * (4.8 + desnivelCm * 1.4)) / 20);
 
- const precioRaw = $('piso-entortado-precio-m2').value.trim();
- const recargoRaw = $('piso-entortado-recargo-cm').value.trim();
- const precioM2 = precioRaw !== '' ? Math.max(0, parseFloat(precioRaw) || 0) : 0;
+ const precioEl = $('piso-entortado-precio-m2');
+ const recargoEl = $('piso-entortado-recargo-cm');
+ const precioRaw = precioEl ? precioEl.value.trim() : '';
+ const recargoRaw = recargoEl ? recargoEl.value.trim() : '';
+ const entFallback = getModulePriceValue('piso', 'entortado');
+ const precioM2 = precioRaw !== '' ? Math.max(0, parseFloat(precioRaw) || 0) : (entFallback !== '' ? Math.max(0, parseFloat(entFallback) || 0) : 0);
  const recargoCm = recargoRaw !== '' ? Math.max(0, parseFloat(recargoRaw) || 0) : 0;
  const espesorPromedioM = desnivelCm > 0 ? Math.max(0.025, (desnivelCm / 2 + 1.5) / 100) : 0;
  const volEntortadoM3 = geom.area * espesorPromedioM;
- const hasEntPrice = precioRaw !== '' || recargoRaw !== '';
+ const hasEntPrice = precioRaw !== '' || recargoRaw !== '' || entFallback !== '';
  const presupuestoEntortado = (desnivelCm > 0 && hasEntPrice) ? geom.area * (precioM2 + desnivelCm * recargoCm) : 0;
 
  const r = {
@@ -921,10 +926,12 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  <p><strong>Presupuesto de entortado:</strong> ${desnivelCm > 0
  ? (hasEntPrice
  ? `Estimado de <strong>${fmtMoney(presupuestoEntortado)}</strong> para ${dispArea(geom.area)} con desnivel de ${dispSmall(desnivelCm, 1)} (espesor prom. ${dispSmall(espesorPromedioM * 100, 1)}, volumen ${dispVol(volEntortadoM3)}).`
- : `Desnivel de ${dispSmall(desnivelCm, 1)} (volumen ${dispVol(volEntortadoM3)}). Captura el costo por m² y recargo por cm arriba para ver el importe.`)
+ : `Desnivel de ${dispSmall(desnivelCm, 1)} (volumen ${dispVol(volEntortadoM3)}). Captura el precio de entortado en el bloque de precios inferior para ver el importe.`)
  : 'Sin desnivel capturado en el piso; no se requiere presupuesto de entortado.'}</p>
  `;
  $('piso-svg-container').innerHTML = renderRoomSVG(geom, { tileW: tile.w / 100, tileL: tile.l / 100, mode: 'piso' });
+
+ renderSingleModulePriceCard('price-card-piso', 'piso');
 
  if (save) {
  pushHistory({
@@ -1041,6 +1048,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('plafon-materials-list').innerHTML = `<ul>${mats.map((m) => `<li>${m}</li>`).join('')}</ul>`;
  $('plafon-svg-container').innerHTML = renderRoomSVG(geom, { mode: 'plafon', antiCut: ac, lightGrid, lumType });
 
+ renderSingleModulePriceCard('price-card-plafon', 'plafon');
+
  if (save) {
  pushHistory({
  id: `H-${Date.now()}`, module: 'plafon',
@@ -1120,6 +1129,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  largo, alto, title: `ALZADO MURO TABLAROCA · ${caras} CARA(S) · CAL. ${calibre}`,
  studsSep: sepPoste, angulo
  });
+
+ renderSingleModulePriceCard('price-card-tablaroca-muro', 'tablaroca_muro');
 
  if (save) {
  pushHistory({
@@ -1328,6 +1339,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if ($('muros-svg-container')) {
  renderMultiDiagramsPanel($('muros-svg-container'), buildMurosDiagrams(r, false));
  }
+
+ renderSingleModulePriceCard('price-card-muros', 'muros');
  }
 
  function renderMurosLists() {
@@ -1402,6 +1415,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const isTap = $('esp-piso-acabado').value === 'tapete_cenefa';
  $('esp-tapete-dims')?.classList.toggle('hidden', !isTap);
  }
+ renderSingleModulePriceCard('price-card-especiales', 'especiales');
  }
 
  function buildEspecialesDiagrams(r, light = false) {
@@ -1716,6 +1730,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  ).join('');
 
  renderMultiDiagramsPanel($('esp-svg-container'), buildEspecialesDiagrams(r, false));
+ renderSingleModulePriceCard('price-card-especiales', 'especiales');
 
  if (save) {
  pushHistory({
@@ -1735,6 +1750,273 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  result: r
  });
  }
+ }
+
+ /* =========================================================================
+  * PRECIOS EDITABLES POR MATERIAL + MANO DE OBRA (SIN ESTADOS, LOCALSTORAGE)
+  * ========================================================================= */
+ function getModulePriceValue(sectionId, key) {
+ const sec = state.modulePrices && state.modulePrices[sectionId];
+ if (!sec || sec[key] === undefined || sec[key] === null) return '';
+ return String(sec[key]);
+ }
+
+ function setModulePriceValue(sectionId, key, val) {
+ if (!state.modulePrices || typeof state.modulePrices !== 'object') state.modulePrices = {};
+ if (!state.modulePrices[sectionId] || typeof state.modulePrices[sectionId] !== 'object') {
+ state.modulePrices[sectionId] = {};
+ }
+ state.modulePrices[sectionId][key] = val === undefined || val === null ? '' : String(val);
+ writeLS(KEYS.MODULE_PRICES, state.modulePrices);
+ }
+
+ function getPreviewCostSpec(sectionId) {
+ if (sectionId === 'piso') {
+ if (state.lastPiso) return buildCostItemsForReport(state.lastPiso);
+ const tile = getTileSpec();
+ const items = [
+ { key: 'loseta_piso', nombre: `Loseta / piso (${tile.name})`, cantidad: 0, unidad: 'm²' },
+ { key: 'adhesivo', nombre: 'Adhesivo (bulto 20 kg)', cantidad: 0, unidad: 'bulto' },
+ { key: 'zoclo', nombre: 'Zoclo', cantidad: 0, unidad: 'metro lineal' },
+ { key: 'entortado', nombre: 'Entortado por desnivel', cantidad: 0, unidad: 'm²' }
+ ];
+ return { sectionId: 'piso', modulo: 'Piso', titulo: 'Piso', items, cantidadManoObra: 0 };
+ }
+ if (sectionId === 'plafon') {
+ if (state.lastPlafon) return buildCostItemsForReport(state.lastPlafon);
+ const sis = $('plaf-sistema') ? $('plaf-sistema').value : 'tablaroca';
+ const lumCount = Math.max(0, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0);
+ const items = sis === 'reticular'
+ ? [{ key: 'plafon_reticular', nombre: 'Plafón reticular completo', cantidad: 0, unidad: 'm²' }]
+ : [
+ { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
+ { key: 'canal', nombre: 'Canal listón 3.05 m', cantidad: 0, unidad: 'pieza' },
+ { key: 'poste', nombre: 'Postes / colgantes', cantidad: 0, unidad: 'pieza' },
+ { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: 0, unidad: 'rollo' },
+ { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: 0, unidad: 'cubeta' },
+ { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: 0, unidad: 'caja' }
+ ];
+ if (lumCount > 0) {
+ const lumInfo = LUM_CATALOG[state.plafLumType || 'spot_empotrable'] || LUM_CATALOG.spot_empotrable;
+ items.push({ key: 'luminaria', nombre: lumInfo.name, cantidad: lumCount, unidad: 'pieza' });
+ }
+ return { sectionId: 'plafon', modulo: 'Plafón', titulo: 'Falso Plafón', items, cantidadManoObra: 0 };
+ }
+ if (sectionId === 'tablaroca_muro') {
+ if (state.lastTablarocaMuro) return buildCostItemsForReport(state.lastTablarocaMuro);
+ return {
+ sectionId: 'tablaroca_muro',
+ modulo: 'Muros de Tablaroca',
+ titulo: 'Muro de Tablaroca',
+ items: [
+ { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
+ { key: 'canal', nombre: 'Canal de amarre 3.05 m', cantidad: 0, unidad: 'pieza' },
+ { key: 'poste', nombre: 'Poste metálico 3.05 m', cantidad: 0, unidad: 'pieza' },
+ { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: 0, unidad: 'rollo' },
+ { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: 0, unidad: 'cubeta' },
+ { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: 0, unidad: 'caja' }
+ ],
+ cantidadManoObra: 0
+ };
+ }
+ if (sectionId === 'muros') {
+ if (state.lastMuros) return buildCostItemsForReport(state.lastMuros);
+ const tipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'todos';
+ const mItems = [];
+ if (tipo === 'todos' || tipo === 'yeso') mItems.push({ key: 'yeso', nombre: 'Yeso (40 kg)', cantidad: 0, unidad: 'bulto' });
+ if (tipo === 'todos' || tipo === 'mortero') mItems.push({ key: 'mortero_repello', nombre: 'Mortero / repello (50 kg)', cantidad: 0, unidad: 'bulto' });
+ if (tipo === 'todos' || tipo === 'estuco') mItems.push({ key: 'estuco', nombre: 'Estuco (25 kg)', cantidad: 0, unidad: 'bulto' });
+ if (tipo === 'todos' || tipo === 'pintura') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: 0, unidad: 'cubeta' });
+ if (tipo === 'todos' || tipo === 'impermeabilizante') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: 0, unidad: 'cubeta' });
+ mItems.push({ key: 'esquineros', nombre: 'Esquineros 2.44 m', cantidad: 0, unidad: 'pieza' });
+ return { sectionId: 'muros', modulo: 'Muros / Acabados', titulo: 'Muros y Acabados', items: mItems, cantidadManoObra: 0 };
+ }
+ // especiales
+ if (state.lastEspeciales) return buildCostItemsForReport(state.lastEspeciales);
+ return {
+ sectionId: 'especiales',
+ modulo: 'Trabajos Especiales',
+ titulo: 'Trabajos Especiales',
+ items: [],
+ cantidadManoObra: 0
+ };
+ }
+
+ function buildCostSummaryFromModulePrices(cfg) {
+ if (!cfg) return null;
+ const sectionId = cfg.sectionId || 'general';
+ const items = cfg.items || [];
+ const moQty = Number(cfg.cantidadManoObra || 0);
+ let totalMateriales = 0;
+ let hasAnyPrice = false;
+ const rowsHtml = [];
+ const waLines = [];
+
+ items.forEach((it) => {
+ const raw = getModulePriceValue(sectionId, it.key);
+ const unitPrice = raw !== '' ? Math.max(0, parseFloat(raw) || 0) : 0;
+ if (raw !== '' && unitPrice >= 0) hasAnyPrice = true;
+ const qty = Number(it.cantidad || 0);
+ const sub = qty * unitPrice;
+ totalMateriales += sub;
+ if (raw !== '') {
+ rowsHtml.push(`<tr><td>${esc(it.nombre)}</td><td>${fmt(qty, 2)} ${esc(it.unidad)}</td><td>${fmtMoney(unitPrice)}</td><td><strong>${fmtMoney(sub)}</strong></td></tr>`);
+ waLines.push(`• ${it.nombre}: ${fmt(qty, 2)} ${it.unidad} × ${fmtMoney(unitPrice)} = ${fmtMoney(sub)}`);
+ }
+ });
+
+ const moRaw = getModulePriceValue(sectionId, 'mano_obra');
+ const moPrice = moRaw !== '' ? Math.max(0, parseFloat(moRaw) || 0) : 0;
+ if (moRaw !== '' && moPrice >= 0) hasAnyPrice = true;
+ const totalManoObra = moQty * moPrice;
+ if (moRaw !== '') {
+ rowsHtml.push(`<tr><td>Mano de obra (${esc(cfg.modulo || sectionId)})</td><td>${fmt(moQty, 2)} m²</td><td>${fmtMoney(moPrice)}</td><td><strong>${fmtMoney(totalManoObra)}</strong></td></tr>`);
+ waLines.push(`• Mano de obra: ${fmt(moQty, 2)} m² × ${fmtMoney(moPrice)} = ${fmtMoney(totalManoObra)}`);
+ }
+
+ const totalGeneral = totalMateriales + totalManoObra;
+ if (!hasAnyPrice) return null;
+
+ const htmlMembrete = `
+ <section class="rpt-costos">
+ <h3>Presupuesto Estimado (MXN)</h3>
+ <table class="rpt-table">
+ <tr><th>Concepto</th><th>Cantidad</th><th>P. Unitario</th><th>Importe</th></tr>
+ ${rowsHtml.join('')}
+ <tr><td colspan="3"><strong>Subtotal Materiales</strong></td><td><strong>${fmtMoney(totalMateriales)}</strong></td></tr>
+ <tr><td colspan="3"><strong>Subtotal Mano de Obra</strong></td><td><strong>${fmtMoney(totalManoObra)}</strong></td></tr>
+ <tr><td colspan="3"><strong>TOTAL PRESUPUESTO</strong></td><td><strong>${fmtMoney(totalGeneral)}</strong></td></tr>
+ </table>
+ </section>`;
+
+ const textoWhatsApp = `*Presupuesto estimado (MXN):*\n${waLines.join('\n')}\nSubtotal Materiales: ${fmtMoney(totalMateriales)}\nSubtotal Mano de Obra: ${fmtMoney(totalManoObra)}\n*Total: ${fmtMoney(totalGeneral)}*`;
+
+ return {
+ sectionId,
+ totalMateriales,
+ totalManoObra,
+ totalGeneral,
+ hasAnyPrice,
+ htmlMembrete,
+ textoWhatsApp
+ };
+ }
+
+ function updatePriceCardTotalsDOM(host, cfg) {
+ if (!host || !cfg) return;
+ const sectionId = cfg.sectionId;
+ let totalMat = 0;
+ (cfg.items || []).forEach((it) => {
+ const raw = getModulePriceValue(sectionId, it.key);
+ const up = raw !== '' ? Math.max(0, parseFloat(raw) || 0) : 0;
+ const sub = Number(it.cantidad || 0) * up;
+ totalMat += sub;
+ const subEl = host.querySelector(`[data-psub="${it.key}"]`);
+ if (subEl) subEl.textContent = raw !== '' ? fmtMoney(sub) : '—';
+ });
+ const moRaw = getModulePriceValue(sectionId, 'mano_obra');
+ const moUp = moRaw !== '' ? Math.max(0, parseFloat(moRaw) || 0) : 0;
+ const totalMO = Number(cfg.cantidadManoObra || 0) * moUp;
+ const moSubEl = host.querySelector('[data-psub="mano_obra"]');
+ if (moSubEl) moSubEl.textContent = moRaw !== '' ? fmtMoney(totalMO) : '—';
+
+ const tMatEl = host.querySelector('[data-ptotal-mat]');
+ const tMoEl = host.querySelector('[data-ptotal-mo]');
+ const tGenEl = host.querySelector('[data-ptotal-gen]');
+ if (tMatEl) tMatEl.textContent = fmtMoney(totalMat);
+ if (tMoEl) tMoEl.textContent = fmtMoney(totalMO);
+ if (tGenEl) tGenEl.textContent = fmtMoney(totalMat + totalMO);
+ }
+
+ function renderSingleModulePriceCard(hostId, sectionId) {
+ const host = $(hostId);
+ if (!host) return;
+ // Si el usuario está escribiendo dentro de este bloque, solo actualizamos totales sin recrear inputs
+ if (host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') {
+ updatePriceCardTotalsDOM(host, getPreviewCostSpec(sectionId));
+ return;
+ }
+
+ const cfg = getPreviewCostSpec(sectionId);
+ const titles = {
+ piso: 'Precios — Descuadre y Colocación de Piso',
+ plafon: 'Precios — Falso Plafón',
+ tablaroca_muro: 'Precios — Muro de Tablaroca',
+ muros: 'Precios — Muros, Boquillas y Columnas',
+ especiales: 'Precios — Trabajos Especiales'
+ };
+
+ const itemRows = (cfg.items || []).map((it) => {
+ const savedVal = getModulePriceValue(sectionId, it.key);
+ const qtyText = it.cantidad > 0 ? `${fmt(it.cantidad, 2)} ${it.unidad}` : `Por ${it.unidad}`;
+ return `
+ <div class="price-row-90g" style="display:grid;grid-template-columns:1fr auto auto;gap:0.5rem;align-items:center;padding:0.45rem 0;border-bottom:1px solid rgba(148,163,184,0.18);">
+ <div>
+ <div style="font-size:0.88rem;font-weight:600;">${esc(it.nombre)}</div>
+ <div class="small-note" style="margin:0;">${esc(qtyText)}</div>
+ </div>
+ <input type="number" step="0.01" min="0" inputmode="decimal"
+ class="price-input-90g"
+ data-psec="${esc(sectionId)}"
+ data-pkey="${esc(it.key)}"
+ value="${esc(savedVal)}"
+ placeholder="Precio MXN"
+ aria-label="Precio unitario de ${esc(it.nombre)}"
+ style="width:112px;padding:0.45rem 0.55rem;border-radius:8px;border:1px solid rgba(212,175,55,0.45);background:rgba(15,23,42,0.55);color:inherit;text-align:right;font-weight:600;" />
+ <span data-psub="${esc(it.key)}" style="min-width:86px;text-align:right;font-size:0.85rem;font-weight:700;">—</span>
+ </div>`;
+ }).join('');
+
+ const moSaved = getModulePriceValue(sectionId, 'mano_obra');
+ const moQtyText = cfg.cantidadManoObra > 0 ? `${fmt(cfg.cantidadManoObra, 2)} m²` : 'Por m²';
+
+ host.classList.add('precios-seccion-90g');
+ host.setAttribute('data-precios-modulo', '1');
+ host.innerHTML = `
+ <div class="card mt-sm" style="border:1px solid rgba(212,175,55,0.35);">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+ <h3 style="margin:0;font-size:1rem;">${esc(titles[sectionId] || 'Precios del Módulo')}</h3>
+ <span class="small-note" style="margin:0;">Guardado automático local (MXN)</span>
+ </div>
+ ${itemRows || '<p class="small-note">Activa zonas y calcula para listar cada material del proyecto.</p>'}
+ <div class="price-row-90g" style="display:grid;grid-template-columns:1fr auto auto;gap:0.5rem;align-items:center;padding:0.55rem 0;border-bottom:1px solid rgba(212,175,55,0.35);">
+ <div>
+ <div style="font-size:0.9rem;font-weight:700;">Mano de obra</div>
+ <div class="small-note" style="margin:0;">${esc(moQtyText)}</div>
+ </div>
+ <input type="number" step="0.01" min="0" inputmode="decimal"
+ class="price-input-90g"
+ data-psec="${esc(sectionId)}"
+ data-pkey="mano_obra"
+ value="${esc(moSaved)}"
+ placeholder="Precio MXN"
+ aria-label="Precio unitario de mano de obra"
+ style="width:112px;padding:0.45rem 0.55rem;border-radius:8px;border:1px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.55);color:inherit;text-align:right;font-weight:600;" />
+ <span data-psub="mano_obra" style="min-width:86px;text-align:right;font-size:0.85rem;font-weight:700;">—</span>
+ </div>
+ <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem;margin-top:0.65rem;font-size:0.84rem;">
+ <div><span class="muted-text">Materiales:</span><br><strong data-ptotal-mat>$0.00</strong></div>
+ <div><span class="muted-text">Mano de obra:</span><br><strong data-ptotal-mo>$0.00</strong></div>
+ <div style="text-align:right;"><span class="muted-text">Total est.:</span><br><strong data-ptotal-gen style="font-size:0.96rem;color:#D4AF37;">$0.00</strong></div>
+ </div>
+ </div>`;
+
+ host.querySelectorAll('.price-input-90g').forEach((inp) => {
+ const onUpdate = () => {
+ setModulePriceValue(inp.dataset.psec, inp.dataset.pkey, inp.value.trim());
+ updatePriceCardTotalsDOM(host, getPreviewCostSpec(sectionId));
+ if (sectionId === 'piso' && inp.dataset.pkey === 'entortado' && state.lastPiso) {
+ const entEl = $('piso-entortado-precio-m2');
+ if (entEl && entEl.value === '') {
+ writeLS(KEYS.ENTORTADO, { precioM2: inp.value.trim(), recargoCm: $('piso-entortado-recargo-cm') ? $('piso-entortado-recargo-cm').value : '' });
+ }
+ }
+ };
+ inp.addEventListener('input', onUpdate);
+ inp.addEventListener('change', onUpdate);
+ });
+
+ updatePriceCardTotalsDOM(host, cfg);
  }
 
  /* =========================================================================
@@ -1815,8 +2097,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('piso-caja-m2').value = h.inputs.cajaM2 ? (h.inputs.cajaM2 * arF).toFixed(2) : '';
  $('piso-puertas').value = h.inputs.puertasM ? (h.inputs.puertasM * f).toFixed(2) : '';
  $('piso-desnivel').value = h.inputs.desnivelCm ? (h.inputs.desnivelCm * smF).toFixed(1) : '';
- $('piso-entortado-precio-m2').value = h.inputs.precioRaw || '';
- $('piso-entortado-recargo-cm').value = h.inputs.recargoRaw || '';
+ if ($('piso-entortado-precio-m2')) $('piso-entortado-precio-m2').value = h.inputs.precioRaw || '';
+ if ($('piso-entortado-recargo-cm')) $('piso-entortado-recargo-cm').value = h.inputs.recargoRaw || '';
  navTo('view-piso'); calculatePiso(false);
  } else if (h.module === 'plafon') {
  $('plaf-frente').value = (h.inputs.f * f).toFixed(2); $('plaf-fondo').value = (h.inputs.c * f).toFixed(2);
@@ -1929,14 +2211,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  async function openCostReviewThenReport(reportObj) {
  if (!reportObj) { toast('Primero realiza un cálculo.'); return; }
- if (window.Precios90 && typeof window.Precios90.abrirRevisarCostos === 'function') {
  const cfg = buildCostItemsForReport(reportObj);
- const costResult = await window.Precios90.abrirRevisarCostos(cfg);
- if (!costResult) return;
- state.activeCostSummary = costResult;
- } else {
- state.activeCostSummary = null;
- }
+ state.activeCostSummary = buildCostSummaryFromModulePrices(cfg);
  state.activeReport = reportObj;
  openModal('client-prompt-modal');
  }
@@ -2125,20 +2401,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
 
  function mountAllSectionPriceCards() {
- if (!window.Precios90 || typeof window.Precios90.renderizarTarjetaPreciosSeccion !== 'function') return;
  const defs = [
- { el: 'price-card-piso', sectionId: 'piso', titulo: 'Precios de Piso (Material y Mano de Obra)', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
- { el: 'price-card-plafon', sectionId: 'plafon', titulo: 'Precios de Plafón (Material y Mano de Obra)', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
- { el: 'price-card-tablaroca-muro', sectionId: 'tablaroca_muro', titulo: 'Precios de Muro de Tablaroca', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
- { el: 'price-card-muros', sectionId: 'muros', titulo: 'Precios de Muros y Acabados', labelMaterial: 'Precio de material por m² (MXN)', labelManoObra: 'Precio mano de obra por m² (MXN)' },
- { el: 'price-card-especiales', sectionId: 'especiales', titulo: 'Precios de Trabajos Especiales', labelMaterial: 'Precio de material (MXN)', labelManoObra: 'Precio de mano de obra (MXN)' }
+ { el: 'price-card-piso', sectionId: 'piso' },
+ { el: 'price-card-plafon', sectionId: 'plafon' },
+ { el: 'price-card-tablaroca-muro', sectionId: 'tablaroca_muro' },
+ { el: 'price-card-muros', sectionId: 'muros' },
+ { el: 'price-card-especiales', sectionId: 'especiales' }
  ];
- defs.forEach((d) => {
- const host = $(d.el);
- if (host) {
- window.Precios90.renderizarTarjetaPreciosSeccion(host, { ...d, forceInitialLock: true });
- }
- });
+ defs.forEach((d) => renderSingleModulePriceCard(d.el, d.sectionId));
  }
 
  function bindEvents() {
@@ -2182,24 +2452,31 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  };
 
  // Piso
- $('piso-formato').onchange = (e) => $('piso-custom-dims').classList.toggle('hidden', e.target.value !== 'custom');
+ $('piso-formato').onchange = (e) => {
+ $('piso-custom-dims').classList.toggle('hidden', e.target.value !== 'custom');
+ renderSingleModulePriceCard('price-card-piso', 'piso');
+ };
  const saveEntortadoInputs = () => {
  writeLS(KEYS.ENTORTADO, {
- precioM2: $('piso-entortado-precio-m2').value,
- recargoCm: $('piso-entortado-recargo-cm').value
+ precioM2: $('piso-entortado-precio-m2') ? $('piso-entortado-precio-m2').value : '',
+ recargoCm: $('piso-entortado-recargo-cm') ? $('piso-entortado-recargo-cm').value : ''
  });
  };
- $('piso-entortado-precio-m2').addEventListener('input', saveEntortadoInputs);
- $('piso-entortado-recargo-cm').addEventListener('input', saveEntortadoInputs);
+ if ($('piso-entortado-precio-m2')) $('piso-entortado-precio-m2').addEventListener('input', saveEntortadoInputs);
+ if ($('piso-entortado-recargo-cm')) $('piso-entortado-recargo-cm').addEventListener('input', saveEntortadoInputs);
  $('btn-calc-piso').onclick = () => calculatePiso(true);
  $('btn-piso-report').onclick = () => openCostReviewThenReport(state.lastPiso);
 
  // Plafón + Luminarias
+ if ($('plaf-sistema')) {
+ $('plaf-sistema').onchange = () => renderSingleModulePriceCard('price-card-plafon', 'plafon');
+ }
  if ($('plaf-lum-catalogo')) {
  $('plaf-lum-catalogo').querySelectorAll('.lum-card').forEach((btn) => {
  btn.onclick = () => {
  selectLuminaireCard('plaf-lum-catalogo', btn.dataset.lum, 'plaf');
  if (state.lastPlafon) calculatePlafon(false);
+ else renderSingleModulePriceCard('price-card-plafon', 'plafon');
  };
  });
  }
@@ -2423,19 +2700,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
 
  function initPrecios90() {
- if (!window.Precios90) return;
- const refreshRefTable = () => {
- if ($('g90-ref-table-wrap')) {
- $('g90-ref-table-wrap').innerHTML = window.Precios90.generarTablaReferenciaHtml();
- }
- };
-
- if ($('g90-selector-estado-host')) {
- window.Precios90.renderizarSelectorEstado($('g90-selector-estado-host'), { selectId: 'g90-estado-home' });
- }
- if ($('g90-selector-estado-ajustes')) {
- window.Precios90.renderizarSelectorEstado($('g90-selector-estado-ajustes'), { selectId: 'g90-estado-cfg' });
- }
+ state.modulePrices = readLS(KEYS.MODULE_PRICES, {}) || {};
 
  // Restaurar SOLO los precios de entortado que el usuario haya guardado previamente (nunca fijos)
  const entSaved = readLS(KEYS.ENTORTADO, null);
@@ -2444,11 +2709,13 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if ($('piso-entortado-recargo-cm') && entSaved.recargoCm != null) $('piso-entortado-recargo-cm').value = entSaved.recargoCm;
  }
 
- window.addEventListener('precios90:seccion', () => {
- refreshRefTable();
- });
+ // Ocultar cualquier resto de tabla genérica de precios en Configuración si sigue en el DOM
+ if ($('g90-ref-table-wrap')) {
+ $('g90-ref-table-wrap').innerHTML = '';
+ $('g90-ref-table-wrap').classList.add('hidden');
+ }
+
  mountAllSectionPriceCards();
- refreshRefTable();
  }
 
  function syncCfgUI() {
@@ -2472,6 +2739,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  state.history = readLS(KEYS.HISTORY, []);
  state.aiCfg = readLS(KEYS.AI, state.aiCfg);
  state.chat = readLS(KEYS.CHAT, []);
+ state.modulePrices = readLS(KEYS.MODULE_PRICES, {}) || {};
 
  initIcons();
  applyTheme(state.theme);

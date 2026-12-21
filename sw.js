@@ -1,15 +1,29 @@
 /* 90 Grados — Precisión en Obra (Híbrida Beta) | Service Worker */
-const CACHE_NAME = '90-grados-hybrid-beta-v3';
+const CACHE_NAME = '90-grados-hybrid-beta-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './precios.js',
-  './precios-estados.json',
+  './90g-theme-estilizado.css',
+  './90g-theme-init.js',
+  './precios-90g.js',
   './app.js',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './assets/bg/bg-albanileria.jpg',
+  './assets/bg/bg-ingenieria.jpg',
+  './assets/bg/bg-piso.jpg',
+  './assets/bg/bg-tablaroca.jpg',
+  './assets/icons/1797816965377.png',
+  './assets/icons/1797816973587.png',
+  './assets/icons/1797816978772.png',
+  './assets/icons/1797816989801.png',
+  './assets/icons/1797816999504.png',
+  './assets/icons/1797818066644_2.png',
+  './assets/icons/1797818175892.png',
+  './assets/icons/1797818641585.png',
+  './assets/icons/1797819148850.png'
 ];
 
 self.addEventListener('install', (e) => {

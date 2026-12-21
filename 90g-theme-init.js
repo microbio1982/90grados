@@ -1,7 +1,7 @@
-/* 90 Grados — Temas, fondos, botones superiores, limpieza de estados y precios editables
+/* 90 Grados — Temas, fondos, botones superiores, íconos del menú y precios editables
  * - Botones #btn-open-ai, #btn-open-tips, #btn-go-settings en vertical (ícono 46px + texto debajo)
- * - Fondos por tema en assets/bg/
- * - Elimina sección "Estados y precios" sin errores de consola
+ * - Fondos reales por tema en assets/bg/
+ * - Íconos PNG reales en assets/icons/ con object-fit: contain
  * - Precios editables (Material y Mano de obra) con autoguardado independiente en localStorage
  */
 (function () {
@@ -9,82 +9,133 @@
 
   var STORAGE_KEY = '90g_theme';
   var VALID_THEMES = ['piso', 'tablaroca', 'albanileria', 'ingenieria'];
+  var THEME_BACKGROUNDS = {
+    piso: 'assets/bg/bg-piso.jpg',
+    tablaroca: 'assets/bg/bg-tablaroca.jpg',
+    albanileria: 'assets/bg/bg-albanileria.jpg',
+    ingenieria: 'assets/bg/bg-ingenieria.jpg'
+  };
   var HEADER_BUTTONS = [
-  {
-    "id": "btn-open-ai",
-    "label": "Chat de obra",
-    "src": "assets/icons/1797818175892.png",
-    "size": 46
-  },
-  {
-    "id": "btn-open-tips",
-    "label": "Consejos",
-    "src": "assets/icons/1797819148850.png",
-    "size": 46
-  },
-  {
-    "id": "btn-go-settings",
-    "label": "Configuración",
-    "src": "assets/icons/1797818066644_2.png",
-    "size": 46
-  }
-];
+    {
+      id: 'btn-open-ai',
+      label: 'Chat de obra',
+      src: 'assets/icons/1797818175892.png',
+      size: 46
+    },
+    {
+      id: 'btn-open-tips',
+      label: 'Consejos',
+      src: 'assets/icons/1797819148850.png',
+      size: 46
+    },
+    {
+      id: 'btn-go-settings',
+      label: 'Configuración',
+      src: 'assets/icons/1797818066644_2.png',
+      size: 46
+    }
+  ];
+  var MENU_CARD_ICONS = [
+    {
+      id: 'piso',
+      label: 'Descuadre y Colocación de Piso',
+      src: 'assets/icons/1797816965377.png',
+      patterns: ['descuadre', 'colocación de piso', 'colocacion de piso']
+    },
+    {
+      id: 'plafon',
+      label: 'Falso Plafón y Tablaroca',
+      src: 'assets/icons/1797816973587.png',
+      patterns: ['falso plafón', 'falso plafon', 'tablaroca']
+    },
+    {
+      id: 'muros',
+      label: 'm² de Muros, Boquillas y Columnas',
+      src: 'assets/icons/1797816978772.png',
+      patterns: ['muros', 'boquillas', 'columnas']
+    },
+    {
+      id: 'especiales',
+      label: 'Trabajos Especiales',
+      src: 'assets/icons/1797816989801.png',
+      patterns: ['trabajos especiales', 'trabajos especializados']
+    },
+    {
+      id: 'historial',
+      label: 'Historial y Reportes Membretados',
+      src: 'assets/icons/1797816999504.png',
+      patterns: ['historial', 'reportes membretados']
+    }
+  ];
   var PRICE_SECTIONS = [
-  {
-    "id": "piso",
-    "label": "Descuadre y Colocación de Piso",
-    "storageKey": "90g_precios_piso",
-    "patterns": [
-      "descuadre",
-      "colocación de piso",
-      "colocacion de piso"
-    ]
-  },
-  {
-    "id": "plafon",
-    "label": "Falso Plafón y Tablaroca",
-    "storageKey": "90g_precios_plafon",
-    "patterns": [
-      "falso plafón",
-      "falso plafon",
-      "plafón",
-      "tablaroca"
-    ]
-  },
-  {
-    "id": "muros",
-    "label": "m² de Muros, Boquillas y Columnas",
-    "storageKey": "90g_precios_muros",
-    "patterns": [
-      "muros",
-      "boquillas",
-      "columnas"
-    ]
-  },
-  {
-    "id": "especiales",
-    "label": "Trabajos Especiales",
-    "storageKey": "90g_precios_especiales",
-    "patterns": [
-      "trabajos especiales",
-      "trabajos especializados"
-    ]
-  }
-];
-
-  // Compatibilidad segura si algún script legado consulta precios por estado
-  if (typeof window.ESTADOS_PRECIOS === 'undefined') {
-    window.ESTADOS_PRECIOS = {};
-  }
+    {
+      id: 'piso',
+      label: 'Descuadre y Colocación de Piso',
+      storageKey: '90g_precios_piso',
+      patterns: [
+        'descuadre',
+        'colocación de piso',
+        'colocacion de piso'
+      ]
+    },
+    {
+      id: 'plafon',
+      label: 'Falso Plafón y Tablaroca',
+      storageKey: '90g_precios_plafon',
+      patterns: [
+        'falso plafón',
+        'falso plafon',
+        'plafón',
+        'tablaroca'
+      ]
+    },
+    {
+      id: 'muros',
+      label: 'm² de Muros, Boquillas y Columnas',
+      storageKey: '90g_precios_muros',
+      patterns: [
+        'muros',
+        'boquillas',
+        'columnas'
+      ]
+    },
+    {
+      id: 'especiales',
+      label: 'Trabajos Especiales',
+      storageKey: '90g_precios_especiales',
+      patterns: [
+        'trabajos especiales',
+        'trabajos especializados'
+      ]
+    }
+  ];
 
   function apply90gTheme(theme) {
     var next = VALID_THEMES.indexOf(theme) !== -1 ? theme : 'piso';
+    var bgUrl = THEME_BACKGROUNDS[next] || THEME_BACKGROUNDS.piso;
     document.documentElement.setAttribute('data-90g-theme', next);
     if (document.body) {
       VALID_THEMES.forEach(function (t) {
         document.body.classList.remove('theme-' + t);
       });
       document.body.classList.add('theme-' + next);
+      document.body.style.backgroundColor = 'transparent';
+    }
+    var bgLayer = document.getElementById('theme-bg-layer');
+    if (bgLayer) {
+      bgLayer.style.backgroundImage = 'url("' + bgUrl + '")';
+      bgLayer.style.backgroundSize = 'cover';
+      bgLayer.style.backgroundPosition = 'center';
+      bgLayer.style.backgroundRepeat = 'no-repeat';
+      bgLayer.style.backgroundColor = 'transparent';
+      var bgSvgs = bgLayer.querySelectorAll('svg');
+      bgSvgs.forEach(function (s) { s.remove(); });
+    } else if (document.body) {
+      document.body.style.backgroundImage = 'url("' + bgUrl + '")';
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      document.body.style.backgroundRepeat = 'no-repeat';
+      document.body.style.backgroundAttachment = 'fixed';
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
@@ -103,7 +154,7 @@
   window.set90gTheme = apply90gTheme;
   window.get90gTheme = read90gTheme;
 
-  // --- 4. Precios editables por sección con autoguardado ---
+  // --- Precios editables por sección con autoguardado ---
   function leerPrecios(storageKey) {
     try {
       var raw = window.localStorage.getItem(storageKey);
@@ -250,7 +301,7 @@
     });
   }
 
-  // --- 1. Botones superiores en columna (ícono 46px arriba + texto debajo) ---
+  // --- Botones superiores en columna (ícono 46px arriba + texto debajo) ---
   function styleHeaderButtons() {
     HEADER_BUTTONS.forEach(function (spec) {
       var btn = document.getElementById(spec.id);
@@ -259,16 +310,17 @@
       btn.setAttribute('data-90g-header-ready', 'true');
 
       var existingImg = btn.querySelector('img');
+      var existingSrc = existingImg ? (existingImg.getAttribute('src') || '') : '';
+      var useSrc = existingSrc.indexOf('assets/icons/') === 0 ? existingSrc : spec.src;
       var img = existingImg || document.createElement('img');
-      img.src = existingImg && existingImg.getAttribute('src')
-        ? existingImg.getAttribute('src')
-        : spec.src;
+      img.src = useSrc;
       img.alt = spec.label;
       img.width = spec.size;
       img.height = spec.size;
       img.style.width = spec.size + 'px';
       img.style.height = spec.size + 'px';
       img.style.objectFit = 'contain';
+      img.style.display = 'block';
 
       var labelSpan = document.createElement('span');
       labelSpan.className = 'btn-label-90g';
@@ -282,42 +334,68 @@
     });
   }
 
-  // --- 3. Eliminar cualquier bloque remanente de "Estados y precios" ---
-  function removeEstadosYPrecios() {
-    var selectors = [
-      '#estados-precios',
-      '#estados-y-precios',
-      '#precios-estados',
-      '#section-estados',
-      '#tabla-estados',
-      '#select-estado',
-      '.estados-precios',
-      '.estados-y-precios',
-      '.state-prices',
-      '[data-section="estados"]',
-      '[data-section="estados-precios"]',
-    ];
-    selectors.forEach(function (sel) {
-      document.querySelectorAll(sel).forEach(function (el) {
-        if (el && el.parentNode) {
-          el.setAttribute('data-90g-removed', 'estados-precios');
-          el.remove();
-        }
-      });
-    });
+  // --- Íconos PNG reales en las 5 tarjetas del menú principal ---
+  function styleMenuCardIcons() {
+    var selector = [
+      '.menu-card',
+      '.home-card',
+      '.tool-card',
+      '.nav-card',
+      'button[data-view]',
+      'button[data-target]',
+      'button[data-module]',
+      'a[data-view]',
+      '[data-menu-card]',
+      '.menu-grid > button',
+      '.menu-grid > a',
+      '.home-grid > button',
+      '.home-grid > a'
+    ].join(', ');
 
-    document.querySelectorAll('section, fieldset, .card, .panel').forEach(function (el) {
-      if (el.querySelector('#btn-open-ai, #btn-open-tips, #btn-go-settings, .panel-precios-90g')) return;
-      var h = el.querySelector('h1, h2, h3, h4, legend, .section-title');
-      if (!h) return;
-      var txt = (h.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      if (
-        txt.indexOf('estados y precios') !== -1 ||
-        txt.indexOf('precios por estado') !== -1 ||
-        txt.indexOf('tarifas por estado') !== -1
-      ) {
-        el.setAttribute('data-90g-removed', 'estados-precios');
-        el.remove();
+    var cards = document.querySelectorAll(selector);
+    cards.forEach(function (card) {
+      if (card.getAttribute('data-90g-card-icon-ready') === 'true') return;
+      if (card.id === 'btn-open-ai' || card.id === 'btn-open-tips' || card.id === 'btn-go-settings') return;
+      if (card.closest('.panel-precios-90g')) return;
+      var txt = (card.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!txt || txt.length > 160) return;
+
+      var matchedSpec = null;
+      for (var i = 0; i < MENU_CARD_ICONS.length; i++) {
+        var spec = MENU_CARD_ICONS[i];
+        if (spec.patterns.some(function (p) { return txt.indexOf(p) !== -1; })) {
+          matchedSpec = spec;
+          break;
+        }
+      }
+      if (!matchedSpec) return;
+
+      var existingSvg = card.querySelector('svg');
+      var existingImg = card.querySelector('img');
+
+      if (existingSvg) {
+        var sizeAttr = parseInt(existingSvg.getAttribute('width') || '', 10);
+        var size = sizeAttr && sizeAttr >= 20 && sizeAttr <= 96 ? sizeAttr : 44;
+        var img = document.createElement('img');
+        img.src = matchedSpec.src;
+        img.alt = matchedSpec.label;
+        img.className = 'icon-90g-card';
+        img.width = size;
+        img.height = size;
+        img.style.width = size + 'px';
+        img.style.height = size + 'px';
+        img.style.objectFit = 'contain';
+        img.style.display = 'block';
+        existingSvg.parentNode.replaceChild(img, existingSvg);
+        card.setAttribute('data-90g-card-icon-ready', 'true');
+      } else if (existingImg) {
+        var curSrc = existingImg.getAttribute('src') || '';
+        if (curSrc.indexOf('assets/icons/') !== 0) {
+          existingImg.src = matchedSpec.src;
+        }
+        existingImg.alt = existingImg.alt || matchedSpec.label;
+        existingImg.style.objectFit = 'contain';
+        card.setAttribute('data-90g-card-icon-ready', 'true');
       }
     });
   }
@@ -338,8 +416,8 @@
 
   function init() {
     apply90gTheme(read90gTheme());
-    removeEstadosYPrecios();
     styleHeaderButtons();
+    styleMenuCardIcons();
     mountEditablePricePanels();
     bindThemeSelectors();
 
@@ -348,8 +426,8 @@
       if (rafId) return;
       rafId = window.requestAnimationFrame(function () {
         rafId = null;
-        removeEstadosYPrecios();
         styleHeaderButtons();
+        styleMenuCardIcons();
         mountEditablePricePanels();
         bindThemeSelectors();
       });

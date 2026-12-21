@@ -1,4 +1,4 @@
-/* 90 Grados — Hoja de temas, fondos, botones superiores y precios editables
+/* 90 Grados — Hoja de temas, fondos, encabezado, botones y precios editables
  * Conserva fórmulas, cálculos, historial, PDF, íconos PNG y orden del menú principal:
  * 1. Descuadre y Colocación de Piso
  * 2. Falso Plafón y Tablaroca
@@ -11,13 +11,14 @@
 [data-90g-theme="piso"],
 body.theme-piso,
 html.theme-piso {
-  --card-bg: rgba(16, 46, 39, 0.86);
+  --card-bg: rgba(16, 46, 39, 0.84);
   --border-accent: #c9b06e;
   --accent: #d4b86a;
   --accent-gold: #d4b86a;
   --text-main: #f5f2e6;
   --bg-solid: #081814;
   --bg-image-90g: url("assets/bg/bg-piso.jpg");
+  --bg-scrim-tint: rgba(6, 19, 15, 0.22);
   --accent-ink: #0c1f1a;
   --btn-secondary-bg: rgba(16, 46, 39, 0.62);
 }
@@ -25,13 +26,14 @@ html.theme-piso {
 [data-90g-theme="tablaroca"],
 body.theme-tablaroca,
 html.theme-tablaroca {
-  --card-bg: rgba(24, 38, 54, 0.86);
+  --card-bg: rgba(24, 38, 54, 0.84);
   --border-accent: #c8b072;
   --accent: #d6bc75;
   --accent-gold: #d6bc75;
   --text-main: #f2f4f7;
   --bg-solid: #0e1722;
   --bg-image-90g: url("assets/bg/bg-tablaroca.jpg");
+  --bg-scrim-tint: rgba(8, 15, 22, 0.22);
   --accent-ink: #111c29;
   --btn-secondary-bg: rgba(24, 38, 54, 0.62);
 }
@@ -39,13 +41,14 @@ html.theme-tablaroca {
 [data-90g-theme="albanileria"],
 body.theme-albanileria,
 html.theme-albanileria {
-  --card-bg: rgba(38, 34, 31, 0.88);
+  --card-bg: rgba(38, 34, 31, 0.86);
   --border-accent: #c9864e;
   --accent: #e0914f;
   --accent-gold: #e0914f;
   --text-main: #f5efe9;
   --bg-solid: #171412;
   --bg-image-90g: url("assets/bg/bg-albanileria.jpg");
+  --bg-scrim-tint: rgba(12, 9, 7, 0.24);
   --accent-ink: #1c1510;
   --btn-secondary-bg: rgba(38, 34, 31, 0.64);
 }
@@ -53,18 +56,19 @@ html.theme-albanileria {
 [data-90g-theme="ingenieria"],
 body.theme-ingenieria,
 html.theme-ingenieria {
-  --card-bg: rgba(19, 34, 52, 0.88);
+  --card-bg: rgba(19, 34, 52, 0.86);
   --border-accent: #5fa0c4;
   --accent: #6ec1e8;
   --accent-gold: #c9b06e;
   --text-main: #eef5fa;
   --bg-solid: #0b1522;
   --bg-image-90g: url("assets/bg/bg-ingenieria.jpg");
+  --bg-scrim-tint: rgba(7, 13, 21, 0.22);
   --accent-ink: #0a1b2b;
   --btn-secondary-bg: rgba(19, 34, 52, 0.64);
 }
 
-/* 2. Fondo por tema con capa oscura sutil para máximo contraste */
+/* Fondos por tema claramente visibles con una sola capa sutil */
 html,
 body {
   background-color: var(--bg-solid);
@@ -85,43 +89,108 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  background: rgba(5, 9, 14, 0.38);
+  background: var(--bg-scrim-tint);
   pointer-events: none;
   z-index: 0;
 }
 
-body > * {
+.bg-scrim {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#theme-bg-layer {
+  background: transparent !important;
+  background-color: transparent !important;
+  pointer-events: none;
+}
+
+body > :not(#theme-bg-layer):not(.bg-scrim) {
   position: relative;
   z-index: 1;
 }
 
-/* 1. Botones superiores en columna: ícono arriba y etiqueta debajo */
-.header-actions {
+/* Encabezado en 2 niveles: marca arriba y 3 acciones simétricas abajo */
+.app-header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  max-width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.header-actions #btn-open-ai,
-.header-actions #btn-open-tips,
-.header-actions #btn-go-settings,
+.app-header .brand,
+.app-header .brand-row,
+.app-header .header-brand,
+.app-header .app-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.app-header .brand img,
+.app-header .brand-logo,
+.app-header .app-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.app-header .brand-text,
+.app-header .brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-title {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+
+.brand-sub {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.header-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 3 botones superiores como tarjetas de cristal oscuro simétricas */
 #btn-open-ai,
 #btn-open-tips,
 #btn-go-settings {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 78px;
-  min-height: 74px;
-  padding: 8px 6px;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 76px;
+  padding: 10px 6px;
   border-radius: 14px;
-  border: 1.5px solid var(--border-accent, var(--accent-gold, var(--accent)));
-  background: var(--card-bg);
+  border: 1.5px solid var(--border-accent);
+  background: rgba(11, 17, 25, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--text-main);
@@ -129,10 +198,23 @@ body > * {
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
-  white-space: normal;
-  touch-action: manipulation;
   box-sizing: border-box;
-  transition: transform 140ms ease, border-color 140ms ease;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+#btn-open-ai:hover,
+#btn-open-tips:hover,
+#btn-go-settings:hover,
+#btn-open-ai:focus-visible,
+#btn-open-tips:focus-visible,
+#btn-go-settings:focus-visible {
+  background: rgba(16, 24, 34, 0.86);
+  border-color: var(--accent-gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), 0 0 0 1px var(--border-accent);
+  outline: none;
 }
 
 #btn-open-ai:active,
@@ -144,22 +226,35 @@ body > * {
 #btn-open-ai img,
 #btn-open-tips img,
 #btn-go-settings img {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
+  max-width: 44px;
+  max-height: 44px;
   object-fit: contain;
   flex-shrink: 0;
-  pointer-events: none;
   display: block;
+  margin: 0 auto;
+  pointer-events: none;
 }
 
 #btn-open-ai .btn-label-90g,
 #btn-open-tips .btn-label-90g,
-#btn-go-settings .btn-label-90g {
+#btn-go-settings .btn-label-90g,
+#btn-open-ai > span,
+#btn-open-tips > span,
+#btn-go-settings > span {
   display: block;
+  width: 100%;
+  max-width: 100%;
   font-size: 11px;
+  font-weight: 600;
   line-height: 1.15;
+  letter-spacing: 0.01em;
   text-align: center;
-  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
 }
 
 /* Tarjetas de cristal oscuro con borde fino */
@@ -177,6 +272,7 @@ body > * {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: var(--text-main);
+  box-sizing: border-box;
 }
 
 /* Botones principales y secundarios táctiles */
@@ -207,7 +303,7 @@ button.secondary,
   touch-action: manipulation;
 }
 
-/* Íconos PNG transparentes */
+/* Íconos PNG limpios en botones y 5 tarjetas del menú principal */
 img.icon-90g {
   object-fit: contain;
   flex-shrink: 0;
@@ -216,40 +312,56 @@ img.icon-90g {
   vertical-align: middle;
 }
 
-img.icon-90g-module {
-  width: 56px;
-  height: 56px;
+img.icon-90g-module,
+.menu-card img,
+.menu-item img,
+.module-card img,
+[data-90g-order] img {
+  width: 52px;
+  height: 52px;
+  max-width: 56px;
+  max-height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+  pointer-events: none;
 }
 
-/* Orden principal preservado */
+/* Orden del menú principal preservado */
 [data-90g-order="1"] { order: 1; }
 [data-90g-order="2"] { order: 2; }
 [data-90g-order="3"] { order: 3; }
 [data-90g-order="4"] { order: 4; }
 [data-90g-order="5"] { order: 5; }
 
-/* 3. Ocultar cualquier resto de sección Estados y precios si existiera dinámicamente */
-[data-90g-removed="estados-precios"] {
+/* Elementos retirados o reservados */
+[data-90g-removed="estados-precios"],
+[data-removed-estados-90g="true"],
+[data-90g-reserved="como-se-veria"] {
   display: none !important;
 }
 
-/* 4. Panel de precios editables por sección con autoguardado */
-.panel-precios-90g {
+/* Paneles de precios editables por sección con autoguardado */
+.panel-precios-90g,
+.precios-seccion-90g {
+  margin: 14px 0;
+  padding: 14px;
   border-radius: 16px;
   border: 1.5px solid var(--border-accent);
   background: var(--card-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  padding: 14px;
-  margin: 12px 0;
   color: var(--text-main);
+  box-sizing: border-box;
 }
 
-.panel-precios-90g-titulo {
+.panel-precios-90g-titulo,
+.precios-seccion-90g__titulo {
+  margin: 0 0 10px 0;
   font-size: 13px;
   font-weight: 700;
-  margin: 0 0 10px 0;
-  color: var(--accent);
+  color: var(--accent-gold);
+  letter-spacing: 0.01em;
 }
 
 .panel-precios-90g-grid {
@@ -258,29 +370,46 @@ img.icon-90g-module {
   gap: 10px;
 }
 
-.panel-precios-90g-campo {
+.precios-seccion-90g__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.panel-precios-90g-campo,
+.precios-seccion-90g__field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.panel-precios-90g-campo label {
-  font-size: 11px;
+.panel-precios-90g-campo label,
+.precios-seccion-90g__field label {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-main);
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
-.panel-precios-90g-campo input {
+.panel-precios-90g-campo input,
+.precios-seccion-90g__field input {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
   border-radius: 10px;
   border: 1.5px solid var(--border-accent);
-  background: rgba(0, 0, 0, 0.34);
+  background: rgba(6, 10, 15, 0.72);
   color: var(--text-main);
-  font-size: 15px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
+}
+
+.panel-precios-90g-campo input:focus,
+.precios-seccion-90g__field input:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.25);
 }
 
 .panel-precios-90g-resumen {
@@ -296,238 +425,28 @@ img.icon-90g-module {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 420px) {
-  .header-actions {
-    gap: 6px;
-  }
-  .header-actions #btn-open-ai,
-  .header-actions #btn-open-tips,
-  .header-actions #btn-go-settings,
-  #btn-open-ai,
-  #btn-open-tips,
-  #btn-go-settings {
-    min-width: 72px;
-    min-height: 70px;
-    padding: 6px 4px;
-  }
-  #btn-open-ai img,
-  #btn-open-tips img,
-  #btn-go-settings img {
-    width: 44px;
-    height: 44px;
-  }
-}
-
-[data-90g-reserved="como-se-veria"] {
-  display: none !important;
-}
-
-/* === 90G-ESTILIZADO-UPDATE:START === */
-/* 1. Botones superiores en vertical con cristal oscuro y borde acentuado */
-.header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 8px;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-#btn-open-ai,
-#btn-open-tips,
-#btn-go-settings {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 78px;
-  min-height: 74px;
-  padding: 8px 6px;
-  border-radius: 14px;
-  border: 1px solid var(--border-accent, var(--accent-gold, var(--accent, rgba(212, 168, 83, 0.55))));
-  background: rgba(11, 17, 25, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--text-primary, #f1f5f9);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  white-space: normal;
-  box-sizing: border-box;
-  cursor: pointer;
-  overflow: visible;
-  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-#btn-open-ai:hover,
-#btn-open-tips:hover,
-#btn-go-settings:hover,
-#btn-open-ai:focus-visible,
-#btn-open-tips:focus-visible,
-#btn-go-settings:focus-visible {
-  background: rgba(16, 24, 34, 0.86);
-  border-color: var(--accent-gold, var(--accent, #d4a853));
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--border-accent, rgba(212, 168, 83, 0.35));
-  transform: translateY(-1px);
-  outline: none;
-}
-
-#btn-open-ai img,
-#btn-open-tips img,
-#btn-go-settings img {
-  width: 46px !important;
-  height: 46px !important;
-  min-width: 44px;
-  min-height: 44px;
-  max-width: 48px;
-  max-height: 48px;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto;
-  pointer-events: none;
-}
-
-#btn-open-ai .btn-label-90g,
-#btn-open-tips .btn-label-90g,
-#btn-go-settings .btn-label-90g,
-#btn-open-ai > span,
-#btn-open-tips > span,
-#btn-go-settings > span {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  letter-spacing: 0.01em;
-  color: inherit;
-  max-width: 84px;
-}
-
-@media (max-width: 480px) {
-  .header-actions {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  #btn-open-ai,
-  #btn-open-tips,
-  #btn-go-settings {
-    flex: 1 1 0;
-    min-width: 78px;
-    min-height: 74px;
-    padding: 8px 4px;
-  }
-}
-
-/* 2. Fondos por tema con capa oscura sutil para excelente contraste */
-html[data-90g-theme="ingenieria"] body,
-body[data-90g-theme="ingenieria"],
-body.theme-ingenieria {
-  background-image: linear-gradient(rgba(7, 13, 21, 0.56), rgba(7, 13, 21, 0.68)), url('assets/bg/bg-ingenieria.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-html[data-90g-theme="albanileria"] body,
-body[data-90g-theme="albanileria"],
-body.theme-albanileria {
-  background-image: linear-gradient(rgba(12, 9, 7, 0.58), rgba(12, 9, 7, 0.72)), url('assets/bg/bg-albanileria.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-html[data-90g-theme="tablaroca"] body,
-body[data-90g-theme="tablaroca"],
-body.theme-tablaroca {
-  background-image: linear-gradient(rgba(8, 15, 22, 0.56), rgba(8, 15, 22, 0.68)), url('assets/bg/bg-tablaroca.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-html[data-90g-theme="piso"] body,
-body[data-90g-theme="piso"],
-body.theme-piso {
-  background-image: linear-gradient(rgba(6, 19, 15, 0.56), rgba(6, 19, 15, 0.68)), url('assets/bg/bg-piso.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-/* 3. Ocultar cualquier resto visual de "Estados y precios" si se genera dinámicamente */
-[data-removed-estados-90g="true"] {
-  display: none !important;
-}
-
-/* 4. Campos de precios editables por sección con guardado automático */
-.precios-seccion-90g {
-  margin: 14px 0;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--border-accent, var(--accent-gold, rgba(212, 168, 83, 0.35)));
-  background: rgba(11, 17, 25, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-sizing: border-box;
-}
-
-.precios-seccion-90g__titulo {
-  margin: 0 0 10px 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent-gold, var(--accent, #e2b862));
-  letter-spacing: 0.01em;
-}
-
-.precios-seccion-90g__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-}
-
-.precios-seccion-90g__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.precios-seccion-90g__field label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary, #e2e8f0);
-}
-
-.precios-seccion-90g__field input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.32);
-  background: rgba(6, 10, 15, 0.78);
-  color: #f8fafc;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-.precios-seccion-90g__field input:focus {
-  outline: none;
-  border-color: var(--accent-gold, var(--accent, #d4a853));
-  box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.25);
-}
-
 .precios-seccion-90g__nota {
   margin: 8px 0 0 0;
   font-size: 11px;
-  color: rgba(203, 213, 225, 0.8);
+  color: rgba(226, 232, 240, 0.82);
 }
-/* === 90G-ESTILIZADO-UPDATE:END === */
+
+@media (max-width: 380px) {
+  .header-actions {
+    gap: 8px;
+  }
+
+  #btn-open-ai,
+  #btn-open-tips,
+  #btn-go-settings {
+    min-height: 72px;
+    padding: 8px 4px;
+  }
+
+  #btn-open-ai img,
+  #btn-open-tips img,
+  #btn-go-settings img {
+    width: 38px;
+    height: 38px;
+  }
+}
