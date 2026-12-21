@@ -124,22 +124,15 @@
 
  <div class="header-actions">
  <span id="offline-pill" class="offline-pill hidden">Offline</span>
- <button type="button" id="btn-open-ai" class="icon-btn ai-only" title="Chat en obra" aria-label="Asistente IA de Obra">
- <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
- <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/>
- </svg>
- </button>
- <button type="button" id="btn-open-tips" class="icon-btn" title="Consejos de este módulo" aria-label="Consejos">
- <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
- <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>
- </svg>
- </button>
+ <button type="button" id="btn-open-ai" class="icon-btn ai-only" title="Chat de obra" aria-label="Chat de obra">
+          <span class="btn-label-90g">Chat de obra</span>
+        </button>
+ <button type="button" id="btn-open-tips" class="icon-btn" title="Consejos" aria-label="Consejos">
+          <span class="btn-label-90g">Consejos</span>
+        </button>
  <button type="button" id="btn-go-settings" class="icon-btn" title="Configuración" aria-label="Configuración">
- <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
- <circle cx="12" cy="12" r="3"/>
- <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
- </svg>
- </button>
+          <span class="btn-label-90g">Configuración</span>
+        </button>
  </div>
  </header>
 
@@ -1066,5 +1059,6 @@
  <script src="./precios.js"></script>
  <script src="./app.js"></script>
   <script defer src="90g-theme-init.js"></script>
+  <script src="precios-90g.js" defer></script>
 </body>
 </html>

@@ -321,3 +321,213 @@ img.icon-90g-module {
 [data-90g-reserved="como-se-veria"] {
   display: none !important;
 }
+
+/* === 90G-ESTILIZADO-UPDATE:START === */
+/* 1. Botones superiores en vertical con cristal oscuro y borde acentuado */
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#btn-open-ai,
+#btn-open-tips,
+#btn-go-settings {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 78px;
+  min-height: 74px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border-accent, var(--accent-gold, var(--accent, rgba(212, 168, 83, 0.55))));
+  background: rgba(11, 17, 25, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-primary, #f1f5f9);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  box-sizing: border-box;
+  cursor: pointer;
+  overflow: visible;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#btn-open-ai:hover,
+#btn-open-tips:hover,
+#btn-go-settings:hover,
+#btn-open-ai:focus-visible,
+#btn-open-tips:focus-visible,
+#btn-go-settings:focus-visible {
+  background: rgba(16, 24, 34, 0.86);
+  border-color: var(--accent-gold, var(--accent, #d4a853));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--border-accent, rgba(212, 168, 83, 0.35));
+  transform: translateY(-1px);
+  outline: none;
+}
+
+#btn-open-ai img,
+#btn-open-tips img,
+#btn-go-settings img {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 48px;
+  max-height: 48px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+#btn-open-ai .btn-label-90g,
+#btn-open-tips .btn-label-90g,
+#btn-go-settings .btn-label-90g,
+#btn-open-ai > span,
+#btn-open-tips > span,
+#btn-go-settings > span {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  letter-spacing: 0.01em;
+  color: inherit;
+  max-width: 84px;
+}
+
+@media (max-width: 480px) {
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  #btn-open-ai,
+  #btn-open-tips,
+  #btn-go-settings {
+    flex: 1 1 0;
+    min-width: 78px;
+    min-height: 74px;
+    padding: 8px 4px;
+  }
+}
+
+/* 2. Fondos por tema con capa oscura sutil para excelente contraste */
+html[data-90g-theme="ingenieria"] body,
+body[data-90g-theme="ingenieria"],
+body.theme-ingenieria {
+  background-image: linear-gradient(rgba(7, 13, 21, 0.56), rgba(7, 13, 21, 0.68)), url('assets/bg/bg-ingenieria.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+html[data-90g-theme="albanileria"] body,
+body[data-90g-theme="albanileria"],
+body.theme-albanileria {
+  background-image: linear-gradient(rgba(12, 9, 7, 0.58), rgba(12, 9, 7, 0.72)), url('assets/bg/bg-albanileria.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+html[data-90g-theme="tablaroca"] body,
+body[data-90g-theme="tablaroca"],
+body.theme-tablaroca {
+  background-image: linear-gradient(rgba(8, 15, 22, 0.56), rgba(8, 15, 22, 0.68)), url('assets/bg/bg-tablaroca.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+html[data-90g-theme="piso"] body,
+body[data-90g-theme="piso"],
+body.theme-piso {
+  background-image: linear-gradient(rgba(6, 19, 15, 0.56), rgba(6, 19, 15, 0.68)), url('assets/bg/bg-piso.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* 3. Ocultar cualquier resto visual de "Estados y precios" si se genera dinámicamente */
+[data-removed-estados-90g="true"] {
+  display: none !important;
+}
+
+/* 4. Campos de precios editables por sección con guardado automático */
+.precios-seccion-90g {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-accent, var(--accent-gold, rgba(212, 168, 83, 0.35)));
+  background: rgba(11, 17, 25, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+
+.precios-seccion-90g__titulo {
+  margin: 0 0 10px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-gold, var(--accent, #e2b862));
+  letter-spacing: 0.01em;
+}
+
+.precios-seccion-90g__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.precios-seccion-90g__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.precios-seccion-90g__field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary, #e2e8f0);
+}
+
+.precios-seccion-90g__field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(6, 10, 15, 0.78);
+  color: #f8fafc;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.precios-seccion-90g__field input:focus {
+  outline: none;
+  border-color: var(--accent-gold, var(--accent, #d4a853));
+  box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.25);
+}
+
+.precios-seccion-90g__nota {
+  margin: 8px 0 0 0;
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.8);
+}
+/* === 90G-ESTILIZADO-UPDATE:END === */
