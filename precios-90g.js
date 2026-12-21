@@ -13,7 +13,7 @@
     {
       id: 'piso',
       key: KEYS.piso,
-      title: 'Precios unitarios — Descuadre y Colocación de Piso',
+      title: 'Precios — Descuadre y Colocación de Piso',
       keywords: [
         'descuadre',
         'colocación de piso',
@@ -36,7 +36,7 @@
     {
       id: 'plafon',
       key: KEYS.plafon,
-      title: 'Precios unitarios — Falso Plafón y Tablaroca',
+      title: 'Precios — Falso Plafón y Tablaroca',
       keywords: [
         'falso plafón',
         'falso plafon',
@@ -61,7 +61,7 @@
     {
       id: 'muros',
       key: KEYS.muros,
-      title: 'Precios unitarios — Muros, Boquillas y Columnas',
+      title: 'Precios — Muros, Boquillas y Columnas',
       keywords: [
         'boquillas',
         'columnas',
@@ -84,7 +84,7 @@
     {
       id: 'especiales',
       key: KEYS.especiales,
-      title: 'Precios unitarios — Trabajos Especiales',
+      title: 'Precios — Trabajos Especiales',
       keywords: [
         'trabajos especiales',
         'especiales',
@@ -160,8 +160,17 @@
         out[f.id] = val;
       }
 
-      if (parsed && parsed.material !== undefined && parsed.material !== null && out.material === undefined) {
+      if (parsed && parsed.material !== undefined && parsed.material !== null) {
         out.material = normalizeValue(parsed.material);
+      } else {
+        try {
+          var singleMat = window.localStorage.getItem(fieldStorageKey(def.id, 'material'));
+          if (singleMat !== null && singleMat !== undefined && out.material === undefined) {
+            out.material = normalizeValue(singleMat);
+          }
+        } catch (_e3) {
+          /* ignorar */
+        }
       }
     } else if (parsed && typeof parsed === 'object') {
       for (var prop in parsed) {
@@ -271,7 +280,7 @@
       var el = candidates[i];
       var tag = el.tagName.toLowerCase();
       if (tag === 'nav' || tag === 'header' || tag === 'footer') continue;
-      if (el.classList && el.classList.contains('precios-seccion-90g')) continue;
+      if (el.classList && (el.classList.contains('precios-seccion-90g') || el.classList.contains('panel-precios-90g'))) continue;
 
       var idAndClass = (
         (el.id || '') + ' ' +
@@ -302,6 +311,43 @@
     return bestScore >= 6 ? best : null;
   }
 
+  /* Localiza el botón principal de calcular dentro del módulo */
+  function findCalculateButton(container) {
+    var buttons = container.querySelectorAll('button, input[type="submit"]');
+    for (var i = 0; i < buttons.length; i++) {
+      var btn = buttons[i];
+      if (btn.closest && btn.closest('.precios-seccion-90g')) continue;
+      var text = (btn.textContent || btn.value || '').toLowerCase();
+      if (text.indexOf('calcular') !== -1) {
+        return btn;
+      }
+    }
+    return null;
+  }
+
+  /* Elimina tarjetas de precios antiguas o duplicadas ("Precios de referencia", .panel-precios-90g, etc.) */
+  function cleanupOldPriceBoxes() {
+    var oldPanels = document.querySelectorAll('.panel-precios-90g, [data-90g-legacy-precios="true"]');
+    for (var i = 0; i < oldPanels.length; i++) {
+      if (oldPanels[i].parentNode) oldPanels[i].parentNode.removeChild(oldPanels[i]);
+    }
+
+    var headings = document.querySelectorAll('h2, h3, h4, p');
+    for (var j = 0; j < headings.length; j++) {
+      var h = headings[j];
+      if (h.closest && h.closest('.precios-seccion-90g')) continue;
+      var txt = (h.textContent || '').trim().toLowerCase();
+      if (txt.indexOf('precios de referencia') === 0 || txt.indexOf('precios unitarios —') === 0) {
+        var card = h.closest('.card, .panel, .module-card, section, div');
+        if (card && card.parentNode && !card.classList.contains('view') && card.tagName.toLowerCase() !== 'section') {
+          card.parentNode.removeChild(card);
+        } else if (card) {
+          card.style.display = 'none';
+        }
+      }
+    }
+  }
+
   function removeDuplicateBoxes(sectionId, keepBox) {
     var allBoxes = document.querySelectorAll('.precios-seccion-90g[data-section="' + sectionId + '"]');
     for (var i = 0; i < allBoxes.length; i++) {
@@ -309,6 +355,34 @@
         allBoxes[i].parentNode.removeChild(allBoxes[i]);
       }
     }
+  }
+
+  function injectToggleStyles() {
+    if (document.getElementById('precios-90g-inline-styles')) return;
+    var style = document.createElement('style');
+    style.id = 'precios-90g-inline-styles';
+    style.textContent =
+      '.precios-90g-toggle-btn {' +
+      '  width: 100%;' +
+      '  margin-top: 10px;' +
+      '  min-height: 44px;' +
+      '  padding: 10px 14px;' +
+      '  border-radius: 12px;' +
+      '  border: 1.5px solid var(--border-accent, rgba(212, 168, 83, 0.55));' +
+      '  background: rgba(255, 255, 255, 0.06);' +
+      '  color: var(--accent, var(--accent-gold, #e2b862));' +
+      '  font-size: 13px;' +
+      '  font-weight: 700;' +
+      '  cursor: pointer;' +
+      '  display: flex;' +
+      '  align-items: center;' +
+      '  justify-content: center;' +
+      '  gap: 6px;' +
+      '}' +
+      '.precios-90g-desglose { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.14); }' +
+      '.precios-90g-desglose.hidden { display: none !important; }' +
+      '.precios-90g-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }';
+    document.head.appendChild(style);
   }
 
   function bindAutoSave(input, section, fieldId, statusEl) {
@@ -338,7 +412,38 @@
     input.addEventListener('change', saveHandler);
   }
 
+  function createFieldEl(section, field, saved, statusNote, idPrefix) {
+    var wrapper = document.createElement('div');
+    wrapper.className = 'precios-seccion-90g__field';
+    wrapper.setAttribute('data-tipo', field.tipo);
+
+    var label = document.createElement('label');
+    var inputId = (idPrefix || 'precio-') + section.id + '-' + field.id;
+    label.setAttribute('for', inputId);
+    label.textContent = field.label;
+
+    var input = document.createElement('input');
+    input.id = inputId;
+    input.type = 'number';
+    input.min = '0';
+    input.step = '0.01';
+    input.inputMode = 'decimal';
+    input.placeholder = field.placeholder || '0.00';
+    input.autocomplete = 'off';
+    input.setAttribute('data-section', section.id);
+    input.setAttribute('data-field', field.id);
+    input.setAttribute('data-tipo', field.tipo);
+    input.setAttribute('data-storage-key', section.key);
+    input.value = saved[field.id] !== undefined ? saved[field.id] : '';
+
+    wrapper.appendChild(label);
+    wrapper.appendChild(input);
+    bindAutoSave(input, section, field.id, statusNote);
+    return wrapper;
+  }
+
   function buildPriceBox(section) {
+    injectToggleStyles();
     var saved = readSectionRaw(section.id);
 
     var box = document.createElement('div');
@@ -350,80 +455,119 @@
     heading.className = 'precios-seccion-90g__titulo';
     heading.textContent = section.title;
 
-    var grid = document.createElement('div');
-    grid.className = 'precios-seccion-90g__grid';
-
     var statusNote = document.createElement('p');
     statusNote.className = 'precios-seccion-90g__nota';
     statusNote.textContent = hasSavedValues(saved)
       ? 'Precios cargados desde tu última captura.'
-      : 'Deja tus precios personalizados aquí; se guardan automáticamente en este dispositivo.';
+      : 'Se guardan automáticamente en este dispositivo (MXN).';
 
-    for (var i = 0; i < section.fields.length; i++) {
-      var field = section.fields[i];
-      var wrapper = document.createElement('div');
-      wrapper.className = 'precios-seccion-90g__field';
-      wrapper.setAttribute('data-tipo', field.tipo);
+    /* Vista compacta principal: Precio de materiales + Precio de mano de obra */
+    var summaryGrid = document.createElement('div');
+    summaryGrid.className = 'precios-90g-summary-grid';
 
-      var label = document.createElement('label');
-      var inputId = 'precio-' + section.id + '-' + field.id;
-      label.setAttribute('for', inputId);
-      label.textContent = field.label;
+    var materialFields = section.fields.filter(function (f) { return f.tipo === 'material'; });
+    var hasGlobalMaterial = section.fields.some(function (f) { return f.id === 'material'; });
 
-      var input = document.createElement('input');
-      input.id = inputId;
-      input.type = 'number';
-      input.min = '0';
-      input.step = '0.01';
-      input.inputMode = 'decimal';
-      input.placeholder = field.placeholder || '0.00';
-      input.autocomplete = 'off';
-      input.setAttribute('data-section', section.id);
-      input.setAttribute('data-field', field.id);
-      input.setAttribute('data-tipo', field.tipo);
-      input.setAttribute('data-storage-key', section.key);
-      input.value = saved[field.id] !== undefined ? saved[field.id] : '';
-
-      wrapper.appendChild(label);
-      wrapper.appendChild(input);
-      grid.appendChild(wrapper);
-
-      bindAutoSave(input, section, field.id, statusNote);
+    if (!hasGlobalMaterial) {
+      summaryGrid.appendChild(
+        createFieldEl(
+          section,
+          { id: 'material', label: 'Precio de materiales (MXN)', placeholder: '0.00', tipo: 'material' },
+          saved,
+          statusNote,
+          'precio-resumen-'
+        )
+      );
+    } else {
+      var globalMatField = section.fields.find(function (f) { return f.id === 'material'; });
+      summaryGrid.appendChild(createFieldEl(section, globalMatField, saved, statusNote, 'precio-resumen-'));
     }
 
+    var moField = section.fields.find(function (f) { return f.id === 'manoObra'; }) || {
+      id: 'manoObra',
+      label: 'Precio de mano de obra (MXN)',
+      placeholder: '0.00',
+      tipo: 'manoObra',
+    };
+    summaryGrid.appendChild(
+      createFieldEl(
+        section,
+        { id: moField.id, label: 'Precio de mano de obra (MXN)', placeholder: '0.00', tipo: 'manoObra' },
+        saved,
+        statusNote,
+        'precio-resumen-'
+      )
+    );
+
+    /* Botón desplegable: Desglosar materiales */
+    var toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'precios-90g-toggle-btn';
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    toggleBtn.textContent = 'Desglosar materiales ▾';
+
+    /* Lista desplegable con cada material individual */
+    var desgloseWrap = document.createElement('div');
+    desgloseWrap.className = 'precios-90g-desglose hidden';
+
+    var desgloseGrid = document.createElement('div');
+    desgloseGrid.className = 'precios-seccion-90g__grid';
+
+    for (var i = 0; i < materialFields.length; i++) {
+      var mf = materialFields[i];
+      if (hasGlobalMaterial && mf.id === 'material') continue;
+      desgloseGrid.appendChild(createFieldEl(section, mf, saved, statusNote, 'precio-'));
+    }
+
+    desgloseWrap.appendChild(desgloseGrid);
+
+    toggleBtn.addEventListener('click', function () {
+      var isHidden = desgloseWrap.classList.contains('hidden');
+      if (isHidden) {
+        desgloseWrap.classList.remove('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+        toggleBtn.textContent = 'Ocultar desglose de materiales ▴';
+      } else {
+        desgloseWrap.classList.add('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.textContent = 'Desglosar materiales ▾';
+      }
+    });
+
     box.appendChild(heading);
-    box.appendChild(grid);
+    box.appendChild(summaryGrid);
+    box.appendChild(toggleBtn);
+    box.appendChild(desgloseWrap);
     box.appendChild(statusNote);
 
     return box;
+  }
+
+  function placeBoxBeforeCalculate(container, box) {
+    var calcBtn = findCalculateButton(container);
+    if (calcBtn && calcBtn.parentNode) {
+      calcBtn.parentNode.insertBefore(box, calcBtn);
+    } else if (container.lastElementChild !== box) {
+      container.appendChild(box);
+    }
   }
 
   function ensurePriceBox(container, section) {
     var existingBox = container.querySelector('.precios-seccion-90g[data-section="' + section.id + '"]');
     if (existingBox) {
       removeDuplicateBoxes(section.id, existingBox);
-      var statusEl = existingBox.querySelector('.precios-seccion-90g__nota');
-      for (var i = 0; i < section.fields.length; i++) {
-        var f = section.fields[i];
-        var existingInput = existingBox.querySelector('input[data-field="' + f.id + '"]');
-        if (existingInput) {
-          bindAutoSave(existingInput, section, f.id, statusEl);
-        }
-      }
-      // Asegurar que quede al final del contenedor
-      if (container.lastElementChild !== existingBox) {
-        container.appendChild(existingBox);
-      }
+      placeBoxBeforeCalculate(container, existingBox);
       return existingBox;
     }
 
     removeDuplicateBoxes(section.id, null);
     var box = buildPriceBox(section);
-    container.appendChild(box);
+    placeBoxBeforeCalculate(container, box);
     return box;
   }
 
   function initAll() {
+    cleanupOldPriceBoxes();
     for (var i = 0; i < SECTIONS.length; i++) {
       var sec = SECTIONS[i];
       var container = findSectionContainer(sec);
@@ -546,12 +690,14 @@
       patch[fieldId] = value;
       writeSectionRaw(targetId, patch);
 
-      var input = document.querySelector(
+      var inputs = document.querySelectorAll(
         '.precios-seccion-90g[data-section="' + targetId + '"] input[data-field="' + fieldId + '"]'
       );
-      if (input && input.value !== normalizeValue(value)) {
-        input.value = normalizeValue(value);
-        dispatchValueUpdate(input);
+      for (var i = 0; i < inputs.length; i++) {
+        if (inputs[i].value !== normalizeValue(value)) {
+          inputs[i].value = normalizeValue(value);
+          dispatchValueUpdate(inputs[i]);
+        }
       }
       emitUpdate(targetId, fieldId, value);
     },
@@ -563,12 +709,14 @@
       if (valores && typeof valores === 'object') {
         for (var k in valores) {
           if (Object.prototype.hasOwnProperty.call(valores, k)) {
-            var input = document.querySelector(
+            var inputs = document.querySelectorAll(
               '.precios-seccion-90g[data-section="' + targetId + '"] input[data-field="' + k + '"]'
             );
-            if (input && input.value !== normalizeValue(valores[k])) {
-              input.value = normalizeValue(valores[k]);
-              dispatchValueUpdate(input);
+            for (var i = 0; i < inputs.length; i++) {
+              if (inputs[i].value !== normalizeValue(valores[k])) {
+                inputs[i].value = normalizeValue(valores[k]);
+                dispatchValueUpdate(inputs[i]);
+              }
             }
           }
         }
