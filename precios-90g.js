@@ -256,8 +256,17 @@
     input.setAttribute('data-tipo', field.tipo);
     input.value = saved[field.id] !== undefined ? saved[field.id] : '';
 
+    var inputWrap = document.createElement('div');
+    inputWrap.className = 'precios-seccion-90g__input-wrap';
+    var currencySign = document.createElement('span');
+    currencySign.className = 'precios-seccion-90g__currency';
+    currencySign.setAttribute('aria-hidden', 'true');
+    currencySign.textContent = '$';
+    inputWrap.appendChild(currencySign);
+    inputWrap.appendChild(input);
+
     wrap.appendChild(label);
-    wrap.appendChild(input);
+    wrap.appendChild(inputWrap);
     bindAutoSave(input, section, field.id, statusNote);
     return wrap;
   }

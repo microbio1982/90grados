@@ -33,30 +33,35 @@
   var MENU_CARD_ICONS = [
     {
       id: 'piso',
+      nav: 'view-piso',
       label: 'Descuadre y Colocación de Piso',
       src: 'assets/icons/1797816965377.png',
       patterns: ['descuadre', 'colocación de piso', 'colocacion de piso']
     },
     {
       id: 'plafon',
+      nav: 'view-plafon',
       label: 'Falso Plafón y Tablaroca',
       src: 'assets/icons/1797816973587.png',
-      patterns: ['falso plafón', 'falso plafon', 'tablaroca']
-    },
-    {
-      id: 'muros',
-      label: 'm² de Muros, Boquillas y Columnas',
-      src: 'assets/icons/1797816978772.png',
-      patterns: ['muros', 'boquillas', 'columnas']
+      patterns: ['falso plafón', 'falso plafon']
     },
     {
       id: 'especiales',
+      nav: 'view-especiales',
       label: 'Trabajos Especiales',
       src: 'assets/icons/1797816999504.png',
       patterns: ['trabajos especiales', 'trabajos especializados']
     },
     {
+      id: 'muros',
+      nav: 'view-muros',
+      label: 'm² de Muros, Boquillas y Columnas',
+      src: 'assets/icons/1797816978772.png',
+      patterns: ['m² de muros', 'm2 de muros', 'boquillas']
+    },
+    {
       id: 'historial',
+      nav: 'view-historial',
       label: 'Historial y Reportes Membretados',
       src: 'assets/icons/1797816989801.png',
       patterns: ['historial', 'reportes membretados']
@@ -167,11 +172,22 @@
       if (!txt || txt.length > 180) return;
 
       var matchedSpec = null;
-      for (var i = 0; i < MENU_CARD_ICONS.length; i++) {
-        var spec = MENU_CARD_ICONS[i];
-        if (spec.patterns.some(function (p) { return txt.indexOf(p) !== -1; })) {
-          matchedSpec = spec;
-          break;
+      var navTarget = card.getAttribute('data-nav') || card.getAttribute('data-view') || '';
+      if (navTarget) {
+        for (var j = 0; j < MENU_CARD_ICONS.length; j++) {
+          if (MENU_CARD_ICONS[j].nav === navTarget) {
+            matchedSpec = MENU_CARD_ICONS[j];
+            break;
+          }
+        }
+      }
+      if (!matchedSpec) {
+        for (var i = 0; i < MENU_CARD_ICONS.length; i++) {
+          var spec = MENU_CARD_ICONS[i];
+          if (spec.patterns.some(function (p) { return txt.indexOf(p) !== -1; })) {
+            matchedSpec = spec;
+            break;
+          }
         }
       }
       if (!matchedSpec) return;
