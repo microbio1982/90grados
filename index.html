@@ -323,10 +323,16 @@
 
           <div class="card">
             <h3>3. Spots, Focos y Catálogo de Luminarias</h3>
-            <label class="field">
-              <span>Cantidad de spots / luminarias a colocar</span>
-              <input type="number" min="0" max="64" step="1" id="plaf-lum-cantidad" value="6">
-            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Cantidad de spots</span>
+                <input type="number" min="0" max="64" step="1" id="plaf-spot-cantidad" value="6">
+              </label>
+              <label class="field">
+                <span>Cantidad de lámparas</span>
+                <input type="number" min="0" max="64" step="1" id="plaf-lampara-cantidad" value="0">
+              </label>
+            </div>
             <p class="small-note mt-sm">Selecciona el tipo de luminaria (sin marcas comerciales):</p>
             <div class="lum-catalog-grid" id="plaf-lum-catalogo">
               <button type="button" class="lum-card active" data-lum="spot_empotrable">

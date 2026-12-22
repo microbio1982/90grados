@@ -579,3 +579,18 @@ img.icon-90g-module,
   opacity: 1 !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
+
+
+/* Corrección Panel de Obra: unificar fondo sólido/uniforme en todas las tarjetas, incluida Trabajos Especiales */
+body .home-card,
+body .home-card-featured {
+  background: var(--card-bg) !important;
+  border: 1.5px solid var(--border-accent) !important;
+  opacity: 1 !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+body .home-card-featured strong,
+body .home-card-featured small {
+  opacity: 1 !important;
+}

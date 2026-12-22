@@ -40,11 +40,13 @@
         { id: 'poste', label: 'Poste / canal listón (pieza)', placeholder: '0.00', tipo: 'material' },
         { id: 'cinta', label: 'Cinta de papel / malla (rollo)', placeholder: '0.00', tipo: 'material' },
         { id: 'pasta', label: 'Pasta / Redimix (cubeta)', placeholder: '0.00', tipo: 'material' },
-        { id: 'tornilleria', label: 'Tornillería y fijación (caja)', placeholder: '0.00', tipo: 'material' },
+        { id: 'tornillo_metal', label: 'Pija metal #8 × 1/2" (caja)', placeholder: '0.00', tipo: 'material' },
+        { id: 'tornillo_tablaroca', label: 'Pija tablaroca #6 × 1-1/4" (caja)', placeholder: '0.00', tipo: 'material' },
         /* Mano de obra desglosada */
         { id: 'mo_plafon', label: 'Mano de obra: Falso plafón (m²)', placeholder: '0.00', tipo: 'manoObra' },
         { id: 'mo_muro_tablaroca', label: 'Mano de obra: Muro de tablaroca (m²)', placeholder: '0.00', tipo: 'manoObra' },
-        { id: 'mo_luminarias', label: 'Mano de obra: Spot / luminaria (pieza)', placeholder: '0.00', tipo: 'manoObra' },
+        { id: 'mo_spot', label: 'Mano de obra: Spot (pieza)', placeholder: '0.00', tipo: 'manoObra' },
+        { id: 'mo_lampara', label: 'Mano de obra: Lámpara (pieza)', placeholder: '0.00', tipo: 'manoObra' },
       ],
     },
     {
