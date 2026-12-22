@@ -965,10 +965,16 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  const sis = 'tablaroca', bast = parseFloat($('plaf-bastidor').value) || 0.61;
  const aw = (f + c) / 2, al = (i + d) / 2, areaM = geom.area * (1 + geom.status.merma);
- const spotCount = Math.max(0, Math.min(64, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0));
- const lamparaCount = Math.max(0, Math.min(64, parseInt($('plaf-lampara-cantidad')?.value || '0', 10) || 0));
- const lumCount = spotCount + lamparaCount;
- const lumType = state.plafLumType || (spotCount > 0 ? 'spot_empotrable' : 'lampara_colgante');
+ const hasSplitLum = Boolean($('plaf-spot-cantidad') || $('plaf-lampara-cantidad'));
+ const lumUnified = Math.max(0, Math.min(64, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0));
+ const lumType = state.plafLumType || 'spot_empotrable';
+ const spotCount = hasSplitLum
+   ? Math.max(0, Math.min(64, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0))
+   : (lumType === 'lampara_colgante' ? 0 : lumUnified);
+ const lamparaCount = hasSplitLum
+   ? Math.max(0, Math.min(64, parseInt($('plaf-lampara-cantidad')?.value || '0', 10) || 0))
+   : (lumType === 'lampara_colgante' ? lumUnified : 0);
+ const lumCount = hasSplitLum ? (spotCount + lamparaCount) : lumUnified;
  const lumInfo = LUM_CATALOG[lumType] || LUM_CATALOG.spot_empotrable;
  const lightGrid = computeLightGrid(aw, al, lumCount);
 
@@ -1776,8 +1782,15 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
  if (sectionId === 'plafon') {
  if (state.lastPlafon) return buildCostItemsForReport(state.lastPlafon);
- const spotCount = Math.max(0, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0);
- const lamparaCount = Math.max(0, parseInt($('plaf-lampara-cantidad')?.value || '0', 10) || 0);
+ const hasSplitLum = Boolean($('plaf-spot-cantidad') || $('plaf-lampara-cantidad'));
+ const lumUnified = Math.max(0, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0);
+ const lumType = state.plafLumType || 'spot_empotrable';
+ const spotCount = hasSplitLum
+   ? Math.max(0, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0)
+   : (lumType === 'lampara_colgante' ? 0 : lumUnified);
+ const lamparaCount = hasSplitLum
+   ? Math.max(0, parseInt($('plaf-lampara-cantidad')?.value || '0', 10) || 0)
+   : (lumType === 'lampara_colgante' ? lumUnified : 0);
  const items = [
  { key: 'hojaTablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
  { key: 'canal', nombre: 'Canal listón 3.05 m', cantidad: 0, unidad: 'pieza' },
