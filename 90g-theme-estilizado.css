@@ -524,26 +524,3 @@ img.icon-90g-module,
   font-size: 11px;
   color: rgba(226, 232, 240, 0.82);
 }
-
-/* Pulido final: legibilidad de "Panel de Obra" sobre los 4 fondos y títulos del chat IA */
-#view-home .home-top-row {
-  position: relative;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(6, 12, 20, 0.72), rgba(6, 12, 20, 0.42));
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-#view-home .home-heading,
-#view-home .home-top-row .muted-text {
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
-}
-
-#ai-chat-log .chat-msg.ai .chat-md-h {
-  display: inline-block;
-  margin-top: 6px;
-  margin-bottom: 2px;
-  color: var(--accent-gold, var(--accent));
-  font-weight: 700;
-}
