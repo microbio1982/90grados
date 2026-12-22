@@ -963,30 +963,16 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const geom = solveQuad(f, c, i, d, d1, d2);
  if (!geom.valid) { toast(geom.error); return; }
 
- const sis = $('plaf-sistema').value, bast = parseFloat($('plaf-bastidor').value) || 0.61;
+ const sis = 'tablaroca', bast = parseFloat($('plaf-bastidor').value) || 0.61;
  const aw = (f + c) / 2, al = (i + d) / 2, areaM = geom.area * (1 + geom.status.merma);
- const lumCount = Math.max(0, Math.min(64, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0));
- const lumType = state.plafLumType || 'spot_empotrable';
+ const spotCount = Math.max(0, Math.min(64, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0));
+ const lamparaCount = Math.max(0, Math.min(64, parseInt($('plaf-lampara-cantidad')?.value || '0', 10) || 0));
+ const lumCount = spotCount + lamparaCount;
+ const lumType = state.plafLumType || (spotCount > 0 ? 'spot_empotrable' : 'lampara_colgante');
  const lumInfo = LUM_CATALOG[lumType] || LUM_CATALOG.spot_empotrable;
  const lightGrid = computeLightGrid(aw, al, lumCount);
 
- let ac, mats, qtyLbl, qtyVal;
- let costData = {};
- if (sis === 'reticular') {
- ac = { x: antiCuchillas(aw, 0.61), y: antiCuchillas(al, 0.61) };
- const pan = Math.ceil(areaM / 0.3721);
- qtyLbl = 'Paneles 61×61 (24"×24")'; qtyVal = `${pan} pzas`;
- mats = [
- `Paneles reticulares: <strong>${pan} pzas</strong>`,
- `Tee Principal 3.66 m (12'): <strong>${Math.ceil((al * Math.ceil(aw / 1.22)) / 3.66)} pzas</strong>`,
- `Tee Secundaria 1.22 m (4'): <strong>${Math.ceil(geom.area / 0.744)} pzas</strong>`,
- `Tee Secundaria 0.61 m (2'): <strong>${Math.ceil(geom.area / 0.744)} pzas</strong>`,
- `Ángulo perimetral 3.05 m (10'): <strong>${Math.ceil(geom.perimetro / 3.05)} pzas</strong>`,
- `Colgantes alambre + taquete: <strong>${Math.ceil(aw / 1.22) * Math.ceil(al / 1.22)} pts</strong>`
- ];
- costData = { areaReticular: geom.area, paneles: pan };
- } else {
- ac = { x: antiCuchillas(aw, 1.22), y: antiCuchillas(al, 2.44) };
+ const ac = { x: antiCuchillas(aw, 1.22), y: antiCuchillas(al, 2.44) };
  const hojas = Math.ceil(areaM / 2.9768);
  const canalesListon = Math.ceil((aw * (Math.floor(al / bast) + 1)) / 3.05);
  const postesColgantes = Math.ceil(geom.perimetro / 2.44) + Math.ceil((aw / 1.22) * (al / 1.22));
@@ -994,29 +980,32 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const pastaCubetas = Math.max(1, Math.ceil(geom.area / 24));
  const tornillosPlaca = hojas * 34;
  const tornillosEst = Math.ceil(geom.area * 16);
- qtyLbl = 'Hojas 1.22×2.44 (4\'×8\')'; qtyVal = `${hojas} hojas`;
- mats = [
+ const qtyLbl = 'Hojas 1.22×2.44 (4\'×8\')', qtyVal = `${hojas} hojas`;
+ const mats = [
  `Hojas Tablaroca: <strong>${hojas} hojas</strong>`,
  `Canal Listón 3.05 m (@ ${dispSmall(bast * 100, 0)}): <strong>${canalesListon} pzas</strong>`,
  `Canaleta carga 3.05 m: <strong>${Math.ceil((al * Math.ceil(aw / 1.22)) / 3.05)} pzas</strong>`,
  `Postes / colgantes: <strong>${postesColgantes} pzas</strong>`,
  `Ángulo perimetral 3.05 m: <strong>${Math.ceil(geom.perimetro / 3.05)} pzas</strong>`,
  `Cinta (rollo 75 m): <strong>${cintaRollos}</strong> | Pasta Redimix: <strong>${pastaCubetas} cub.</strong>`,
- `Tornillo placa: <strong>${tornillosPlaca} pzas</strong> | Estructura: <strong>${tornillosEst} pzas</strong>`
+ `Pija punta de broca / framing #8 × 1/2" (metal): <strong>${tornillosEst} pzas</strong>`,
+ `Pija cabeza de corneta #6 × 1-1/4" (tablaroca): <strong>${tornillosPlaca} pzas</strong>`
  ];
- costData = { hojas, canalesListon, postesColgantes, cintaRollos, pastaCubetas, tornillosTotal: tornillosPlaca + tornillosEst };
- }
+ const costData = { hojas, canalesListon, postesColgantes, cintaRollos, pastaCubetas, tornillosMetal: tornillosEst, tornillosTablaroca: tornillosPlaca, tornillosTotal: tornillosPlaca + tornillosEst, spotCount, lamparaCount };
 
- if (lumCount > 0) {
- mats.push(`<strong>Luminarias (${esc(lumInfo.name)}):</strong> ${lumCount} pzas`);
- }
+ if (spotCount > 0) mats.push(`<strong>Spots empotrables:</strong> ${spotCount} pzas`);
+ if (lamparaCount > 0) mats.push(`<strong>Lámparas:</strong> ${lamparaCount} pzas`);
+
+ const lumSummaryParts = [];
+ if (spotCount > 0) lumSummaryParts.push(`${spotCount} spot(s)`);
+ if (lamparaCount > 0) lumSummaryParts.push(`${lamparaCount} lámpara(s)`);
 
  const r = {
  type: 'plafon', timestamp: Date.now(), geom, sis,
- sistemaNombre: sis === 'reticular' ? 'Plafón Reticular' : 'Tablaroca Placa Corrida',
+ sistemaNombre: 'Tablaroca Placa Corrida',
  bast, antiCut: ac, mermaPct: Math.round(geom.status.merma * 100),
  mainQtyLabel: qtyLbl, mainQtyVal: qtyVal, materials: mats, costData,
- lumCount, lumType, lumName: lumInfo.name, lightGrid
+ spotCount, lamparaCount, lumCount, lumType, lumName: lumSummaryParts.join(' + ') || lumInfo.name, lightGrid
  };
  state.lastPlafon = r;
  $('plafon-results-wrap').classList.remove('hidden');
@@ -1082,7 +1071,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const postes = Math.ceil(largo / sepPoste) + 2;
  const cintaRollos = Math.max(1, Math.ceil((areaCara * caras * 1.25) / 75));
  const pastaCubetas = Math.max(1, Math.ceil((areaCara * caras) / 22));
- const tornillosPzas = hojas * 34 + postes * 12;
+ const tornillosTablaroca = hojas * 34;
+ const tornillosMetal = postes * 12;
+ const tornillosPzas = tornillosTablaroca + tornillosMetal;
 
  const empiezaEnEsquinaAbierta = angulo < 90;
  const dondeEmpezar = descuadreTotalCm > 1.0
@@ -1092,7 +1083,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  : `El muro está prácticamente a escuadra (${fmt(angulo, 1)}°). Empieza el replanteo desde cualquier extremo tirando reventón a plomo y colocando el primer poste a ${dispSmall(sepPoste * 100, 0)} del arranque.`;
 
  const levelClass = descuadreTotalCm > 2.5 ? 'status-warn' : 'status-ok';
- const r = { type: 'tablaroca_muro', timestamp: Date.now(), largo, alto, angulo, pandeoCm, descuadreTotalCm, calibre, sepPoste, caras, areaCara, hojas, canales, postes, cintaRollos, pastaCubetas, tornillosPzas, dondeEmpezar };
+ const r = { type: 'tablaroca_muro', timestamp: Date.now(), largo, alto, angulo, pandeoCm, descuadreTotalCm, calibre, sepPoste, caras, areaCara, hojas, canales, postes, cintaRollos, pastaCubetas, tornillosMetal, tornillosTablaroca, tornillosPzas, dondeEmpezar };
  state.lastTablarocaMuro = r;
 
  $('tr-muro-results').classList.remove('hidden');
@@ -1121,7 +1112,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  <li>Poste metálico 3.05 m cada ${dispSmall(sepPoste * 100, 0)}: <strong>${postes} piezas</strong></li>
  <li>Cinta para juntas (rollo 75 m): <strong>${cintaRollos} rollo(s)</strong></li>
  <li>Pasta Redimix para encintado y resane: <strong>${pastaCubetas} cubeta(s)</strong></li>
- <li>Tornillería estimada (estructura y placa): <strong>~${tornillosPzas} piezas</strong></li>
+ <li>Pija punta de broca / framing #8 × 1/2" (metal): <strong>~${tornillosMetal} pzas</strong></li>
+ <li>Pija cabeza de corneta #6 × 1-1/4" (tablaroca): <strong>~${tornillosTablaroca} pzas</strong></li>
  </ul>
  `;
 
@@ -1784,22 +1776,19 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
  if (sectionId === 'plafon') {
  if (state.lastPlafon) return buildCostItemsForReport(state.lastPlafon);
- const sis = $('plaf-sistema') ? $('plaf-sistema').value : 'tablaroca';
- const lumCount = Math.max(0, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0);
- const items = sis === 'reticular'
- ? [{ key: 'plafon_reticular', nombre: 'Plafón reticular completo', cantidad: 0, unidad: 'm²' }]
- : [
- { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
+ const spotCount = Math.max(0, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0);
+ const lamparaCount = Math.max(0, parseInt($('plaf-lampara-cantidad')?.value || '0', 10) || 0);
+ const items = [
+ { key: 'hojaTablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
  { key: 'canal', nombre: 'Canal listón 3.05 m', cantidad: 0, unidad: 'pieza' },
  { key: 'poste', nombre: 'Postes / colgantes', cantidad: 0, unidad: 'pieza' },
  { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: 0, unidad: 'rollo' },
- { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: 0, unidad: 'cubeta' },
- { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: 0, unidad: 'caja' }
+ { key: 'pasta', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: 0, unidad: 'cubeta' },
+ { key: 'tornillo_metal', nombre: 'Pija punta de broca / framing #8 × 1/2" (metal)', cantidad: 0, unidad: 'caja' },
+ { key: 'tornillo_tablaroca', nombre: 'Pija cabeza de corneta #6 × 1-1/4" (tablaroca)', cantidad: 0, unidad: 'caja' },
+ { key: 'spot', nombre: 'Spot empotrable', cantidad: spotCount, unidad: 'pieza' },
+ { key: 'lampara', nombre: 'Lámpara', cantidad: lamparaCount, unidad: 'pieza' }
  ];
- if (lumCount > 0) {
- const lumInfo = LUM_CATALOG[state.plafLumType || 'spot_empotrable'] || LUM_CATALOG.spot_empotrable;
- items.push({ key: 'luminaria', nombre: lumInfo.name, cantidad: lumCount, unidad: 'pieza' });
- }
  return { sectionId: 'plafon', modulo: 'Plafón', titulo: 'Falso Plafón', items, cantidadManoObra: 0 };
  }
  if (sectionId === 'tablaroca_muro') {
@@ -1809,12 +1798,13 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  modulo: 'Muros de Tablaroca',
  titulo: 'Muro de Tablaroca',
  items: [
- { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
+ { key: 'hojaTablaroca', nombre: 'Hoja de tablaroca', cantidad: 0, unidad: 'pieza' },
  { key: 'canal', nombre: 'Canal de amarre 3.05 m', cantidad: 0, unidad: 'pieza' },
  { key: 'poste', nombre: 'Poste metálico 3.05 m', cantidad: 0, unidad: 'pieza' },
  { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: 0, unidad: 'rollo' },
- { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: 0, unidad: 'cubeta' },
- { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: 0, unidad: 'caja' }
+ { key: 'pasta', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: 0, unidad: 'cubeta' },
+ { key: 'tornillo_metal', nombre: 'Pija punta de broca / framing #8 × 1/2" (metal)', cantidad: 0, unidad: 'caja' },
+ { key: 'tornillo_tablaroca', nombre: 'Pija cabeza de corneta #6 × 1-1/4" (tablaroca)', cantidad: 0, unidad: 'caja' }
  ],
  cantidadManoObra: 0
  };
@@ -1845,41 +1835,110 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  function buildCostSummaryFromModulePrices(cfg) {
  if (!cfg) return null;
  const sectionId = cfg.sectionId || 'general';
+ const p90Id = sectionId === 'tablaroca_muro' ? 'plafon' : sectionId;
  const items = cfg.items || [];
  const moQty = Number(cfg.cantidadManoObra || 0);
- let totalMateriales = 0;
- let hasAnyPrice = false;
+ const p90 = (window.Precios90G && typeof window.Precios90G.getAll === 'function')
+ ? (window.Precios90G.getAll()[p90Id] || {})
+ : {};
+
+ const getRawUnit = (key) => {
+   const m = getModulePriceValue(sectionId, key);
+   if (m !== '') return m;
+   if (p90[key] !== undefined && p90[key] !== null && Number(p90[key]) > 0) return String(p90[key]);
+   return '';
+ };
+
+ const globalMatVal = Number(p90.material || 0);
+ const hasGlobalMat = globalMatVal > 0;
+ const globalMoVal = Number(p90.manoObra || 0);
+ const hasGlobalMo = globalMoVal > 0;
+
+ let unitMatTotal = 0;
+ let hasUnitMat = false;
  const rowsHtml = [];
  const waLines = [];
 
  items.forEach((it) => {
- const raw = getModulePriceValue(sectionId, it.key);
- const unitPrice = raw !== '' ? Math.max(0, parseFloat(raw) || 0) : 0;
- if (raw !== '' && unitPrice >= 0) hasAnyPrice = true;
- const qty = Number(it.cantidad || 0);
- const sub = qty * unitPrice;
- totalMateriales += sub;
- if (raw !== '') {
- rowsHtml.push(`<tr><td>${esc(it.nombre)}</td><td>${fmt(qty, 2)} ${esc(it.unidad)}</td><td>${fmtMoney(unitPrice)}</td><td><strong>${fmtMoney(sub)}</strong></td></tr>`);
- waLines.push(`• ${it.nombre}: ${fmt(qty, 2)} ${it.unidad} × ${fmtMoney(unitPrice)} = ${fmtMoney(sub)}`);
- }
+   const raw = getRawUnit(it.key);
+   const unitPrice = raw !== '' ? Math.max(0, parseFloat(raw) || 0) : 0;
+   if (raw !== '' && unitPrice >= 0) {
+     hasUnitMat = true;
+     const qty = Number(it.cantidad || 0);
+     const sub = qty * unitPrice;
+     unitMatTotal += sub;
+     rowsHtml.push(`<tr><td>${esc(it.nombre)}</td><td>${fmt(qty, 2)} ${esc(it.unidad)}</td><td>${fmtMoney(unitPrice)}</td><td><strong>${fmtMoney(sub)}</strong></td></tr>`);
+     waLines.push(`• ${it.nombre}: ${fmt(qty, 2)} ${it.unidad} × ${fmtMoney(unitPrice)} = ${fmtMoney(sub)}`);
+   }
  });
 
- const moRaw = getModulePriceValue(sectionId, 'mano_obra');
- const moPrice = moRaw !== '' ? Math.max(0, parseFloat(moRaw) || 0) : 0;
- if (moRaw !== '' && moPrice >= 0) hasAnyPrice = true;
- const totalManoObra = moQty * moPrice;
- if (moRaw !== '') {
- rowsHtml.push(`<tr><td>Mano de obra (${esc(cfg.modulo || sectionId)})</td><td>${fmt(moQty, 2)} m²</td><td>${fmtMoney(moPrice)}</td><td><strong>${fmtMoney(totalManoObra)}</strong></td></tr>`);
- waLines.push(`• Mano de obra: ${fmt(moQty, 2)} m² × ${fmtMoney(moPrice)} = ${fmtMoney(totalManoObra)}`);
+ let totalMateriales = 0;
+ const avisos = [];
+ if (hasUnitMat) {
+   totalMateriales = unitMatTotal;
+   if (hasGlobalMat && Math.abs(unitMatTotal - globalMatVal) > 0.01) {
+     avisos.push(`Materiales: total global capturado (${fmtMoney(globalMatVal)}) no coincide con la suma de precios unitarios (${fmtMoney(unitMatTotal)}). Se muestra el desglose unitario.`);
+   }
+ } else if (hasGlobalMat) {
+   totalMateriales = globalMatVal;
+   rowsHtml.push(`<tr><td>Materiales (${esc(cfg.modulo || sectionId)} — global)</td><td>1 lote</td><td>${fmtMoney(globalMatVal)}</td><td><strong>${fmtMoney(globalMatVal)}</strong></td></tr>`);
+   waLines.push(`• Materiales (global): ${fmtMoney(globalMatVal)}`);
  }
 
+ let unitMoTotal = 0;
+ let hasUnitMo = false;
+ const moRaw = getModulePriceValue(sectionId, 'mano_obra');
+ const moKeys = p90Id === 'piso' ? ['mo_piso', 'mo_entortado', 'mo_zoclo']
+   : p90Id === 'plafon' ? (sectionId === 'tablaroca_muro' ? ['mo_muro_tablaroca'] : ['mo_plafon', 'mo_luminarias'])
+   : p90Id === 'muros' ? ['mo_yeso', 'mo_mortero', 'mo_estuco', 'mo_pintura', 'mo_boquilla', 'mo_imper']
+   : ['mo_muro_completo', 'mo_medio_muro', 'mo_techo', 'mo_columnas', 'mo_piso_esp'];
+
+ let moPrice = 0;
+ if (moRaw !== '' && Number(moRaw) > 0) {
+   moPrice = Math.max(0, parseFloat(moRaw) || 0);
+   hasUnitMo = true;
+   unitMoTotal = moQty * moPrice;
+   rowsHtml.push(`<tr><td>Mano de obra (${esc(cfg.modulo || sectionId)})</td><td>${fmt(moQty, 2)} m²</td><td>${fmtMoney(moPrice)}</td><td><strong>${fmtMoney(unitMoTotal)}</strong></td></tr>`);
+   waLines.push(`• Mano de obra: ${fmt(moQty, 2)} m² × ${fmtMoney(moPrice)} = ${fmtMoney(unitMoTotal)}`);
+ } else {
+   const primaryMoKey = moKeys[0];
+   const primaryMoVal = Number(p90[primaryMoKey] || 0);
+   if (primaryMoVal > 0 && moQty > 0) {
+     hasUnitMo = true;
+     unitMoTotal = moQty * primaryMoVal;
+     rowsHtml.push(`<tr><td>Mano de obra (${esc(cfg.modulo || sectionId)})</td><td>${fmt(moQty, 2)} m²</td><td>${fmtMoney(primaryMoVal)}</td><td><strong>${fmtMoney(unitMoTotal)}</strong></td></tr>`);
+     waLines.push(`• Mano de obra: ${fmt(moQty, 2)} m² × ${fmtMoney(primaryMoVal)} = ${fmtMoney(unitMoTotal)}`);
+   }
+ }
+
+ let totalManoObra = 0;
+ if (hasUnitMo) {
+   totalManoObra = unitMoTotal;
+   if (hasGlobalMo && Math.abs(unitMoTotal - globalMoVal) > 0.01) {
+     avisos.push(`Mano de obra: total global capturado (${fmtMoney(globalMoVal)}) no coincide con el cálculo unitario (${fmtMoney(unitMoTotal)}). Se muestra el desglose unitario.`);
+   }
+ } else if (hasGlobalMo) {
+   totalManoObra = globalMoVal;
+   rowsHtml.push(`<tr><td>Mano de obra (${esc(cfg.modulo || sectionId)} — global)</td><td>1 lote</td><td>${fmtMoney(globalMoVal)}</td><td><strong>${fmtMoney(globalMoVal)}</strong></td></tr>`);
+   waLines.push(`• Mano de obra (global): ${fmtMoney(globalMoVal)}`);
+ }
+
+ const hasAnyPrice = hasUnitMat || hasGlobalMat || hasUnitMo || hasGlobalMo;
  const totalGeneral = totalMateriales + totalManoObra;
  if (!hasAnyPrice) return null;
+
+ if (avisos.length > 0 && typeof toast === 'function') {
+   toast('Aviso: ' + avisos[0]);
+ }
+
+ const avisoHtml = avisos.length > 0
+   ? `<div class="rpt-costos-aviso"><strong>Aviso de precios:</strong> ${avisos.map(esc).join(' ')}</div>`
+   : '';
 
  const htmlMembrete = `
  <section class="rpt-costos">
  <h3>Presupuesto Estimado (MXN)</h3>
+ ${avisoHtml}
  <table class="rpt-table">
  <tr><th>Concepto</th><th>Cantidad</th><th>P. Unitario</th><th>Importe</th></tr>
  ${rowsHtml.join('')}
@@ -1889,7 +1948,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  </table>
  </section>`;
 
- const textoWhatsApp = `*Presupuesto estimado (MXN):*\n${waLines.join('\n')}\nSubtotal Materiales: ${fmtMoney(totalMateriales)}\nSubtotal Mano de Obra: ${fmtMoney(totalManoObra)}\n*Total: ${fmtMoney(totalGeneral)}*`;
+ const avisoWa = avisos.length > 0 ? `\n_Aviso: ${avisos.join(' ')}_` : '';
+ const textoWhatsApp = `*Presupuesto estimado (MXN):*\n${waLines.join('\n')}\nSubtotal Materiales: ${fmtMoney(totalMateriales)}\nSubtotal Mano de Obra: ${fmtMoney(totalManoObra)}\n*Total: ${fmtMoney(totalGeneral)}*${avisoWa}`;
 
  return {
  sectionId,
@@ -1897,6 +1957,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  totalManoObra,
  totalGeneral,
  hasAnyPrice,
+ avisos,
  htmlMembrete,
  textoWhatsApp
  };
@@ -2157,33 +2218,38 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
  if (r.type === 'plafon') {
  const cd = r.costData || {};
- const items = r.sis === 'reticular'
- ? [{ key: 'plafon_reticular', nombre: 'Plafón reticular completo', cantidad: Number(r.geom.area.toFixed(2)), unidad: 'm²' }]
- : [
- { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: cd.hojas || 0, unidad: 'pieza' },
+ const items = [
+ { key: 'hojaTablaroca', nombre: 'Hoja de tablaroca', cantidad: cd.hojas || 0, unidad: 'pieza' },
  { key: 'canal', nombre: 'Canal listón 3.05 m', cantidad: cd.canalesListon || 0, unidad: 'pieza' },
  { key: 'poste', nombre: 'Postes / colgantes', cantidad: cd.postesColgantes || 0, unidad: 'pieza' },
  { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: cd.cintaRollos || 1, unidad: 'rollo' },
- { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: cd.pastaCubetas || 1, unidad: 'cubeta' },
- { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: Math.max(1, Math.ceil((cd.tornillosTotal || 0) / 1000)), unidad: 'caja' }
+ { key: 'pasta', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: cd.pastaCubetas || 1, unidad: 'cubeta' },
+ { key: 'tornillo_metal', nombre: 'Pija punta de broca / framing #8 × 1/2" (metal)', cantidad: Math.max(1, Math.ceil((cd.tornillosMetal || 0) / 1000)), unidad: 'caja' },
+ { key: 'tornillo_tablaroca', nombre: 'Pija cabeza de corneta #6 × 1-1/4" (tablaroca)', cantidad: Math.max(1, Math.ceil((cd.tornillosTablaroca || 0) / 1000)), unidad: 'caja' }
  ];
- if ((r.lumCount || 0) > 0) {
- items.push({ key: 'luminaria', nombre: r.lumName || 'Luminaria / spot', cantidad: r.lumCount, unidad: 'pieza' });
+ if ((r.spotCount || cd.spotCount || 0) > 0) {
+ items.push({ key: 'spot', nombre: 'Spot empotrable', cantidad: r.spotCount || cd.spotCount, unidad: 'pieza' });
+ }
+ if ((r.lamparaCount || cd.lamparaCount || 0) > 0) {
+ items.push({ key: 'lampara', nombre: 'Lámpara', cantidad: r.lamparaCount || cd.lamparaCount, unidad: 'pieza' });
  }
  return { sectionId: 'plafon', modulo: 'Plafón', titulo: r.sistemaNombre + ' ' + dispArea(r.geom.area), items, cantidadManoObra: Number(r.geom.area.toFixed(2)) };
  }
  if (r.type === 'tablaroca_muro') {
+ const tM = r.tornillosMetal !== undefined ? r.tornillosMetal : Math.ceil((r.tornillosPzas || 0) * 0.35);
+ const tT = r.tornillosTablaroca !== undefined ? r.tornillosTablaroca : Math.ceil((r.tornillosPzas || 0) * 0.65);
  return {
  sectionId: 'tablaroca_muro',
  modulo: 'Muros de Tablaroca',
  titulo: 'Muro Tablaroca ' + dispArea(r.areaCara),
  items: [
- { key: 'hoja_tablaroca', nombre: 'Hoja de tablaroca', cantidad: r.hojas, unidad: 'pieza' },
+ { key: 'hojaTablaroca', nombre: 'Hoja de tablaroca', cantidad: r.hojas, unidad: 'pieza' },
  { key: 'canal', nombre: 'Canal de amarre 3.05 m', cantidad: r.canales, unidad: 'pieza' },
  { key: 'poste', nombre: 'Poste metálico 3.05 m', cantidad: r.postes, unidad: 'pieza' },
  { key: 'cinta', nombre: 'Cinta (rollo 75 m)', cantidad: r.cintaRollos, unidad: 'rollo' },
- { key: 'pasta_redimix', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: r.pastaCubetas, unidad: 'cubeta' },
- { key: 'tornilleria', nombre: 'Tornillería (caja 1,000 pzas)', cantidad: Math.max(1, Math.ceil((r.tornillosPzas || 0) / 1000)), unidad: 'caja' }
+ { key: 'pasta', nombre: 'Pasta Redimix (cubeta 28 kg)', cantidad: r.pastaCubetas, unidad: 'cubeta' },
+ { key: 'tornillo_metal', nombre: 'Pija punta de broca / framing #8 × 1/2" (metal)', cantidad: Math.max(1, Math.ceil(tM / 1000)), unidad: 'caja' },
+ { key: 'tornillo_tablaroca', nombre: 'Pija cabeza de corneta #6 × 1-1/4" (tablaroca)', cantidad: Math.max(1, Math.ceil(tT / 1000)), unidad: 'caja' }
  ],
  cantidadManoObra: Number(r.areaCara.toFixed(2))
  };
@@ -2268,7 +2334,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  <li>Poste metálico 3.05 m: <strong>${r.postes} piezas</strong></li>
  <li>Cinta (rollo 75 m): <strong>${r.cintaRollos} rollo(s)</strong></li>
  <li>Pasta Redimix: <strong>${r.pastaCubetas} cubeta(s)</strong></li>
- <li>Tornillería estimada: <strong>~${r.tornillosPzas} piezas</strong></li>
+ <li>Pija punta de broca / framing #8 × 1/2" (metal): <strong>~${r.tornillosMetal || 0} pzas</strong></li>
+ <li>Pija cabeza de corneta #6 × 1-1/4" (tablaroca): <strong>~${r.tornillosTablaroca || 0} pzas</strong></li>
  </ul></td></tr>`;
  dict = r.dondeEmpezar;
  wa += `\n• Muro Tablaroca: ${dispLen(r.largo)} × ${dispLen(r.alto)} (${dispArea(r.areaCara)})\n• Descuadre: ${dispSmall(r.descuadreTotalCm, 1)} (${fmt(r.angulo, 1)}°)\n• Hojas: ${r.hojas} | Canales: ${r.canales} | Postes: ${r.postes}\n• Cinta: ${r.cintaRollos} rollo(s) | Pasta: ${r.pastaCubetas} cub. | Tornillos: ~${r.tornillosPzas}\n• Inicio: ${r.dondeEmpezar}`;
