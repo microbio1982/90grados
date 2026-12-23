@@ -1,0 +1,15 @@
+/* Integración Cotizador por Zonas en Trabajos Especiales */
+.cotizador-iframe {
+  width: 100%;
+  min-height: 78vh;
+  height: 920px;
+  border: 0;
+  display: block;
+  background: var(--bg-main);
+}
+@media (max-width: 600px) {
+  .cotizador-iframe {
+    height: 82vh;
+    min-height: 680px;
+  }
+}

@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "90 Grados — Precisión en Obra (Híbrida Beta)",
   "short_name": "90 Grados",
-  "description": "PWA Híbrida Beta Online/Offline de ingeniería y construcción en México: descuadre, entortado, muros de tablaroca, plafones, rendimientos de acabados e IA de obra opcional.",
+  "description": "PWA Híbrida Beta Online/Offline de ingeniería y construcción en México: descuadre, entortado, muros de tablaroca, plafones, cotizador por zonas e IA de obra opcional.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

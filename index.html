@@ -190,7 +190,7 @@
             </div>
             <div>
               <strong>Trabajos Especiales</strong>
-              <small>Muro completo, medio muro/lambrín, plafón LED/espiga, columnas, tapete con cenefa y lámparas de salón</small>
+              <small>Cotizador por zonas (Interior: Sala/Recámara/Cocina/Baño, Fachada y Cochera) + cálculo clásico</small>
             </div>
           </button>
 
@@ -597,7 +597,7 @@
         </div>
       </section>
 
-      <!-- MÓDULO 4: TRABAJOS ESPECIALES -->
+      <!-- MÓDULO 4: TRABAJOS ESPECIALES (COTIZADOR POR ZONAS INTEGRADO) -->
       <section id="view-especiales" class="module-view">
         <div class="module-topbar">
           <button type="button" class="btn-back" data-nav="view-home">← Inicio</button>
@@ -608,202 +608,220 @@
         </div>
         <div class="module-header">
           <h2>Trabajos Especiales</h2>
-          <p class="muted-text">Asigna acabados distintos por zona, ingresa sus medidas y elige luminarias decorativas para tu proyecto.</p>
+          <p class="muted-text">Cotizador por Zonas (Interior, Fachada y Cochera) integrado con tus temas y guardado local.</p>
         </div>
 
-        <div class="esp-zone-card esp-active" id="esp-card-muro">
-          <label class="esp-zone-header">
-            <div class="esp-zone-title">
-              <input type="checkbox" id="esp-chk-muro" checked>
-              <div><strong>Muro completo</strong><small>Revestimiento o acabado de piso a techo</small></div>
-            </div>
-          </label>
-          <div class="esp-zone-body" id="esp-body-muro">
-            <label class="field">
-              <span>Acabado para muro completo</span>
-              <select id="esp-muro-acabado">
-                <option value="pintura_premium">Pintura vinílica premium (2 manos)</option>
-                <option value="estuco_texturizado">Estuco / pasta texturizada</option>
-                <option value="porcelanato_grande">Porcelanato formato grande (60×120 cm)</option>
-                <option value="lambrin_completo">Lambrín decorativo de piso a techo</option>
-                <option value="tablaroca_forro">Forro liso de tablaroca (1 cara)</option>
-              </select>
-            </label>
-            <div class="grid-3 mt-sm">
-              <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-muro-largo" value="4.20"></label>
-              <label class="field"><span>Alto (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-muro-alto" value="2.60"></label>
-              <label class="field"><span>Cantidad muros</span><input type="number" min="1" step="1" id="esp-muro-cant" value="1"></label>
-            </div>
+        <div class="subtab-bar" data-group="esp-mode">
+          <button type="button" class="subtab-btn active" data-subtab="esp-zonas-panel">Cotizador por Zonas</button>
+          <button type="button" class="subtab-btn" data-subtab="esp-clasico-panel">Cálculo Especial Clásico</button>
+        </div>
+
+        <!-- PANEL 1: COTIZADOR POR ZONAS (NUEVO) -->
+        <div id="esp-zonas-panel" class="subtab-panel active">
+          <div class="card" style="padding:0; overflow:hidden; border-color:var(--accent);">
+            <iframe id="cotizador-zonas-frame" src="./cotizador-zonas.html" title="Cotizador por Zonas — 90 Grados" class="cotizador-iframe"></iframe>
+          </div>
+          <div class="btn-row">
+            <a href="./cotizador-zonas.html" class="btn btn-secondary small-btn">Abrir en pantalla completa</a>
           </div>
         </div>
 
-        <div class="esp-zone-card" id="esp-card-medio">
-          <label class="esp-zone-header">
-            <div class="esp-zone-title">
-              <input type="checkbox" id="esp-chk-medio">
-              <div><strong>Medio muro (zócalo o lambrín)</strong><small>Acabado parcial inferior con opción a remate</small></div>
-            </div>
-          </label>
-          <div class="esp-zone-body hidden" id="esp-body-medio">
-            <label class="field">
-              <span>Acabado para medio muro</span>
-              <select id="esp-medio-acabado">
-                <option value="lambrin_madera">Lambrín acanalado tipo madera</option>
-                <option value="zocalo_ceramico">Zócalo alto cerámico / porcelanato</option>
-                <option value="piedra_laja">Piedra decorativa / laja</option>
-                <option value="estuco_media">Estuco / repello a media altura</option>
-              </select>
+        <!-- PANEL 2: CÁLCULO ESPECIAL CLÁSICO (ORIGINAL CONSERVADO PARA APP.JS) -->
+        <div id="esp-clasico-panel" class="subtab-panel">
+          <div class="esp-zone-card esp-active" id="esp-card-muro">
+            <label class="esp-zone-header">
+              <div class="esp-zone-title">
+                <input type="checkbox" id="esp-chk-muro" checked>
+                <div><strong>Muro completo</strong><small>Revestimiento o acabado de piso a techo</small></div>
+              </div>
             </label>
-            <div class="grid-2 mt-sm">
-              <label class="field"><span>Largo total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-medio-largo" value="4.20"></label>
-              <label class="field"><span>Altura medio muro (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-medio-alto" value="1.20"></label>
-            </div>
-            <label class="checkbox-row mt-sm"><input type="checkbox" id="esp-medio-moldura" checked><span>Incluir moldura / remate superior (guardacanto o peinazo)</span></label>
-          </div>
-        </div>
-
-        <div class="esp-zone-card esp-active" id="esp-card-techo">
-          <label class="esp-zone-header">
-            <div class="esp-zone-title">
-              <input type="checkbox" id="esp-chk-techo" checked>
-              <div><strong>Techo / Plafón</strong><small>Liso, listones de madera, espiga o luz LED indirecta</small></div>
-            </div>
-          </label>
-          <div class="esp-zone-body" id="esp-body-techo">
-            <label class="field">
-              <span>Acabado de techo / plafón</span>
-              <select id="esp-techo-acabado">
-                <option value="liso">Plafón liso de tablaroca</option>
-                <option value="listones_madera">Listones / lambrín de madera en plafón</option>
-                <option value="espiga">Diseño en espiga decorativo</option>
-                <option value="led_indirecta">Cajillo perimetral con luz LED indirecta</option>
-              </select>
-            </label>
-            <div class="grid-2 mt-sm">
-              <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-techo-largo" value="5.00"></label>
-              <label class="field"><span>Ancho (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-techo-ancho" value="4.00"></label>
-            </div>
-          </div>
-        </div>
-
-        <div class="esp-zone-card" id="esp-card-col">
-          <label class="esp-zone-header">
-            <div class="esp-zone-title">
-              <input type="checkbox" id="esp-chk-col">
-              <div><strong>Columnas</strong><small>Forro acanalado, piedra/porcelanato formato grande y remate</small></div>
-            </div>
-          </label>
-          <div class="esp-zone-body hidden" id="esp-body-col">
-            <label class="field">
-              <span>Acabado de columnas</span>
-              <select id="esp-col-acabado">
-                <option value="forro_acanalado">Forro acanalado decorativo</option>
-                <option value="piedra_formato_grande">Piedra / porcelanato formato grande</option>
-                <option value="estuco_liso">Estuco fino con pintura</option>
-              </select>
-            </label>
-            <div class="grid-3 mt-sm">
-              <label class="field"><span>Tipo</span>
-                <select id="esp-col-tipo">
-                  <option value="cuadrada">Cuadrada / Rect.</option>
-                  <option value="redonda">Redonda</option>
+            <div class="esp-zone-body" id="esp-body-muro">
+              <label class="field">
+                <span>Acabado para muro completo</span>
+                <select id="esp-muro-acabado">
+                  <option value="pintura_premium">Pintura vinílica premium (2 manos)</option>
+                  <option value="estuco_texturizado">Estuco / pasta texturizada</option>
+                  <option value="porcelanato_grande">Porcelanato formato grande (60×120 cm)</option>
+                  <option value="lambrin_completo">Lambrín decorativo de piso a techo</option>
+                  <option value="tablaroca_forro">Forro liso de tablaroca (1 cara)</option>
                 </select>
               </label>
-              <label class="field"><span>Altura (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-alto" value="2.80"></label>
-              <label class="field"><span>Cantidad</span><input type="number" min="1" step="1" id="esp-col-cant" value="1"></label>
+              <div class="grid-3 mt-sm">
+                <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-muro-largo" value="4.20"></label>
+                <label class="field"><span>Alto (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-muro-alto" value="2.60"></label>
+                <label class="field"><span>Cantidad muros</span><input type="number" min="1" step="1" id="esp-muro-cant" value="1"></label>
+              </div>
             </div>
-            <div id="esp-col-cuad" class="grid-2 mt-sm">
-              <label class="field"><span>Lado A (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-a" value="0.35"></label>
-              <label class="field"><span>Lado B (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-b" value="0.35"></label>
-            </div>
-            <div id="esp-col-red" class="grid-2 mt-sm hidden">
-              <label class="field"><span>Diámetro (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-d" value="0.40"></label>
-            </div>
-            <label class="checkbox-row mt-sm"><input type="checkbox" id="esp-col-remate" checked><span>Incluir remate superior decorativo (capitel / moldura)</span></label>
           </div>
-        </div>
 
-        <div class="esp-zone-card" id="esp-card-piso">
-          <label class="esp-zone-header">
-            <div class="esp-zone-title">
-              <input type="checkbox" id="esp-chk-piso">
-              <div><strong>Piso</strong><small>Formato grande o tapete / mosaico decorativo central con cenefa</small></div>
-            </div>
-          </label>
-          <div class="esp-zone-body hidden" id="esp-body-piso">
-            <label class="field">
-              <span>Diseño / Acabado de piso</span>
-              <select id="esp-piso-acabado">
-                <option value="formato_grande">Formato grande (60×120 / 90×90 cm)</option>
-                <option value="tapete_cenefa">Tapete / mosaico decorativo central con cenefa</option>
-              </select>
+          <div class="esp-zone-card" id="esp-card-medio">
+            <label class="esp-zone-header">
+              <div class="esp-zone-title">
+                <input type="checkbox" id="esp-chk-medio">
+                <div><strong>Medio muro (zócalo o lambrín)</strong><small>Acabado parcial inferior con opción a remate</small></div>
+              </div>
             </label>
-            <div class="grid-2 mt-sm">
-              <label class="field"><span>Largo total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-piso-largo" value="5.00"></label>
-              <label class="field"><span>Ancho total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-piso-ancho" value="4.00"></label>
-            </div>
-            <div id="esp-tapete-dims" class="grid-3 mt-sm hidden">
-              <label class="field"><span>Largo tapete (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-tapete-largo" value="2.40"></label>
-              <label class="field"><span>Ancho tapete (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-tapete-ancho" value="1.60"></label>
-              <label class="field"><span>Ancho cenefa (<span class="u-sm">cm</span>)</span><input type="number" step="1" id="esp-cenefa-cm" value="15"></label>
+            <div class="esp-zone-body hidden" id="esp-body-medio">
+              <label class="field">
+                <span>Acabado para medio muro</span>
+                <select id="esp-medio-acabado">
+                  <option value="lambrin_madera">Lambrín acanalado tipo madera</option>
+                  <option value="zocalo_ceramico">Zócalo alto cerámico / porcelanato</option>
+                  <option value="piedra_laja">Piedra decorativa / laja</option>
+                  <option value="estuco_media">Estuco / repello a media altura</option>
+                </select>
+              </label>
+              <div class="grid-2 mt-sm">
+                <label class="field"><span>Largo total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-medio-largo" value="4.20"></label>
+                <label class="field"><span>Altura medio muro (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-medio-alto" value="1.20"></label>
+              </div>
+              <label class="checkbox-row mt-sm"><input type="checkbox" id="esp-medio-moldura" checked><span>Incluir moldura / remate superior (guardacanto o peinazo)</span></label>
             </div>
           </div>
-        </div>
 
-        <div class="card">
-          <h3>Catálogo de Lámparas y Luminarias Decorativas (Sin marcas)</h3>
-          <div class="grid-2">
-            <label class="field">
-              <span>Cantidad a instalar</span>
-              <input type="number" min="0" max="64" step="1" id="esp-lum-cantidad" value="2">
+          <div class="esp-zone-card esp-active" id="esp-card-techo">
+            <label class="esp-zone-header">
+              <div class="esp-zone-title">
+                <input type="checkbox" id="esp-chk-techo" checked>
+                <div><strong>Techo / Plafón</strong><small>Liso, listones de madera, espiga o luz LED indirecta</small></div>
+              </div>
             </label>
-            <div class="field">
-              <span>Aplicación</span>
-              <div class="small-note" style="margin-top:8px;">Si activas la zona <strong>Techo / Plafón</strong>, se dibujan y reparten automáticamente sobre el plano.</div>
+            <div class="esp-zone-body" id="esp-body-techo">
+              <label class="field">
+                <span>Acabado de techo / plafón</span>
+                <select id="esp-techo-acabado">
+                  <option value="liso">Plafón liso de tablaroca</option>
+                  <option value="listones_madera">Listones / lambrín de madera en plafón</option>
+                  <option value="espiga">Diseño en espiga decorativo</option>
+                  <option value="led_indirecta">Cajillo perimetral con luz LED indirecta</option>
+                </select>
+              </label>
+              <div class="grid-2 mt-sm">
+                <label class="field"><span>Largo (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-techo-largo" value="5.00"></label>
+                <label class="field"><span>Ancho (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-techo-ancho" value="4.00"></label>
+              </div>
             </div>
           </div>
-          <div class="lum-catalog-grid mt-sm" id="esp-lum-catalogo">
-            <button type="button" class="lum-card" data-lum="spot_empotrable">
-              <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="14" stroke="#D4AF37" stroke-width="2"/><circle cx="20" cy="20" r="7" fill="#FDE68A"/></svg>
-              <div><strong>Spot sencillo empotrable</strong><small>Luz puntual empotrada</small></div>
-            </button>
-            <button type="button" class="lum-card" data-lum="lampara_colgante">
-              <svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="3" x2="20" y2="14" stroke="#CBD5E1" stroke-width="2"/><path d="M10 26c0-6 4-11 10-11s10 5 10 11H10z" fill="#D4AF37"/><circle cx="20" cy="29" r="3" fill="#FEF08A"/></svg>
-              <div><strong>Lámpara decorativa / colgante</strong><small>Acento suspendido</small></div>
-            </button>
-            <button type="button" class="lum-card" data-lum="lampara_sobreponer">
-              <svg viewBox="0 0 40 40" fill="none"><rect x="7" y="12" width="26" height="16" rx="4" stroke="#38BDF8" stroke-width="2.2" fill="#1E293B"/><rect x="11" y="16" width="18" height="8" rx="2" fill="#FEF08A"/></svg>
-              <div><strong>Lámpara sencilla de sobreponer</strong><small>Perfil bajo en techo</small></div>
-            </button>
-            <button type="button" class="lum-card active" data-lum="cubo_decorativo">
-              <svg viewBox="0 0 40 40" fill="none"><polygon points="20,6 32,13 32,27 20,34 8,27 8,13" stroke="#D4AF37" stroke-width="2" fill="#1E293B"/><polygon points="20,6 32,13 20,20 8,13" fill="#38BDF8" fill-opacity="0.35"/><circle cx="20" cy="22" r="4" fill="#FEF08A"/></svg>
-              <div><strong>Cubos decorativos</strong><small>Geométricos modernos</small></div>
-            </button>
-            <button type="button" class="lum-card" data-lum="lineal_salon">
-              <svg viewBox="0 0 40 40" fill="none"><line x1="11" y1="4" x2="11" y2="15" stroke="#94A3B8"/><line x1="29" y1="4" x2="29" y2="15" stroke="#94A3B8"/><rect x="4" y="15" width="32" height="8" rx="2" stroke="#D4AF37" stroke-width="2" fill="#0F172A"/><line x1="7" y1="19" x2="33" y2="19" stroke="#FEF08A" stroke-width="2.8"/></svg>
-              <div><strong>Lámpara lineal para salón</strong><small>Espacios amplios y comedores</small></div>
-            </button>
-            <button type="button" class="lum-card" data-lum="candelabro_salon">
-              <svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="3" x2="20" y2="14" stroke="#D4AF37" stroke-width="2"/><path d="M8 22c4-5 8-6 12-6s8 1 12 6" stroke="#D4AF37" stroke-width="2"/><circle cx="8" cy="24" r="3" fill="#FEF08A"/><circle cx="20" cy="26" r="3.5" fill="#FEF08A"/><circle cx="32" cy="24" r="3" fill="#FEF08A"/><circle cx="14" cy="20" r="2.5" fill="#FDE68A"/><circle cx="26" cy="20" r="2.5" fill="#FDE68A"/></svg>
-              <div><strong>Candelabro decorativo</strong><small>Salones amplios / doble altura</small></div>
-            </button>
-          </div>
-        </div>
 
-        <button type="button" id="btn-calc-especiales" class="btn btn-primary full-width">Calcular Trabajos Especiales y Materiales</button>
-
-        <div id="esp-results-wrap" class="hidden mt-md">
-          <div class="card">
-            <div class="card-head-row">
-              <h3>Resumen de Materiales — Trabajos Especiales</h3>
-              <button type="button" id="btn-esp-report" class="btn btn-cyan small-btn">Informe Membretado</button>
+          <div class="esp-zone-card" id="esp-card-col">
+            <label class="esp-zone-header">
+              <div class="esp-zone-title">
+                <input type="checkbox" id="esp-chk-col">
+                <div><strong>Columnas</strong><small>Forro acanalado, piedra/porcelanato formato grande y remate</small></div>
+              </div>
+            </label>
+            <div class="esp-zone-body hidden" id="esp-body-col">
+              <label class="field">
+                <span>Acabado de columnas</span>
+                <select id="esp-col-acabado">
+                  <option value="forro_acanalado">Forro acanalado decorativo</option>
+                  <option value="piedra_formato_grande">Piedra / porcelanato formato grande</option>
+                  <option value="estuco_liso">Estuco fino con pintura</option>
+                </select>
+              </label>
+              <div class="grid-3 mt-sm">
+                <label class="field"><span>Tipo</span>
+                  <select id="esp-col-tipo">
+                    <option value="cuadrada">Cuadrada / Rect.</option>
+                    <option value="redonda">Redonda</option>
+                  </select>
+                </label>
+                <label class="field"><span>Altura (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-alto" value="2.80"></label>
+                <label class="field"><span>Cantidad</span><input type="number" min="1" step="1" id="esp-col-cant" value="1"></label>
+              </div>
+              <div id="esp-col-cuad" class="grid-2 mt-sm">
+                <label class="field"><span>Lado A (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-a" value="0.35"></label>
+                <label class="field"><span>Lado B (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-b" value="0.35"></label>
+              </div>
+              <div id="esp-col-red" class="grid-2 mt-sm hidden">
+                <label class="field"><span>Diámetro (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-col-d" value="0.40"></label>
+              </div>
+              <label class="checkbox-row mt-sm"><input type="checkbox" id="esp-col-remate" checked><span>Incluir remate superior decorativo (capitel / moldura)</span></label>
             </div>
-            <div id="esp-metrics-grid" class="metrics-grid"></div>
-            <div id="esp-materials-blocks" class="mt-sm"></div>
           </div>
+
+          <div class="esp-zone-card" id="esp-card-piso">
+            <label class="esp-zone-header">
+              <div class="esp-zone-title">
+                <input type="checkbox" id="esp-chk-piso">
+                <div><strong>Piso</strong><small>Formato grande o tapete / mosaico decorativo central con cenefa</small></div>
+              </div>
+            </label>
+            <div class="esp-zone-body hidden" id="esp-body-piso">
+              <label class="field">
+                <span>Diseño / Acabado de piso</span>
+                <select id="esp-piso-acabado">
+                  <option value="formato_grande">Formato grande (60×120 / 90×90 cm)</option>
+                  <option value="tapete_cenefa">Tapete / mosaico decorativo central con cenefa</option>
+                </select>
+              </label>
+              <div class="grid-2 mt-sm">
+                <label class="field"><span>Largo total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-piso-largo" value="5.00"></label>
+                <label class="field"><span>Ancho total (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-piso-ancho" value="4.00"></label>
+              </div>
+              <div id="esp-tapete-dims" class="grid-3 mt-sm hidden">
+                <label class="field"><span>Largo tapete (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-tapete-largo" value="2.40"></label>
+                <label class="field"><span>Ancho tapete (<span class="u-len">m</span>)</span><input type="number" step="0.01" id="esp-tapete-ancho" value="1.60"></label>
+                <label class="field"><span>Ancho cenefa (<span class="u-sm">cm</span>)</span><input type="number" step="1" id="esp-cenefa-cm" value="15"></label>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
-            <h3>Planos Geométricos por Zona Seleccionada</h3>
-            <div id="esp-svg-container"></div>
+            <h3>Catálogo de Lámparas y Luminarias Decorativas (Sin marcas)</h3>
+            <div class="grid-2">
+              <label class="field">
+                <span>Cantidad a instalar</span>
+                <input type="number" min="0" max="64" step="1" id="esp-lum-cantidad" value="2">
+              </label>
+              <div class="field">
+                <span>Aplicación</span>
+                <div class="small-note" style="margin-top:8px;">Si activas la zona <strong>Techo / Plafón</strong>, se dibujan y reparten automáticamente sobre el plano.</div>
+              </div>
+            </div>
+            <div class="lum-catalog-grid mt-sm" id="esp-lum-catalogo">
+              <button type="button" class="lum-card" data-lum="spot_empotrable">
+                <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="14" stroke="#D4AF37" stroke-width="2"/><circle cx="20" cy="20" r="7" fill="#FDE68A"/></svg>
+                <div><strong>Spot sencillo empotrable</strong><small>Luz puntual empotrada</small></div>
+              </button>
+              <button type="button" class="lum-card" data-lum="lampara_colgante">
+                <svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="3" x2="20" y2="14" stroke="#CBD5E1" stroke-width="2"/><path d="M10 26c0-6 4-11 10-11s10 5 10 11H10z" fill="#D4AF37"/><circle cx="20" cy="29" r="3" fill="#FEF08A"/></svg>
+                <div><strong>Lámpara decorativa / colgante</strong><small>Acento suspendido</small></div>
+              </button>
+              <button type="button" class="lum-card" data-lum="lampara_sobreponer">
+                <svg viewBox="0 0 40 40" fill="none"><rect x="7" y="12" width="26" height="16" rx="4" stroke="#38BDF8" stroke-width="2.2" fill="#1E293B"/><rect x="11" y="16" width="18" height="8" rx="2" fill="#FEF08A"/></svg>
+                <div><strong>Lámpara sencilla de sobreponer</strong><small>Perfil bajo en techo</small></div>
+              </button>
+              <button type="button" class="lum-card active" data-lum="cubo_decorativo">
+                <svg viewBox="0 0 40 40" fill="none"><polygon points="20,6 32,13 32,27 20,34 8,27 8,13" stroke="#D4AF37" stroke-width="2" fill="#1E293B"/><polygon points="20,6 32,13 20,20 8,13" fill="#38BDF8" fill-opacity="0.35"/><circle cx="20" cy="22" r="4" fill="#FEF08A"/></svg>
+                <div><strong>Cubos decorativos</strong><small>Geométricos modernos</small></div>
+              </button>
+              <button type="button" class="lum-card" data-lum="lineal_salon">
+                <svg viewBox="0 0 40 40" fill="none"><line x1="11" y1="4" x2="11" y2="15" stroke="#94A3B8"/><line x1="29" y1="4" x2="29" y2="15" stroke="#94A3B8"/><rect x="4" y="15" width="32" height="8" rx="2" stroke="#D4AF37" stroke-width="2" fill="#0F172A"/><line x1="7" y1="19" x2="33" y2="19" stroke="#FEF08A" stroke-width="2.8"/></svg>
+                <div><strong>Lámpara lineal para salón</strong><small>Espacios amplios y comedores</small></div>
+              </button>
+              <button type="button" class="lum-card" data-lum="candelabro_salon">
+                <svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="3" x2="20" y2="14" stroke="#D4AF37" stroke-width="2"/><path d="M8 22c4-5 8-6 12-6s8 1 12 6" stroke="#D4AF37" stroke-width="2"/><circle cx="8" cy="24" r="3" fill="#FEF08A"/><circle cx="20" cy="26" r="3.5" fill="#FEF08A"/><circle cx="32" cy="24" r="3" fill="#FEF08A"/><circle cx="14" cy="20" r="2.5" fill="#FDE68A"/><circle cx="26" cy="20" r="2.5" fill="#FDE68A"/></svg>
+                <div><strong>Candelabro decorativo</strong><small>Salones amplios / doble altura</small></div>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-calc-especiales" class="btn btn-primary full-width">Calcular Trabajos Especiales y Materiales</button>
+
+          <div id="esp-results-wrap" class="hidden mt-md">
+            <div class="card">
+              <div class="card-head-row">
+                <h3>Resumen de Materiales — Trabajos Especiales</h3>
+                <button type="button" id="btn-esp-report" class="btn btn-cyan small-btn">Informe Membretado</button>
+              </div>
+              <div id="esp-metrics-grid" class="metrics-grid"></div>
+              <div id="esp-materials-blocks" class="mt-sm"></div>
+            </div>
+            <div class="card">
+              <h3>Planos Geométricos por Zona Seleccionada</h3>
+              <div id="esp-svg-container"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -998,5 +1016,23 @@
   <script src="./app.js"></script>
   <script defer src="90g-theme-init.js"></script>
   <script src="precios-90g.js" defer></script>
+  <script>
+    // Sincronización de tema hacia el iframe del Cotizador por Zonas
+    (function () {
+      function syncCotizadorTheme() {
+        var frame = document.getElementById('cotizador-zonas-frame');
+        if (!frame || !frame.contentWindow) return;
+        var theme = document.documentElement.getAttribute('data-90g-theme') || localStorage.getItem('90g_theme') || 'ingenieria';
+        frame.contentWindow.postMessage({ type: '90g-theme', theme: theme }, '*');
+      }
+      var frame = document.getElementById('cotizador-zonas-frame');
+      if (frame) frame.addEventListener('load', syncCotizadorTheme);
+      document.querySelectorAll('#theme-selector .theme-card').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setTimeout(syncCotizadorTheme, 60);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

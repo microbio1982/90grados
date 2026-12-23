@@ -1,8 +1,9 @@
 /* 90 Grados — Precisión en Obra (Híbrida Beta) | Service Worker */
-const CACHE_NAME = '90-grados-hybrid-beta-v9';
+const CACHE_NAME = '90-grados-hybrid-beta-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './cotizador-zonas.html',
   './styles.css',
   './90g-theme-estilizado.css',
   './90g-theme-init.js',

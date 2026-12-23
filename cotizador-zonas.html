@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>(function(){try{var t=localStorage.getItem('90g_theme')||'ingenieria';if(['piso','tablaroca','albanileria','ingenieria'].indexOf(t)===-1)t='ingenieria';document.documentElement.setAttribute('data-90g-theme',t);}catch(_){}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>90 Grados — Cotizador por Zonas</title>
+  <style>
+    :root {
+      --bg-main: #0D131F;
+      --bg-card: rgba(23, 32, 48, 0.96);
+      --bg-elevated: #223047;
+      --bg-input: #090E17;
+      --border: #2E3D54;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --gold: #D4AF37;
+      --gold-text: #0D131F;
+      --cyan: #38BDF8;
+      --line-color: #D4AF37;
+      --ok: #10B981;
+      --danger: #EF4444;
+      --radius: 14px;
+    }
+    html[data-90g-theme="albanileria"] {
+      --bg-main: #1C1410;
+      --bg-card: rgba(45, 33, 27, 0.96);
+      --bg-elevated: #3B2B23;
+      --bg-input: #120D0A;
+      --border: #574136;
+      --gold: #F97316;
+      --gold-text: #120D0A;
+      --cyan: #FACC15;
+    }
+    html[data-90g-theme="tablaroca"] {
+      --bg-main: #0B1320;
+      --bg-card: rgba(22, 34, 53, 0.96);
+      --bg-elevated: #233654;
+      --bg-input: #070D17;
+      --border: #2C415E;
+      --gold: #38BDF8;
+      --gold-text: #070D17;
+      --cyan: #F59E0B;
+    }
+    html[data-90g-theme="piso"] {
+      --bg-main: #111827;
+      --bg-card: rgba(31, 41, 55, 0.96);
+      --bg-elevated: #2A384C;
+      --bg-input: #0B101B;
+      --border: #374151;
+      --gold: #10B981;
+      --gold-text: #0B101B;
+      --cyan: #F59E0B;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg-main); color: var(--text-main);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+    body { padding: 10px 10px 28px 10px; }
+    .hidden { display: none !important; }
+    button, input, select { font-family: inherit; font-size: 15px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; min-height: 44px; padding: 8px 10px;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text-main); outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px;
+    }
+    .brand-title { font-weight: 800; font-size: 1rem; color: var(--gold); line-height: 1.1; }
+    .brand-sub { font-size: 0.74rem; color: var(--cyan); font-weight: 600; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 42px; padding: 8px 12px; border-radius: 10px; border: none;
+      font-weight: 700; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold { background: var(--gold); color: var(--gold-text); }
+    .btn-cyan { background: var(--cyan); color: #0B101B; }
+    .btn-dark { background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.82rem; }
+    .w-full { width: 100%; }
+
+    .main-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;
+    }
+    .main-tab {
+      min-height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-muted); font-weight: 800; font-size: 0.9rem; cursor: pointer;
+    }
+    .main-tab.active {
+      background: var(--gold); color: var(--gold-text); border-color: var(--gold);
+    }
+
+    .sub-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px;
+    }
+    .sub-tab {
+      min-height: 38px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text-muted); font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .sub-tab.active {
+      border-color: var(--cyan); color: var(--cyan); background: rgba(56, 189, 248, 0.12);
+    }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .step-title { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em; color: var(--gold); text-transform: uppercase; margin: 0; }
+    .muted { font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0 0; }
+
+    .line-dots { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-muted); font-weight: 700; }
+    .dot-btn { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+    .dot-btn.active { border-color: #FFFFFF; transform: scale(1.1); }
+
+    .svg-box {
+      background: #070C16; border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px; overflow: hidden;
+    }
+    .svg-box svg { width: 100%; height: auto; display: block; user-select: none; }
+    .room-line { stroke: var(--line-color); stroke-width: 1.8; fill: none; }
+    .zone-poly {
+      fill: rgba(15, 23, 42, 0.45); stroke: var(--line-color); stroke-opacity: 0.45;
+      stroke-width: 1.2; cursor: pointer; transition: fill 0.15s;
+    }
+    .zone-poly.has-item { fill: rgba(16, 185, 129, 0.24); stroke: #10B981; stroke-opacity: 0.9; stroke-width: 1.8; }
+    .zone-poly.selected { fill: rgba(212, 175, 55, 0.34); stroke: var(--gold); stroke-opacity: 1; stroke-width: 2.6; }
+    .zone-lbl {
+      fill: #E2E8F0; font-size: 10px; font-weight: 700; text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .chips-wrap {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 4px 0;
+      scrollbar-width: thin;
+    }
+    .zone-chip {
+      flex: 0 0 auto; min-height: 36px; padding: 6px 11px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--bg-input); color: var(--text-muted);
+      font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .zone-chip.added {
+      border-color: var(--cyan); color: #7DD3FC; background: rgba(56, 189, 248, 0.14);
+    }
+    .zone-chip.active {
+      border-color: var(--gold); color: var(--gold-text); background: var(--gold);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.76rem; color: var(--text-muted); font-weight: 700; }
+
+    .calc-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin: 10px 0 8px 0;
+    }
+    .calc-val { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.12rem; font-weight: 800; color: var(--gold); }
+
+    .extra-box {
+      background: rgba(9, 14, 23, 0.72); border: 1px dashed var(--border);
+      border-radius: 10px; padding: 10px; margin-top: 8px;
+    }
+    .extra-title { font-size: 0.78rem; font-weight: 800; color: var(--cyan); margin: 0 0 6px 0; }
+
+    .items-list { display: flex; flex-direction: column; gap: 7px; }
+    .item-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px; font-size: 0.84rem;
+    }
+    .item-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .item-price { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; color: var(--gold); white-space: nowrap; }
+    .btn-del {
+      background: rgba(239, 68, 68, 0.16); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 8px; min-height: 30px; padding: 2px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+
+    .badge-sec {
+      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 800;
+      background: rgba(56, 189, 248, 0.15); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 3px;
+    }
+
+    .totals-box {
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .tot-row { display: flex; justify-content: space-between; font-size: 0.88rem; }
+    .tot-final { border-top: 1px solid var(--border); padding-top: 6px; font-size: 1.05rem; font-weight: 800; color: var(--gold); }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.86);
+      display: flex; align-items: center; justify-content: center; padding: 10px; overflow-y: auto;
+    }
+    .modal-card {
+      width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .modal-head h3 { margin: 0; color: var(--gold); font-size: 1rem; }
+    .close-x {
+      background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 8px; width: 34px; height: 34px; font-size: 1.2rem; cursor: pointer;
+    }
+    .price-row {
+      display: grid; grid-template-columns: 1fr 110px 34px; gap: 6px; align-items: center;
+      padding: 6px 0; border-bottom: 1px solid rgba(51,65,85,0.45);
+    }
+    .mat-row {
+      display: grid; grid-template-columns: 1fr 98px 34px; gap: 6px; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid rgba(51,65,85,0.45);
+    }
+    .mat-pres-line {
+      grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 34px; gap: 6px; margin-top: 4px;
+    }
+    .mini-icon-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text-muted); font-weight: 800; cursor: pointer;
+    }
+
+    .sheet-paper {
+      background: #FFFFFF; color: #0F172A; border-radius: 8px; padding: 18px; font-size: 12.5px;
+    }
+    .sheet-head {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-bottom: 3px solid #0F172A; padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .sheet-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; }
+    .sheet-table th, .sheet-table td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; }
+    .sheet-table th { background: #0F172A; color: #FFFFFF; font-size: 11.5px; }
+    .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0F172A; color: #F8FAFC; border: 1px solid var(--gold);
+      padding: 8px 16px; border-radius: 99px; font-size: 0.84rem; font-weight: 700; z-index: 120;
+    }
+    @media print {
+      body { background: #FFFFFF !important; padding: 0 !important; }
+      #main-ui, .no-print, .toast { display: none !important; }
+      .modal-bg { position: static !important; background: #FFFFFF !important; padding: 0 !important; }
+      .modal-card { border: none !important; max-height: none !important; padding: 0 !important; background: #FFFFFF !important; }
+      .sheet-paper { padding: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="main-ui">
+    <div class="topbar">
+      <div>
+        <div class="brand-title">Cotizador por Zonas</div>
+        <div class="brand-sub">90 Grados • Precisión en obra</div>
+      </div>
+      <button type="button" class="btn btn-gold btn-sm" id="btn-open-prices">Precios</button>
+    </div>
+
+    <!-- 3 botones superiores (sin deslizamiento) -->
+    <div class="main-tabs" role="tablist">
+      <button type="button" class="main-tab active" data-main="interior">Interior</button>
+      <button type="button" class="main-tab" data-main="fachada">Fachada</button>
+      <button type="button" class="main-tab" data-main="cochera">Cochera</button>
+    </div>
+
+    <!-- 4 sub-botones solo para Interior -->
+    <div id="interior-subtabs" class="sub-tabs" role="tablist">
+      <button type="button" class="sub-tab active" data-sub="sala">Sala</button>
+      <button type="button" class="sub-tab" data-sub="recamara">Recámara</button>
+      <button type="button" class="sub-tab" data-sub="cocina">Cocina</button>
+      <button type="button" class="sub-tab" data-sub="bano">Baño</button>
+    </div>
+
+    <!-- Paso 1: Diagrama interactivo -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="step-title" id="diag-title">1. Toca la zona — Interior (Sala)</p>
+          <p class="muted" id="diag-sub">Toca una zona del dibujo o elige manualmente abajo.</p>
+        </div>
+        <div class="line-dots">
+          <span>LÍNEAS</span>
+          <button type="button" class="dot-btn" style="background:#00CED1" data-line="#00CED1" title="Turquesa"></button>
+          <button type="button" class="dot-btn active" style="background:#D4AF37" data-line="#D4AF37" title="Dorado"></button>
+          <button type="button" class="dot-btn" style="background:#F8FAFC" data-line="#F8FAFC" title="Blanco"></button>
+        </div>
+      </div>
+
+      <div class="svg-box" id="svg-container"></div>
+
+      <!-- Selección manual debajo del diagrama (incluye Muro de enfrente y completos) -->
+      <div class="chips-wrap" id="zone-chips"></div>
+    </div>
+
+    <!-- Paso 2: Captura de medidas -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="step-title">2. Captura de medidas</p>
+          <h3 style="margin:2px 0 0 0; font-size:1.05rem;" id="selected-zone-label">Muro Fondo — Bajo</h3>
+        </div>
+        <span class="badge-sec" id="zone-unit-badge">m²</span>
+      </div>
+
+      <div class="field" style="margin-bottom:8px;">
+        <label for="service-select">Trabajo / Acabado a realizar</label>
+        <select id="service-select"></select>
+      </div>
+
+      <div class="grid-2" id="dims-inputs">
+        <div class="field">
+          <label for="in-largo" id="lbl-largo">Largo (m)</label>
+          <input type="number" step="0.01" min="0" id="in-largo" placeholder="0.00">
+        </div>
+        <div class="field" id="wrap-alto">
+          <label for="in-alto" id="lbl-alto">Alto / Ancho (m)</label>
+          <input type="number" step="0.01" min="0" id="in-alto" placeholder="0.00">
+        </div>
+      </div>
+
+      <div class="field hidden" id="wrap-pzas" style="margin-top:8px;">
+        <label for="in-pzas">Cantidad (pzas)</label>
+        <input type="number" step="1" min="1" id="in-pzas" value="1">
+      </div>
+
+      <!-- Selector de ubicación de TV (solo Sala y Recámara) -->
+      <div class="extra-box hidden" id="tv-box">
+        <p class="extra-title">Ubicación de TV / Mueble de tablaroca</p>
+        <div class="field">
+          <label for="tv-wall-select">¿En qué muro va la TV?</label>
+          <select id="tv-wall-select">
+            <option value="ninguno">No poner TV</option>
+            <option value="Muro Fondo">Muro Fondo</option>
+            <option value="Muro Izquierdo">Muro Izquierdo</option>
+            <option value="Muro Derecho">Muro Derecho</option>
+            <option value="Muro de Enfrente">Muro de Enfrente</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Spots y Lámparas separados -->
+      <div class="extra-box hidden" id="lights-box">
+        <p class="extra-title">Iluminación (Spots y Lámparas combinables)</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="in-spots">Spots (pzas)</label>
+            <input type="number" min="0" max="40" step="1" id="in-spots" value="0">
+          </div>
+          <div class="field">
+            <label for="in-lamps">Lámparas (pzas)</label>
+            <input type="number" min="0" max="20" step="1" id="in-lamps" value="0">
+          </div>
+        </div>
+        <div class="field" style="margin-top:6px;">
+          <label for="light-mode">Distribución</label>
+          <select id="light-mode">
+            <option value="uniforme">Distribución uniforme automática</option>
+            <option value="medidas">Por medidas / ubicación manual</option>
+          </select>
+        </div>
+        <div class="field hidden" id="wrap-light-note" style="margin-top:6px;">
+          <label for="in-light-note">Medidas o ubicación manual</label>
+          <input type="text" id="in-light-note" placeholder="Ej. 2 spots a 60 cm de cada esquina">
+        </div>
+      </div>
+
+      <!-- Repisas decorativas -->
+      <div class="extra-box hidden" id="shelves-box">
+        <p class="extra-title">Configuración de Repisas Decorativas</p>
+        <select id="shelves-layout">
+          <option value="3 escalonadas rectas">3 escalonadas rectas</option>
+          <option value="1 arriba y 2 abajo">1 arriba y 2 abajo</option>
+          <option value="2 arriba y 1 abajo">2 arriba y 1 abajo</option>
+        </select>
+      </div>
+
+      <!-- Área / Longitud calculada -->
+      <div class="calc-banner">
+        <span style="font-size:0.84rem; color:var(--text-muted); font-weight:700;">Área / Longitud calculada</span>
+        <span class="calc-val" id="calc-preview">0.00 m²</span>
+      </div>
+
+      <!-- Botón + Agregar medidas justo abajo -->
+      <button type="button" class="btn btn-gold w-full" id="btn-add-item">+ Agregar medidas</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+        <button type="button" class="btn btn-dark btn-sm" id="btn-save-continue">Guardar y seguir cotizando</button>
+        <button type="button" class="btn btn-cyan btn-sm" id="btn-open-sheet">Hoja Membretada</button>
+      </div>
+    </div>
+
+    <!-- Paso 3: Desglose acumulado -->
+    <div class="card">
+      <div class="card-head">
+        <p class="step-title">3. Partidas cotizadas</p>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-all">Limpiar todo</button>
+      </div>
+      <div id="items-list" class="items-list"></div>
+      <div id="totals-box" class="totals-box"></div>
+      <button type="button" class="btn btn-cyan w-full" style="margin-top:8px;" id="btn-share-wa">Enviar resumen por WhatsApp</button>
+    </div>
+  </div>
+
+  <!-- MODAL DE PRECIOS INDEPENDIENTE POR SECCIÓN -->
+  <div id="prices-modal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="prices-modal-title">Precios — Sala</h3>
+        <button type="button" class="close-x" id="btn-close-prices">&times;</button>
+      </div>
+      <p class="muted" style="margin-bottom:8px;">Los precios de mano de obra global, material global, tarifas y materiales se guardan solo para esta sección.</p>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field">
+          <label for="pr-global-mo">Mano de obra global ($)</label>
+          <input type="number" step="0.01" min="0" id="pr-global-mo" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="pr-global-mat">Material global ($)</label>
+          <input type="number" step="0.01" min="0" id="pr-global-mat" placeholder="0.00">
+        </div>
+      </div>
+
+      <h4 style="color:var(--cyan); margin:10px 0 4px 0; font-size:0.88rem;">Trabajos (Mano de obra por m² / ml / pza)</h4>
+      <div id="prices-services-list"></div>
+
+      <h4 style="color:var(--cyan); margin:12px 0 4px 0; font-size:0.88rem;">Materiales y presentaciones (México)</h4>
+      <div id="prices-materials-list"></div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-gold" id="btn-save-prices">Guardar precios</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset-prices">Restablecer sección</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HOJA MEMBRETADA -->
+  <div id="sheet-modal" class="modal-bg hidden">
+    <div class="modal-card" style="max-width:740px;">
+      <div class="modal-head no-print">
+        <h3>Hoja Membretada — 90 Grados</h3>
+        <button type="button" class="close-x" id="btn-close-sheet">&times;</button>
+      </div>
+      <div id="sheet-content" class="sheet-paper"></div>
+      <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button type="button" class="btn btn-gold" onclick="window.print()">Imprimir / PDF</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-sheet-2">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const STORE_ITEMS = '90g_cot_zonas_items_v1';
+    const STORE_PRICES = '90g_cot_zonas_prices_v1';
+
+    const SECTION_LABELS = {
+      sala: 'Interior — Sala',
+      recamara: 'Interior — Recámara',
+      cocina: 'Interior — Cocina',
+      bano: 'Interior — Baño',
+      fachada: 'Fachada',
+      cochera: 'Cochera'
+    };
+
+    // Catálogo de servicios filtrado estrictamente por sección (sin enjarres, sin estuco, sin yeso)
+    const SERVICES_BY_SEC = {
+      sala: [
+        { id: 'pintura', label: 'Pintura vinílica', unit: 'm²' },
+        { id: 'sellador', label: 'Sellador vinílico', unit: 'm²' },
+        { id: 'pasta_redimix', label: 'Pasta estilo Redimix', unit: 'm²' },
+        { id: 'pasta_cemento', label: 'Pasta estilo cemento', unit: 'm²' },
+        { id: 'lambrin', label: 'Lambrín decorativo', unit: 'm²' },
+        { id: 'marmol', label: 'Mármol', unit: 'm²' },
+        { id: 'piso', label: 'Piso', unit: 'm²' },
+        { id: 'zoclo', label: 'Zoclo', unit: 'ml' },
+        { id: 'plafon_liso', label: 'Plafón liso de tablaroca', unit: 'm²' },
+        { id: 'plafon_decorativo', label: 'Plafón decorativo', unit: 'm²' },
+        { id: 'cajillo_led', label: 'Cajillo LED perimetral', unit: 'ml' },
+        { id: 'mueble_tv', label: 'Mueble bastidor de tablaroca para TV', unit: 'pza', isTv: true },
+        { id: 'repisas', label: 'Repisas decorativas', unit: 'pza', isShelves: true },
+        { id: 'spot', label: 'Spot empotrable', unit: 'pza', isLight: true },
+        { id: 'lampara', label: 'Lámpara decorativa / colgante', unit: 'pza', isLight: true }
+      ],
+      recamara: [
+        { id: 'pintura', label: 'Pintura vinílica', unit: 'm²' },
+        { id: 'sellador', label: 'Sellador vinílico', unit: 'm²' },
+        { id: 'pasta_redimix', label: 'Pasta estilo Redimix', unit: 'm²' },
+        { id: 'pasta_cemento', label: 'Pasta estilo cemento', unit: 'm²' },
+        { id: 'lambrin', label: 'Lambrín decorativo', unit: 'm²' },
+        { id: 'piso', label: 'Piso', unit: 'm²' },
+        { id: 'zoclo', label: 'Zoclo', unit: 'ml' },
+        { id: 'plafon_liso', label: 'Plafón liso de tablaroca', unit: 'm²' },
+        { id: 'plafon_decorativo', label: 'Plafón decorativo', unit: 'm²' },
+        { id: 'cajillo_led', label: 'Cajillo LED perimetral', unit: 'ml' },
+        { id: 'closet_tablaroca', label: 'Clóset de tablaroca', unit: 'pza' },
+        { id: 'mueble_tv', label: 'Mueble bastidor de tablaroca para TV', unit: 'pza', isTv: true },
+        { id: 'repisas', label: 'Repisas decorativas', unit: 'pza', isShelves: true },
+        { id: 'spot', label: 'Spot empotrable', unit: 'pza', isLight: true },
+        { id: 'lampara', label: 'Lámpara decorativa / sobreponer', unit: 'pza', isLight: true }
+      ],
+      cocina: [
+        { id: 'pintura', label: 'Pintura vinílica / lavable', unit: 'm²' },
+        { id: 'sellador', label: 'Sellador vinílico', unit: 'm²' },
+        { id: 'vitropiso', label: 'Vitropiso / loseta en muro', unit: 'm²' },
+        { id: 'marmol', label: 'Mármol / barra', unit: 'm²' },
+        { id: 'piso', label: 'Piso', unit: 'm²' },
+        { id: 'zoclo', label: 'Zoclo', unit: 'ml' },
+        { id: 'plafon_liso', label: 'Plafón liso de tablaroca', unit: 'm²' },
+        { id: 'plafon_decorativo', label: 'Plafón decorativo', unit: 'm²' },
+        { id: 'cajillo_led', label: 'Cajillo LED perimetral', unit: 'ml' },
+        { id: 'spot', label: 'Spot empotrable', unit: 'pza', isLight: true },
+        { id: 'lampara', label: 'Lámpara lineal / colgante', unit: 'pza', isLight: true }
+      ],
+      bano: [
+        { id: 'piso_antiderrapante', label: 'Piso antiderrapante', unit: 'm²' },
+        { id: 'vitropiso', label: 'Vitropiso / azulejo en muro', unit: 'm²' },
+        { id: 'pintura_humeda', label: 'Pintura antihumedad / esmalte', unit: 'm²' },
+        { id: 'sellador', label: 'Sellador antihumedad', unit: 'm²' },
+        { id: 'plafon_rh', label: 'Plafón tablaroca RH (zona húmeda)', unit: 'm²' },
+        { id: 'zoclo', label: 'Zoclo cerámico', unit: 'ml' },
+        { id: 'spot', label: 'Spot empotrable antihumedad', unit: 'pza', isLight: true },
+        { id: 'lampara', label: 'Lámpara de sobreponer', unit: 'pza', isLight: true }
+      ],
+      fachada: [
+        { id: 'pintura_ext', label: 'Pintura exterior', unit: 'm²' },
+        { id: 'sellador_ext', label: 'Sellador exterior', unit: 'm²' },
+        { id: 'vitropiso_ext', label: 'Vitropiso / loseta exterior', unit: 'm²' },
+        { id: 'cantera', label: 'Loseta / piedra de cantera', unit: 'm²' },
+        { id: 'piso_exterior', label: 'Piso Exterior', unit: 'm²', exclusiveGroup: 'ext_floor' },
+        { id: 'banqueta', label: 'Banqueta', unit: 'm²', exclusiveGroup: 'ext_floor' },
+        { id: 'lampara_ext', label: 'Lámpara / arbotante exterior', unit: 'pza', isLight: true }
+      ],
+      cochera: [
+        { id: 'pintura_ext', label: 'Pintura exterior / muros', unit: 'm²' },
+        { id: 'sellador', label: 'Sellador', unit: 'm²' },
+        { id: 'piso_cochera', label: 'Piso de cochera', unit: 'm²' },
+        { id: 'vitropiso_ext', label: 'Vitropiso / loseta en muro', unit: 'm²' },
+        { id: 'plafon_liso', label: 'Plafón liso / techo cochera', unit: 'm²' },
+        { id: 'plafon_decorativo', label: 'Plafón decorativo', unit: 'm²' },
+        { id: 'zoclo', label: 'Zoclo', unit: 'ml' },
+        { id: 'spot', label: 'Spot empotrable', unit: 'pza', isLight: true },
+        { id: 'lampara', label: 'Lámpara de sobreponer / lineal', unit: 'pza', isLight: true }
+      ]
+    };
+
+    // Catálogo de materiales con presentaciones comerciales reales de México (filtrado por sección)
+    const ALL_MATERIALS = [
+      { id: 'piso', name: 'Piso', secs: ['sala','recamara','cocina','cochera'], pres: ['Caja (1.44 m²)','Caja (1.80 m²)','Caja (2.00 m²)','m²'] },
+      { id: 'piso_antiderrapante', name: 'Piso antiderrapante', secs: ['bano'], pres: ['Caja (1.44 m²)','Caja (1.50 m²)','Caja (1.80 m²)','m²'] },
+      { id: 'piso_exterior', name: 'Piso exterior / adoquín', secs: ['fachada'], pres: ['Caja (1.44 m²)','m²','Pieza'] },
+      { id: 'vitropiso', name: 'Vitropiso / loseta', secs: ['cocina','bano','fachada','cochera'], pres: ['Caja (1.44 m²)','Caja (1.80 m²)','m²'] },
+      { id: 'cantera', name: 'Loseta de piedra de cantera', secs: ['fachada'], pres: ['m²','Caja (0.80 m²)','Pieza'] },
+      { id: 'marmol', name: 'Mármol', secs: ['sala','cocina'], pres: ['m²','Placa / Lámina','Pieza'] },
+      { id: 'lambrin', name: 'Lambrín', secs: ['sala','recamara'], pres: ['Pieza (2.44 m)','Pieza (2.90 m)','Caja (10 pzas)','m²'] },
+      { id: 'zoclo', name: 'Zoclo', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Pieza (2.40 m)','Metro lineal (ml)','Caja'] },
+      { id: 'pintura', name: 'Pintura vinílica', secs: ['sala','recamara','cocina','bano','fachada','cochera'], pres: ['Litro (1 L)','Galón (4 L)','Cubeta (19 L)'] },
+      { id: 'sellador', name: 'Sellador', secs: ['sala','recamara','cocina','bano','fachada','cochera'], pres: ['Litro (1 L)','Galón (4 L)','Cubeta (19 L)'] },
+      { id: 'pasta_redimix', name: 'Pasta estilo Redimix', secs: ['sala','recamara'], pres: ['Cubeta (28 kg)','Cubeta (20 kg)','Caja (21.8 kg)'] },
+      { id: 'pasta_cemento', name: 'Pasta estilo cemento', secs: ['sala','recamara'], pres: ['Bulto (20 kg)','Bulto (25 kg)','Cubeta (19 L)'] },
+      { id: 'cemento', name: 'Cemento (piso ext. / banqueta)', secs: ['fachada'], pres: ['Bulto (50 kg)','Bulto (25 kg)'] },
+      { id: 'arena', name: 'Arena (piso ext. / banqueta)', secs: ['fachada'], pres: ['Bote (19 L)','Costal','m³','Camión (6 m³)'] },
+      { id: 'pegaazulejo', name: 'Adhesivo / pegaazulejo', secs: ['sala','recamara','cocina','bano','fachada','cochera'], pres: ['Bulto (20 kg)','Bulto (40 kg)'] },
+      { id: 'boquilla', name: 'Boquilla / junteador', secs: ['cocina','bano','fachada','cochera'], pres: ['Bolsa (2 kg)','Bolsa (5 kg)','Caja (10 kg)'] },
+      { id: 'hoja_tablaroca', name: 'Hoja de tablaroca (1.22×2.44 m)', secs: ['sala','recamara','cocina','cochera'], pres: ['Hoja 1/2"','Hoja 5/8"'] },
+      { id: 'hoja_rh', name: 'Hoja tablaroca RH (humedad)', secs: ['bano'], pres: ['Hoja RH 1/2"','Hoja RH 5/8"'] },
+      { id: 'poste', name: 'Poste metálico', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Tramo 3.05 m (cal. 26)','Tramo 2.44 m (cal. 26)','Tramo 3.05 m (cal. 20)'] },
+      { id: 'canal', name: 'Canal metálico', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Tramo 3.05 m (cal. 26)','Tramo 3.05 m (cal. 20)'] },
+      { id: 'canaleta', name: 'Canaleta de carga', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Tramo 3.05 m'] },
+      { id: 'canal_liston', name: 'Canal listón', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Tramo 3.05 m'] },
+      { id: 'angulo', name: 'Ángulo de amarre', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Tramo 3.05 m'] },
+      { id: 'alambre', name: 'Alambre galvanizado cal. 12', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Kg','Rollo (5 kg)','Rollo (20 kg)'] },
+      { id: 'cinta', name: 'Cinta para junta', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Rollo (75 m)','Rollo (150 m)','Pieza'] },
+      { id: 'pija_broca', name: 'Pija punta de broca (metal)', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Caja (100 pzas)','Caja (500 pzas)','Millar (1,000 pzas)'] },
+      { id: 'pija_fina', name: 'Pija punta fina (hoja de yeso)', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Caja (100 pzas)','Caja (500 pzas)','Millar (1,000 pzas)'] },
+      { id: 'esquinero_tv', name: 'Esquinero metálico (mueble TV)', secs: ['sala','recamara'], pres: ['Tramo 2.44 m','Tramo 3.05 m'] },
+      { id: 'refuerzo_tv', name: 'Refuerzo madera / triplay (TV)', secs: ['sala','recamara'], pres: ['Hoja (1.22×2.44 m)','Media hoja','Pieza'] },
+      { id: 'ducto_tv', name: 'Ducto / canal pasacables (TV)', secs: ['sala','recamara'], pres: ['Tramo (2.00 m)','Pieza'] },
+      { id: 'tubo_closet', name: 'Tubo cromado colgador (clóset)', secs: ['sala','recamara'], pres: ['Tramo (2.00 m)','Tramo (3.00 m)','Pieza'] },
+      { id: 'herrajes_closet', name: 'Herrajes / correderas (clóset)', secs: ['sala','recamara'], pres: ['Juego / Par','Kit completo'] },
+      { id: 'spot_mat', name: 'Spot empotrable', secs: ['sala','recamara','cocina','bano','cochera'], pres: ['Pieza','Paquete (4 pzas)','Paquete (6 pzas)'] },
+      { id: 'lampara_mat', name: 'Lámpara', secs: ['sala','recamara','cocina','bano','fachada','cochera'], pres: ['Pieza','Paquete (2 pzas)'] }
+    ];
+
+    const ZONES_BY_MAIN = {
+      interior: [
+        { id: 'muro_fondo_bajo', label: 'Muro Fondo — Bajo', short: 'Fondo Bajo', unit: 'm²' },
+        { id: 'muro_fondo_alto', label: 'Muro Fondo — Alto', short: 'Fondo Alto', unit: 'm²' },
+        { id: 'muro_fondo_comp', label: 'Muro Fondo — Completo', short: 'Fondo Completo', unit: 'm²' },
+        { id: 'muro_izq_bajo', label: 'Muro Izq. — Bajo', short: 'Izq. Bajo', unit: 'm²' },
+        { id: 'muro_izq_alto', label: 'Muro Izq. — Alto', short: 'Izq. Alto', unit: 'm²' },
+        { id: 'muro_izq_comp', label: 'Muro Izq. — Completo', short: 'Izq. Completo', unit: 'm²' },
+        { id: 'muro_der_bajo', label: 'Muro Der. — Bajo', short: 'Der. Bajo', unit: 'm²' },
+        { id: 'muro_der_alto', label: 'Muro Der. — Alto', short: 'Der. Alto', unit: 'm²' },
+        { id: 'muro_der_comp', label: 'Muro Der. — Completo', short: 'Der. Completo', unit: 'm²' },
+        { id: 'muro_frente_bajo', label: 'Muro de Enfrente — Bajo', short: 'Enfrente Bajo', unit: 'm²' },
+        { id: 'muro_frente_alto', label: 'Muro de Enfrente — Alto', short: 'Enfrente Alto', unit: 'm²' },
+        { id: 'muro_frente_comp', label: 'Muro de Enfrente — Completo', short: 'Enfrente Completo', unit: 'm²' },
+        { id: 'techo_izq', label: 'Medio Techo Izquierdo', short: 'Medio Techo Izq.', unit: 'm²' },
+        { id: 'techo_der', label: 'Medio Techo Derecho', short: 'Medio Techo Der.', unit: 'm²' },
+        { id: 'techo_comp', label: 'Techo Completo', short: 'Techo Completo', unit: 'm²' },
+        { id: 'cajillo', label: 'Cajillo LED Perimetral', short: 'Cajillo LED', unit: 'ml' },
+        { id: 'piso_zone', label: 'Piso', short: 'Piso', unit: 'm²' },
+        { id: 'zoclo_zone', label: 'Zoclo Perimetral', short: 'Zoclo', unit: 'ml' }
+      ],
+      fachada: [
+        { id: 'fach_arriba', label: 'Media Fachada Arriba', short: 'Arriba', unit: 'm²' },
+        { id: 'fach_medio', label: 'Media Fachada En Medio', short: 'En Medio', unit: 'm²' },
+        { id: 'fach_abajo', label: 'Media Fachada Abajo', short: 'Abajo', unit: 'm²' },
+        { id: 'fach_comp', label: 'Muro Fachada Completo', short: 'Muro Completo', unit: 'm²' },
+        { id: 'piso_exterior', label: 'Piso Exterior', short: 'Piso Exterior', unit: 'm²' },
+        { id: 'banqueta', label: 'Banqueta', short: 'Banqueta', unit: 'm²' }
+      ],
+      cochera: [
+        { id: 'coch_fondo', label: 'Muro Fondo Cochera', short: 'Fondo Cochera', unit: 'm²' },
+        { id: 'coch_izq_bajo', label: 'Muro Izq. — Bajo', short: 'Izq. Bajo', unit: 'm²' },
+        { id: 'coch_izq_alto', label: 'Muro Izq. — Alto', short: 'Izq. Alto', unit: 'm²' },
+        { id: 'coch_izq_comp', label: 'Muro Izq. — Completo', short: 'Izq. Completo', unit: 'm²' },
+        { id: 'coch_der_bajo', label: 'Muro Der. — Bajo', short: 'Der. Bajo', unit: 'm²' },
+        { id: 'coch_der_alto', label: 'Muro Der. — Alto', short: 'Der. Alto', unit: 'm²' },
+        { id: 'coch_der_comp', label: 'Muro Der. — Completo', short: 'Der. Completo', unit: 'm²' },
+        { id: 'coch_frente_bajo', label: 'Muro de Enfrente — Bajo', short: 'Enfrente Bajo', unit: 'm²' },
+        { id: 'coch_frente_alto', label: 'Muro de Enfrente — Alto', short: 'Enfrente Alto', unit: 'm²' },
+        { id: 'coch_frente_comp', label: 'Muro de Enfrente — Completo', short: 'Enfrente Completo', unit: 'm²' },
+        { id: 'coch_techo_izq', label: 'Medio Techo Izquierdo', short: 'Medio Techo Izq.', unit: 'm²' },
+        { id: 'coch_techo_der', label: 'Medio Techo Derecho', short: 'Medio Techo Der.', unit: 'm²' },
+        { id: 'coch_techo_comp', label: 'Techo Cochera Completo', short: 'Techo Completo', unit: 'm²' },
+        { id: 'coch_piso', label: 'Piso de Cochera', short: 'Piso Cochera', unit: 'm²' }
+      ]
+    };
+
+    const state = {
+      mainTab: 'interior',
+      subTab: 'sala',
+      zoneId: 'muro_fondo_bajo',
+      items: [],
+      prices: {}
+    };
+
+    function activeSec() {
+      return state.mainTab === 'interior' ? state.subTab : state.mainTab;
+    }
+
+    function loadData() {
+      try { state.items = JSON.parse(localStorage.getItem(STORE_ITEMS) || '[]'); } catch (_) { state.items = []; }
+      try { state.prices = JSON.parse(localStorage.getItem(STORE_PRICES) || '{}'); } catch (_) { state.prices = {}; }
+    }
+    function saveItems() { localStorage.setItem(STORE_ITEMS, JSON.stringify(state.items)); }
+    function savePrices() { localStorage.setItem(STORE_PRICES, JSON.stringify(state.prices)); }
+
+    function getSecPrices(sec) {
+      if (!state.prices[sec]) state.prices[sec] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {} };
+      return state.prices[sec];
+    }
+
+    function money(n) {
+      return '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function renderDiagram() {
+      const sec = activeSec();
+      const box = document.getElementById('svg-container');
+      const addedZones = new Set(state.items.filter(i => i.sec === sec).map(i => i.zoneId));
+      const cls = (id) => `zone-poly${addedZones.has(id) ? ' has-item' : ''}${state.zoneId === id ? ' selected' : ''}`;
+
+      if (state.mainTab === 'interior') {
+        const floorLbl = sec === 'bano' ? 'Piso Antiderrapante' : 'Piso';
+        box.innerHTML = `
+          <svg viewBox="0 0 360 220" aria-label="Diagrama interior">
+            <polygon points="10,10 350,10 350,210 10,210" class="room-line" opacity="0.22"/>
+            <polygon points="85,48 275,48 275,152 85,152" class="room-line"/>
+            <line x1="10" y1="10" x2="85" y2="48" class="room-line"/>
+            <line x1="350" y1="10" x2="275" y2="48" class="room-line"/>
+            <line x1="10" y1="210" x2="85" y2="152" class="room-line"/>
+            <line x1="350" y1="210" x2="275" y2="152" class="room-line"/>
+
+            <polygon points="10,10 180,10 180,48 85,48" class="${cls('techo_izq')}" data-zone="techo_izq"/>
+            <text x="115" y="33" class="zone-lbl">Medio Techo Izq.</text>
+            <polygon points="180,10 350,10 275,48 180,48" class="${cls('techo_der')}" data-zone="techo_der"/>
+            <text x="245" y="33" class="zone-lbl">Medio Techo Der.</text>
+
+            <polygon points="10,10 85,48 85,100 10,110" class="${cls('muro_izq_alto')}" data-zone="muro_izq_alto"/>
+            <text x="46" y="72" class="zone-lbl">Izq. Alto</text>
+            <polygon points="10,110 85,100 85,152 10,210" class="${cls('muro_izq_bajo')}" data-zone="muro_izq_bajo"/>
+            <text x="46" y="148" class="zone-lbl">Izq. Bajo</text>
+
+            <polygon points="85,48 275,48 275,100 85,100" class="${cls('muro_fondo_alto')}" data-zone="muro_fondo_alto"/>
+            <text x="180" y="78" class="zone-lbl">Fondo — Alto</text>
+            <polygon points="85,100 275,100 275,152 85,152" class="${cls('muro_fondo_bajo')}" data-zone="muro_fondo_bajo"/>
+            <text x="180" y="130" class="zone-lbl">Fondo — Bajo</text>
+
+            <polygon points="350,10 275,48 275,100 350,110" class="${cls('muro_der_alto')}" data-zone="muro_der_alto"/>
+            <text x="314" y="72" class="zone-lbl">Der. Alto</text>
+            <polygon points="350,110 275,100 275,152 350,210" class="${cls('muro_der_bajo')}" data-zone="muro_der_bajo"/>
+            <text x="314" y="148" class="zone-lbl">Der. Bajo</text>
+
+            <polygon points="85,152 275,152 350,210 10,210" class="${cls('piso_zone')}" data-zone="piso_zone"/>
+            <text x="180" y="186" class="zone-lbl">${floorLbl}</text>
+          </svg>`;
+      } else if (state.mainTab === 'fachada') {
+        box.innerHTML = `
+          <svg viewBox="0 0 360 220" aria-label="Diagrama fachada">
+            <polygon points="40,16 320,16 320,66 40,66" class="${cls('fach_arriba')}" data-zone="fach_arriba"/>
+            <text x="180" y="45" class="zone-lbl">Media Fachada Arriba</text>
+            <polygon points="40,66 320,66 320,116 40,116" class="${cls('fach_medio')}" data-zone="fach_medio"/>
+            <text x="180" y="95" class="zone-lbl">Media Fachada En Medio</text>
+            <polygon points="40,116 320,116 320,162 40,162" class="${cls('fach_abajo')}" data-zone="fach_abajo"/>
+            <text x="180" y="143" class="zone-lbl">Media Fachada Abajo</text>
+            <polygon points="18,164 176,164 176,208 18,208" class="${cls('piso_exterior')}" data-zone="piso_exterior"/>
+            <text x="97" y="190" class="zone-lbl">Piso Exterior</text>
+            <polygon points="184,164 342,164 342,208 184,208" class="${cls('banqueta')}" data-zone="banqueta"/>
+            <text x="263" y="190" class="zone-lbl">Banqueta</text>
+          </svg>`;
+      } else {
+        box.innerHTML = `
+          <svg viewBox="0 0 360 220" aria-label="Diagrama cochera">
+            <polygon points="85,48 275,48 275,152 85,152" class="room-line"/>
+            <line x1="10" y1="10" x2="85" y2="48" class="room-line"/>
+            <line x1="350" y1="10" x2="275" y2="48" class="room-line"/>
+            <line x1="10" y1="210" x2="85" y2="152" class="room-line"/>
+            <line x1="350" y1="210" x2="275" y2="152" class="room-line"/>
+
+            <polygon points="10,10 180,10 180,48 85,48" class="${cls('coch_techo_izq')}" data-zone="coch_techo_izq"/>
+            <text x="115" y="33" class="zone-lbl">Medio Techo Izq.</text>
+            <polygon points="180,10 350,10 275,48 180,48" class="${cls('coch_techo_der')}" data-zone="coch_techo_der"/>
+            <text x="245" y="33" class="zone-lbl">Medio Techo Der.</text>
+
+            <polygon points="10,10 85,48 85,100 10,110" class="${cls('coch_izq_alto')}" data-zone="coch_izq_alto"/>
+            <text x="46" y="72" class="zone-lbl">Izq. Alto</text>
+            <polygon points="10,110 85,100 85,152 10,210" class="${cls('coch_izq_bajo')}" data-zone="coch_izq_bajo"/>
+            <text x="46" y="148" class="zone-lbl">Izq. Bajo</text>
+
+            <polygon points="85,48 275,48 275,152 85,152" class="${cls('coch_fondo')}" data-zone="coch_fondo"/>
+            <text x="180" y="104" class="zone-lbl">Muro Fondo Cochera</text>
+
+            <polygon points="350,10 275,48 275,100 350,110" class="${cls('coch_der_alto')}" data-zone="coch_der_alto"/>
+            <text x="314" y="72" class="zone-lbl">Der. Alto</text>
+            <polygon points="350,110 275,100 275,152 350,210" class="${cls('coch_der_bajo')}" data-zone="coch_der_bajo"/>
+            <text x="314" y="148" class="zone-lbl">Der. Bajo</text>
+
+            <polygon points="85,152 275,152 350,210 10,210" class="${cls('coch_piso')}" data-zone="coch_piso"/>
+            <text x="180" y="186" class="zone-lbl">Piso de Cochera</text>
+          </svg>`;
+      }
+
+      box.querySelectorAll('[data-zone]').forEach(el => {
+        el.addEventListener('click', () => selectZone(el.getAttribute('data-zone')));
+      });
+    }
+
+    function renderChips() {
+      const sec = activeSec();
+      const wrap = document.getElementById('zone-chips');
+      const addedZones = new Set(state.items.filter(i => i.sec === sec).map(i => i.zoneId));
+      const zones = ZONES_BY_MAIN[state.mainTab];
+      wrap.innerHTML = zones.map(z => {
+        const lbl = (sec === 'bano' && z.id === 'piso_zone') ? 'Piso Antiderrapante' : z.short;
+        const isAdded = addedZones.has(z.id);
+        const isAct = state.zoneId === z.id;
+        return `<button type="button" class="zone-chip${isAdded ? ' added' : ''}${isAct ? ' active' : ''}" data-zone="${z.id}">${isAdded ? '✓ ' : ''}${lbl}</button>`;
+      }).join('');
+      wrap.querySelectorAll('.zone-chip').forEach(b => {
+        b.addEventListener('click', () => selectZone(b.getAttribute('data-zone')));
+      });
+    }
+
+    function renderServices() {
+      const sec = activeSec();
+      const sel = document.getElementById('service-select');
+      const list = SERVICES_BY_SEC[sec] || [];
+      sel.innerHTML = list.map(s => `<option value="${s.id}">${s.label} (${s.unit})</option>`).join('');
+      updateServiceUI();
+    }
+
+    function getSelectedService() {
+      const sec = activeSec();
+      const id = document.getElementById('service-select').value;
+      return (SERVICES_BY_SEC[sec] || []).find(s => s.id === id) || (SERVICES_BY_SEC[sec] || [])[0];
+    }
+
+    function updateServiceUI() {
+      const sec = activeSec();
+      const svc = getSelectedService();
+      if (!svc) return;
+      const isArea = svc.unit === 'm²';
+      const isMl = svc.unit === 'ml';
+      const isPza = svc.unit === 'pza';
+
+      document.getElementById('zone-unit-badge').textContent = svc.unit;
+      document.getElementById('dims-inputs').classList.toggle('hidden', isPza);
+      document.getElementById('wrap-alto').classList.toggle('hidden', !isArea);
+      document.getElementById('wrap-pzas').classList.toggle('hidden', !isPza);
+      document.getElementById('lbl-largo').textContent = isMl ? 'Longitud (m)' : 'Largo (m)';
+
+      const allowTv = (sec === 'sala' || sec === 'recamara') && (svc.isTv || state.zoneId.indexOf('muro_') === 0);
+      document.getElementById('tv-box').classList.toggle('hidden', !allowTv);
+      document.getElementById('lights-box').classList.toggle('hidden', !(svc.isLight || state.zoneId.indexOf('techo') !== -1));
+      document.getElementById('shelves-box').classList.toggle('hidden', !svc.isShelves);
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const svc = getSelectedService();
+      if (!svc) return;
+      const out = document.getElementById('calc-preview');
+      if (svc.unit === 'm²') {
+        const l = parseFloat(document.getElementById('in-largo').value) || 0;
+        const a = parseFloat(document.getElementById('in-alto').value) || 0;
+        out.textContent = (l * a).toFixed(2) + ' m²';
+      } else if (svc.unit === 'ml') {
+        const l = parseFloat(document.getElementById('in-largo').value) || 0;
+        out.textContent = l.toFixed(2) + ' ml';
+      } else {
+        const p = parseInt(document.getElementById('in-pzas').value, 10) || 1;
+        out.textContent = p + ' pza' + (p === 1 ? '' : 's');
+      }
+    }
+
+    function selectZone(id) {
+      state.zoneId = id;
+      const z = ZONES_BY_MAIN[state.mainTab].find(x => x.id === id) || ZONES_BY_MAIN[state.mainTab][0];
+      const sec = activeSec();
+      const lbl = (sec === 'bano' && z.id === 'piso_zone') ? 'Piso Antiderrapante' : z.label;
+      document.getElementById('selected-zone-label').textContent = lbl;
+      renderDiagram();
+      renderChips();
+      updateServiceUI();
+    }
+
+    function switchMainTab(tab) {
+      state.mainTab = tab;
+      document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-main') === tab));
+      document.getElementById('interior-subtabs').classList.toggle('hidden', tab !== 'interior');
+      state.zoneId = ZONES_BY_MAIN[tab][0].id;
+      document.getElementById('diag-title').textContent = `1. Toca la zona — ${SECTION_LABELS[activeSec()]}`;
+      renderServices();
+      selectZone(state.zoneId);
+    }
+
+    function switchSubTab(sub) {
+      state.subTab = sub;
+      document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-sub') === sub));
+      document.getElementById('diag-title').textContent = `1. Toca la zona — ${SECTION_LABELS[activeSec()]}`;
+      renderServices();
+      selectZone(state.zoneId);
+    }
+
+    function addCurrentItem() {
+      const sec = activeSec();
+      const svc = getSelectedService();
+      const z = ZONES_BY_MAIN[state.mainTab].find(x => x.id === state.zoneId);
+      if (!svc || !z) return;
+
+      // Fachada: no permitir Piso Exterior y Banqueta a la vez
+      if (sec === 'fachada' && svc.exclusiveGroup === 'ext_floor') {
+        const other = state.items.find(i => i.sec === 'fachada' && i.svcId !== svc.id && (i.svcId === 'piso_exterior' || i.svcId === 'banqueta'));
+        if (other) {
+          toast('En Fachada solo puedes elegir Piso Exterior o Banqueta, no ambas.');
+          return;
+        }
+      }
+
+      let qty = 0;
+      let detail = '';
+      if (svc.unit === 'm²') {
+        const l = parseFloat(document.getElementById('in-largo').value) || 0;
+        const a = parseFloat(document.getElementById('in-alto').value) || 0;
+        if (l <= 0 || a <= 0) { toast('Captura largo y alto/ancho mayores a 0.'); return; }
+        qty = l * a;
+        detail = `${l.toFixed(2)} × ${a.toFixed(2)} m`;
+      } else if (svc.unit === 'ml') {
+        const l = parseFloat(document.getElementById('in-largo').value) || 0;
+        if (l <= 0) { toast('Captura la longitud mayor a 0.'); return; }
+        qty = l;
+        detail = `${l.toFixed(2)} ml`;
+      } else {
+        qty = parseInt(document.getElementById('in-pzas').value, 10) || 1;
+        detail = `${qty} pza`;
+      }
+
+      const extras = [];
+      if (!document.getElementById('tv-box').classList.contains('hidden')) {
+        const tvWall = document.getElementById('tv-wall-select').value;
+        if (tvWall && tvWall !== 'ninguno') extras.push(`TV en: ${tvWall}`);
+      }
+      if (!document.getElementById('lights-box').classList.contains('hidden')) {
+        const sp = parseInt(document.getElementById('in-spots').value, 10) || 0;
+        const lp = parseInt(document.getElementById('in-lamps').value, 10) || 0;
+        const lm = document.getElementById('light-mode').value;
+        if (sp > 0 || lp > 0) {
+          const note = document.getElementById('in-light-note').value.trim();
+          extras.push(`${sp} spot(s), ${lp} lámpara(s) (${lm === 'uniforme' ? 'distribución uniforme' : (note || 'por medidas')})`);
+        }
+      }
+      if (!document.getElementById('shelves-box').classList.contains('hidden')) {
+        extras.push(`Repisas: ${document.getElementById('shelves-layout').value}`);
+      }
+
+      const rate = parseFloat(getSecPrices(sec).services[svc.id]) || 0;
+      state.items.push({
+        uid: Date.now() + Math.random(),
+        sec,
+        secLabel: SECTION_LABELS[sec],
+        zoneId: z.id,
+        zoneLabel: (sec === 'bano' && z.id === 'piso_zone') ? 'Piso Antiderrapante' : z.label,
+        svcId: svc.id,
+        svcLabel: svc.label,
+        unit: svc.unit,
+        qty,
+        detail,
+        extras: extras.join(' • '),
+        unitPrice: rate,
+        subtotal: qty * rate
+      });
+
+      saveItems();
+      renderDiagram();
+      renderChips();
+      renderItems();
+      toast('Medida agregada.');
+    }
+
+    function recalcAllSubtotals() {
+      state.items.forEach(it => {
+        const rate = parseFloat(getSecPrices(it.sec).services[it.svcId]) || 0;
+        it.unitPrice = rate;
+        it.subtotal = it.qty * rate;
+      });
+    }
+
+    function computeTotals() {
+      recalcAllSubtotals();
+      const usedSecs = Array.from(new Set(state.items.map(i => i.sec)));
+      let sumPartidas = 0;
+      let sumGlobalMO = 0;
+      let sumGlobalMat = 0;
+      const bySec = {};
+      usedSecs.forEach(s => {
+        const sp = getSecPrices(s);
+        const secItems = state.items.filter(i => i.sec === s);
+        const pTotal = secItems.reduce((a, b) => a + b.subtotal, 0);
+        const gMO = parseFloat(sp.globalMO) || 0;
+        const gMat = parseFloat(sp.globalMat) || 0;
+        sumPartidas += pTotal;
+        sumGlobalMO += gMO;
+        sumGlobalMat += gMat;
+        bySec[s] = { items: secItems, pTotal, gMO, gMat, total: pTotal + gMO + gMat };
+      });
+      return { usedSecs, bySec, sumPartidas, sumGlobalMO, sumGlobalMat, grandTotal: sumPartidas + sumGlobalMO + sumGlobalMat };
+    }
+
+    function renderItems() {
+      const listEl = document.getElementById('items-list');
+      const totEl = document.getElementById('totals-box');
+      if (!state.items.length) {
+        listEl.innerHTML = `<p class="muted">Aún no hay medidas agregadas. Elige una zona, captura sus medidas y pulsa <strong>+ Agregar medidas</strong>.</p>`;
+        totEl.innerHTML = `<div class="tot-row tot-final"><span>Total General</span><span>$0.00</span></div>`;
+        return;
+      }
+      listEl.innerHTML = state.items.map(it => `
+        <div class="item-row">
+          <div>
+            <span class="badge-sec">${it.secLabel}</span>
+            <div><strong>${it.zoneLabel}</strong> — ${it.svcLabel}</div>
+            <div class="item-meta">${it.qty.toFixed(it.unit === 'pza' ? 0 : 2)} ${it.unit} (${it.detail})${it.extras ? ' • ' + it.extras : ''}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="item-price">${money(it.subtotal)}</div>
+            <button type="button" class="btn-del" data-del="${it.uid}" style="margin-top:4px;">Quitar</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-del]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = Number(b.getAttribute('data-del'));
+          state.items = state.items.filter(x => x.uid !== id);
+          saveItems();
+          renderDiagram();
+          renderChips();
+          renderItems();
+        });
+      });
+
+      const t = computeTotals();
+      totEl.innerHTML = `
+        <div class="tot-row"><span>Partidas por m² / ml / pza</span><span>${money(t.sumPartidas)}</span></div>
+        <div class="tot-row"><span>Mano de obra global (secciones activas)</span><span>${money(t.sumGlobalMO)}</span></div>
+        <div class="tot-row"><span>Material global (secciones activas)</span><span>${money(t.sumGlobalMat)}</span></div>
+        <div class="tot-row tot-final"><span>Total General</span><span>${money(t.grandTotal)}</span></div>
+      `;
+    }
+
+    function openPricesModal() {
+      const sec = activeSec();
+      const sp = getSecPrices(sec);
+      document.getElementById('prices-modal-title').textContent = `Precios — ${SECTION_LABELS[sec]}`;
+      document.getElementById('pr-global-mo').value = sp.globalMO || '';
+      document.getElementById('pr-global-mat').value = sp.globalMat || '';
+
+      const svcs = SERVICES_BY_SEC[sec] || [];
+      document.getElementById('prices-services-list').innerHTML = svcs.map(s => `
+        <div class="price-row">
+          <div><strong style="font-size:0.84rem;">${s.label}</strong> <span class="muted">(${s.unit})</span></div>
+          <input type="number" step="0.01" min="0" data-psvc="${s.id}" value="${sp.services[s.id] || ''}" placeholder="$ 0.00">
+          <button type="button" class="mini-icon-btn" data-clr-svc="${s.id}" title="Borrar precio">&times;</button>
+        </div>
+      `).join('');
+
+      const mats = ALL_MATERIALS.filter(m => m.secs.includes(sec));
+      document.getElementById('prices-materials-list').innerHTML = mats.map(m => {
+        const curPres = sp.pres[m.id] || m.pres[0];
+        return `
+          <div class="mat-row">
+            <div><strong style="font-size:0.84rem;">${m.name}</strong></div>
+            <input type="number" step="0.01" min="0" data-pmat="${m.id}" value="${sp.materials[m.id] || ''}" placeholder="$ 0.00">
+            <button type="button" class="mini-icon-btn" data-clr-mat="${m.id}" title="Borrar precio">&times;</button>
+            <div class="mat-pres-line">
+              <select data-pres="${m.id}">
+                ${m.pres.map(p => `<option value="${p}"${p === curPres ? ' selected' : ''}>${p}</option>`).join('')}
+              </select>
+              <button type="button" class="mini-icon-btn" data-rst-pres="${m.id}" title="Restablecer presentación">&#8634;</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.querySelectorAll('[data-clr-svc]').forEach(b => b.addEventListener('click', () => {
+        document.querySelector(`[data-psvc="${b.getAttribute('data-clr-svc')}"]`).value = '';
+      }));
+      document.querySelectorAll('[data-clr-mat]').forEach(b => b.addEventListener('click', () => {
+        document.querySelector(`[data-pmat="${b.getAttribute('data-clr-mat')}"]`).value = '';
+      }));
+      document.querySelectorAll('[data-rst-pres]').forEach(b => b.addEventListener('click', () => {
+        const mid = b.getAttribute('data-rst-pres');
+        const m = ALL_MATERIALS.find(x => x.id === mid);
+        if (m) document.querySelector(`[data-pres="${mid}"]`).value = m.pres[0];
+      }));
+
+      document.getElementById('prices-modal').classList.remove('hidden');
+    }
+
+    function savePricesFromModal() {
+      const sec = activeSec();
+      const sp = getSecPrices(sec);
+      sp.globalMO = parseFloat(document.getElementById('pr-global-mo').value) || 0;
+      sp.globalMat = parseFloat(document.getElementById('pr-global-mat').value) || 0;
+      document.querySelectorAll('[data-psvc]').forEach(inp => {
+        sp.services[inp.getAttribute('data-psvc')] = parseFloat(inp.value) || 0;
+      });
+      document.querySelectorAll('[data-pmat]').forEach(inp => {
+        sp.materials[inp.getAttribute('data-pmat')] = parseFloat(inp.value) || 0;
+      });
+      document.querySelectorAll('[data-pres]').forEach(sel => {
+        sp.pres[sel.getAttribute('data-pres')] = sel.value;
+      });
+      savePrices();
+      renderItems();
+      document.getElementById('prices-modal').classList.add('hidden');
+      toast(`Precios guardados para ${SECTION_LABELS[sec]}.`);
+    }
+
+    function openSheetModal() {
+      const t = computeTotals();
+      const fecha = new Date().toLocaleDateString('es-MX');
+      let body = `
+        <div class="sheet-head">
+          <div>
+            <h2 style="margin:0; font-size:1.25rem; color:#0F172A;">90 Grados</h2>
+            <div style="font-size:0.8rem; color:#475569; font-weight:700;">Precisión en obra • Cotización por Zonas</div>
+          </div>
+          <div style="text-align:right; font-size:0.8rem; color:#334155;">
+            <div><strong>Fecha:</strong> ${fecha}</div>
+            <div><strong>Secciones:</strong> ${t.usedSecs.length || 0}</div>
+          </div>
+        </div>
+      `;
+      if (!t.usedSecs.length) {
+        body += `<p>No hay partidas agregadas en esta cotización.</p>`;
+      } else {
+        t.usedSecs.forEach(s => {
+          const d = t.bySec[s];
+          const sp = getSecPrices(s);
+          body += `<h3 style="margin:10px 0 4px 0; color:#0F172A;">${SECTION_LABELS[s]}</h3>`;
+          body += `<table class="sheet-table"><thead><tr><th>Zona</th><th>Trabajo</th><th class="num">Cant.</th><th class="num">P.U.</th><th class="num">Importe</th></tr></thead><tbody>`;
+          d.items.forEach(it => {
+            body += `<tr><td>${it.zoneLabel}</td><td>${it.svcLabel}${it.extras ? '<br><small>'+it.extras+'</small>' : ''}</td><td class="num">${it.qty.toFixed(it.unit==='pza'?0:2)} ${it.unit}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(it.subtotal)}</td></tr>`;
+          });
+          if (d.gMO > 0) body += `<tr><td colspan="4">Mano de obra global (${SECTION_LABELS[s]})</td><td class="num">${money(d.gMO)}</td></tr>`;
+          if (d.gMat > 0) body += `<tr><td colspan="4">Material global (${SECTION_LABELS[s]})</td><td class="num">${money(d.gMat)}</td></tr>`;
+          body += `<tr><td colspan="4" class="num"><strong>Subtotal ${SECTION_LABELS[s]}</strong></td><td class="num"><strong>${money(d.total)}</strong></td></tr></tbody></table>`;
+
+          const matEntries = ALL_MATERIALS.filter(m => m.secs.includes(s) && (parseFloat(sp.materials[m.id]) || 0) > 0);
+          if (matEntries.length) {
+            body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Precios de materiales de referencia:</strong> ${matEntries.map(m => `${m.name} (${sp.pres[m.id] || m.pres[0]}): ${money(sp.materials[m.id])}`).join(' • ')}</div>`;
+          }
+        });
+        body += `<div style="text-align:right; font-size:1.1rem; font-weight:800; border-top:2px solid #0F172A; padding-top:8px;">TOTAL GENERAL: ${money(t.grandTotal)}</div>`;
+      }
+      document.getElementById('sheet-content').innerHTML = body;
+      document.getElementById('sheet-modal').classList.remove('hidden');
+    }
+
+    function shareWhatsApp() {
+      const t = computeTotals();
+      if (!t.usedSecs.length) { toast('Agrega al menos una medida primero.'); return; }
+      const lines = ['*90 Grados — Cotización por Zonas*', ''];
+      t.usedSecs.forEach(s => {
+        const d = t.bySec[s];
+        lines.push(`*${SECTION_LABELS[s]}*`);
+        d.items.forEach(it => lines.push(`• ${it.zoneLabel} | ${it.svcLabel}: ${it.qty.toFixed(it.unit==='pza'?0:2)} ${it.unit} = ${money(it.subtotal)}`));
+        if (d.gMO > 0) lines.push(`  Mano de obra global: ${money(d.gMO)}`);
+        if (d.gMat > 0) lines.push(`  Material global: ${money(d.gMat)}`);
+        lines.push(`  Subtotal: ${money(d.total)}`, '');
+      });
+      lines.push(`*TOTAL GENERAL: ${money(t.grandTotal)}*`);
+      window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+    }
+
+    // Event bindings
+    document.querySelectorAll('.main-tab').forEach(b => b.addEventListener('click', () => switchMainTab(b.getAttribute('data-main'))));
+    document.querySelectorAll('.sub-tab').forEach(b => b.addEventListener('click', () => switchSubTab(b.getAttribute('data-sub'))));
+    document.querySelectorAll('.dot-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.dot-btn').forEach(d => d.classList.remove('active'));
+      b.classList.add('active');
+      document.documentElement.style.setProperty('--line-color', b.getAttribute('data-line'));
+    }));
+    document.getElementById('service-select').addEventListener('change', updateServiceUI);
+    document.getElementById('in-largo').addEventListener('input', updatePreview);
+    document.getElementById('in-alto').addEventListener('input', updatePreview);
+    document.getElementById('in-pzas').addEventListener('input', updatePreview);
+    document.getElementById('light-mode').addEventListener('change', (e) => {
+      document.getElementById('wrap-light-note').classList.toggle('hidden', e.target.value !== 'medidas');
+    });
+    document.getElementById('btn-add-item').addEventListener('click', addCurrentItem);
+    document.getElementById('btn-save-continue').addEventListener('click', () => { saveItems(); toast('Guardado. Puedes seguir cotizando otra zona o sección.'); });
+    document.getElementById('btn-open-prices').addEventListener('click', openPricesModal);
+    document.getElementById('btn-close-prices').addEventListener('click', () => document.getElementById('prices-modal').classList.add('hidden'));
+    document.getElementById('btn-save-prices').addEventListener('click', savePricesFromModal);
+    document.getElementById('btn-reset-prices').addEventListener('click', () => {
+      state.prices[activeSec()] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {} };
+      savePrices();
+      openPricesModal();
+      renderItems();
+      toast('Precios de la sección restablecidos.');
+    });
+    document.getElementById('btn-open-sheet').addEventListener('click', openSheetModal);
+    document.getElementById('btn-close-sheet').addEventListener('click', () => document.getElementById('sheet-modal').classList.add('hidden'));
+    document.getElementById('btn-close-sheet-2').addEventListener('click', () => document.getElementById('sheet-modal').classList.add('hidden'));
+    document.getElementById('btn-share-wa').addEventListener('click', shareWhatsApp);
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (!state.items.length) return;
+      state.items = [];
+      saveItems();
+      renderDiagram();
+      renderChips();
+      renderItems();
+      toast('Cotización limpiada.');
+    });
+
+    // Sincronización de tema con la app principal 90 Grados
+    window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === '90g-theme' && ev.data.theme) {
+        document.documentElement.setAttribute('data-90g-theme', ev.data.theme);
+      }
+    });
+
+    loadData();
+    switchMainTab('interior');
+    renderItems();
+  })();
+  </script>
+</body>
+</html>
