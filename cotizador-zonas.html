@@ -133,13 +133,26 @@
       padding: 6px; overflow: hidden;
     }
     .svg-box svg { width: 100%; height: auto; display: block; user-select: none; }
-    .room-line { stroke: var(--line-color); stroke-width: 1.8; fill: none; }
-    .zone-poly {
-      fill: rgba(15, 23, 42, 0.45); stroke: var(--line-color); stroke-opacity: 0.45;
-      stroke-width: 1.2; cursor: pointer; transition: fill 0.15s;
+    .room-line {
+      stroke: var(--line-color); stroke-width: 2.4; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+      filter: drop-shadow(0 0 3px rgba(0,0,0,0.45));
     }
-    .zone-poly.has-item { fill: rgba(16, 185, 129, 0.24); stroke: #10B981; stroke-opacity: 0.9; stroke-width: 1.8; }
-    .zone-poly.selected { fill: rgba(212, 175, 55, 0.34); stroke: var(--gold); stroke-opacity: 1; stroke-width: 2.6; }
+    .room-line-outer {
+      stroke: var(--line-color); stroke-width: 1.6; stroke-opacity: 0.65; fill: none;
+      stroke-linejoin: round;
+    }
+    .zone-poly {
+      fill: rgba(15, 23, 42, 0.25); stroke: rgba(148, 163, 184, 0.24);
+      stroke-width: 1; cursor: pointer; transition: fill 0.15s, stroke 0.15s;
+    }
+    .zone-poly.plane-ceil { fill: url(#grad-ceil); }
+    .zone-poly.plane-left { fill: url(#grad-left); }
+    .zone-poly.plane-right { fill: url(#grad-right); }
+    .zone-poly.plane-back { fill: url(#grad-back); }
+    .zone-poly.plane-floor { fill: url(#grad-floor); }
+    .zone-poly.has-item { fill: rgba(16, 185, 129, 0.26); stroke: #10B981; stroke-opacity: 0.85; stroke-width: 1.5; }
+    .zone-poly.selected { fill: rgba(212, 175, 55, 0.36); stroke: var(--gold); stroke-opacity: 0.95; stroke-width: 2; }
     .zone-lbl {
       fill: #E2E8F0; font-size: 10px; font-weight: 700; text-anchor: middle;
       pointer-events: none;
@@ -807,38 +820,61 @@
       const addedZones = new Set(state.items.filter(i => i.sec === sec).map(i => i.zoneId));
       const cls = (id) => `zone-poly${addedZones.has(id) ? ' has-item' : ''}${state.zoneId === id ? ' selected' : ''}`;
 
+      const defs3d = `
+        <defs>
+          <linearGradient id="grad-ceil" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1E293B" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#0B1120" stop-opacity="0.95"/>
+          </linearGradient>
+          <linearGradient id="grad-left" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#172235" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#090E1A" stop-opacity="0.95"/>
+          </linearGradient>
+          <linearGradient id="grad-right" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0%" stop-color="#172235" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#090E1A" stop-opacity="0.95"/>
+          </linearGradient>
+          <linearGradient id="grad-back" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#090F1D" stop-opacity="0.98"/>
+            <stop offset="100%" stop-color="#060A14" stop-opacity="0.98"/>
+          </linearGradient>
+          <linearGradient id="grad-floor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0B1220" stop-opacity="0.96"/>
+            <stop offset="100%" stop-color="#1E2A3D" stop-opacity="0.96"/>
+          </linearGradient>
+        </defs>`;
+
       if (state.mainTab === 'interior') {
         const floorLbl = sec === 'bano' ? 'Piso Antiderrapante' : 'Piso';
         box.innerHTML = `
           <svg viewBox="0 0 360 220" aria-label="Diagrama interior">
-            <polygon points="10,10 350,10 350,210 10,210" class="room-line" opacity="0.22"/>
-            <polygon points="85,48 275,48 275,152 85,152" class="room-line"/>
-            <line x1="10" y1="10" x2="85" y2="48" class="room-line"/>
-            <line x1="350" y1="10" x2="275" y2="48" class="room-line"/>
-            <line x1="10" y1="210" x2="85" y2="152" class="room-line"/>
-            <line x1="350" y1="210" x2="275" y2="152" class="room-line"/>
+            ${defs3d}
+            <polygon points="10,10 180,10 180,48 85,48" class="${cls('techo_izq')} plane-ceil" data-zone="techo_izq"/>
+            <polygon points="180,10 350,10 275,48 180,48" class="${cls('techo_der')} plane-ceil" data-zone="techo_der"/>
+            <polygon points="10,10 85,48 85,100 10,110" class="${cls('muro_izq_alto')} plane-left" data-zone="muro_izq_alto"/>
+            <polygon points="10,110 85,100 85,152 10,210" class="${cls('muro_izq_bajo')} plane-left" data-zone="muro_izq_bajo"/>
+            <polygon points="85,48 275,48 275,100 85,100" class="${cls('muro_fondo_alto')} plane-back" data-zone="muro_fondo_alto"/>
+            <polygon points="85,100 275,100 275,152 85,152" class="${cls('muro_fondo_bajo')} plane-back" data-zone="muro_fondo_bajo"/>
+            <polygon points="350,10 275,48 275,100 350,110" class="${cls('muro_der_alto')} plane-right" data-zone="muro_der_alto"/>
+            <polygon points="350,110 275,100 275,152 350,210" class="${cls('muro_der_bajo')} plane-right" data-zone="muro_der_bajo"/>
+            <polygon points="85,152 275,152 350,210 10,210" class="${cls('piso_zone')} plane-floor" data-zone="piso_zone"/>
 
-            <polygon points="10,10 180,10 180,48 85,48" class="${cls('techo_izq')}" data-zone="techo_izq"/>
+            <!-- Líneas principales estructurales (cambian con el selector de color) -->
+            <polygon points="10,10 350,10 350,210 10,210" class="room-line-outer" pointer-events="none"/>
+            <polygon points="85,48 275,48 275,152 85,152" class="room-line" pointer-events="none"/>
+            <line x1="10" y1="10" x2="85" y2="48" class="room-line" pointer-events="none"/>
+            <line x1="350" y1="10" x2="275" y2="48" class="room-line" pointer-events="none"/>
+            <line x1="10" y1="210" x2="85" y2="152" class="room-line" pointer-events="none"/>
+            <line x1="350" y1="210" x2="275" y2="152" class="room-line" pointer-events="none"/>
+
             <text x="115" y="33" class="zone-lbl">Medio Techo Izq.</text>
-            <polygon points="180,10 350,10 275,48 180,48" class="${cls('techo_der')}" data-zone="techo_der"/>
             <text x="245" y="33" class="zone-lbl">Medio Techo Der.</text>
-
-            <polygon points="10,10 85,48 85,100 10,110" class="${cls('muro_izq_alto')}" data-zone="muro_izq_alto"/>
             <text x="46" y="72" class="zone-lbl">Izq. Alto</text>
-            <polygon points="10,110 85,100 85,152 10,210" class="${cls('muro_izq_bajo')}" data-zone="muro_izq_bajo"/>
             <text x="46" y="148" class="zone-lbl">Izq. Bajo</text>
-
-            <polygon points="85,48 275,48 275,100 85,100" class="${cls('muro_fondo_alto')}" data-zone="muro_fondo_alto"/>
             <text x="180" y="78" class="zone-lbl">Fondo — Alto</text>
-            <polygon points="85,100 275,100 275,152 85,152" class="${cls('muro_fondo_bajo')}" data-zone="muro_fondo_bajo"/>
             <text x="180" y="130" class="zone-lbl">Fondo — Bajo</text>
-
-            <polygon points="350,10 275,48 275,100 350,110" class="${cls('muro_der_alto')}" data-zone="muro_der_alto"/>
             <text x="314" y="72" class="zone-lbl">Der. Alto</text>
-            <polygon points="350,110 275,100 275,152 350,210" class="${cls('muro_der_bajo')}" data-zone="muro_der_bajo"/>
             <text x="314" y="148" class="zone-lbl">Der. Bajo</text>
-
-            <polygon points="85,152 275,152 350,210 10,210" class="${cls('piso_zone')}" data-zone="piso_zone"/>
             <text x="180" y="186" class="zone-lbl">${floorLbl}</text>
           </svg>`;
       } else if (state.mainTab === 'fachada') {
@@ -858,31 +894,31 @@
       } else {
         box.innerHTML = `
           <svg viewBox="0 0 360 220" aria-label="Diagrama cochera">
-            <polygon points="85,48 275,48 275,152 85,152" class="room-line"/>
-            <line x1="10" y1="10" x2="85" y2="48" class="room-line"/>
-            <line x1="350" y1="10" x2="275" y2="48" class="room-line"/>
-            <line x1="10" y1="210" x2="85" y2="152" class="room-line"/>
-            <line x1="350" y1="210" x2="275" y2="152" class="room-line"/>
+            ${defs3d}
+            <polygon points="10,10 180,10 180,48 85,48" class="${cls('coch_techo_izq')} plane-ceil" data-zone="coch_techo_izq"/>
+            <polygon points="180,10 350,10 275,48 180,48" class="${cls('coch_techo_der')} plane-ceil" data-zone="coch_techo_der"/>
+            <polygon points="10,10 85,48 85,100 10,110" class="${cls('coch_izq_alto')} plane-left" data-zone="coch_izq_alto"/>
+            <polygon points="10,110 85,100 85,152 10,210" class="${cls('coch_izq_bajo')} plane-left" data-zone="coch_izq_bajo"/>
+            <polygon points="85,48 275,48 275,152 85,152" class="${cls('coch_fondo')} plane-back" data-zone="coch_fondo"/>
+            <polygon points="350,10 275,48 275,100 350,110" class="${cls('coch_der_alto')} plane-right" data-zone="coch_der_alto"/>
+            <polygon points="350,110 275,100 275,152 350,210" class="${cls('coch_der_bajo')} plane-right" data-zone="coch_der_bajo"/>
+            <polygon points="85,152 275,152 350,210 10,210" class="${cls('coch_piso')} plane-floor" data-zone="coch_piso"/>
 
-            <polygon points="10,10 180,10 180,48 85,48" class="${cls('coch_techo_izq')}" data-zone="coch_techo_izq"/>
+            <!-- Líneas principales estructurales -->
+            <polygon points="10,10 350,10 350,210 10,210" class="room-line-outer" pointer-events="none"/>
+            <polygon points="85,48 275,48 275,152 85,152" class="room-line" pointer-events="none"/>
+            <line x1="10" y1="10" x2="85" y2="48" class="room-line" pointer-events="none"/>
+            <line x1="350" y1="10" x2="275" y2="48" class="room-line" pointer-events="none"/>
+            <line x1="10" y1="210" x2="85" y2="152" class="room-line" pointer-events="none"/>
+            <line x1="350" y1="210" x2="275" y2="152" class="room-line" pointer-events="none"/>
+
             <text x="115" y="33" class="zone-lbl">Medio Techo Izq.</text>
-            <polygon points="180,10 350,10 275,48 180,48" class="${cls('coch_techo_der')}" data-zone="coch_techo_der"/>
             <text x="245" y="33" class="zone-lbl">Medio Techo Der.</text>
-
-            <polygon points="10,10 85,48 85,100 10,110" class="${cls('coch_izq_alto')}" data-zone="coch_izq_alto"/>
             <text x="46" y="72" class="zone-lbl">Izq. Alto</text>
-            <polygon points="10,110 85,100 85,152 10,210" class="${cls('coch_izq_bajo')}" data-zone="coch_izq_bajo"/>
             <text x="46" y="148" class="zone-lbl">Izq. Bajo</text>
-
-            <polygon points="85,48 275,48 275,152 85,152" class="${cls('coch_fondo')}" data-zone="coch_fondo"/>
             <text x="180" y="104" class="zone-lbl">Muro Fondo Cochera</text>
-
-            <polygon points="350,10 275,48 275,100 350,110" class="${cls('coch_der_alto')}" data-zone="coch_der_alto"/>
             <text x="314" y="72" class="zone-lbl">Der. Alto</text>
-            <polygon points="350,110 275,100 275,152 350,210" class="${cls('coch_der_bajo')}" data-zone="coch_der_bajo"/>
             <text x="314" y="148" class="zone-lbl">Der. Bajo</text>
-
-            <polygon points="85,152 275,152 350,210 10,210" class="${cls('coch_piso')}" data-zone="coch_piso"/>
             <text x="180" y="186" class="zone-lbl">Piso de Cochera</text>
           </svg>`;
       }

@@ -1275,7 +1275,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  function recalcMuros() {
  const crit = document.querySelector('input[name="muro-criterio"]:checked').value;
- const acabadoTipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'todos';
+ const acabadoTipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'yeso';
  const sumCols = $('col-sumar-acabado').checked;
  const bruta = state.murosItems.reduce((a, m) => a + m.area, 0);
  const vanosA = state.vanosItems.reduce((a, v) => a + v.areaTotal, 0);
@@ -1289,15 +1289,23 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  const bultosYeso = Math.ceil(neta / 10);
  const bultosMortero = Math.ceil(neta / 6.5);
  const sacosEstuco = Math.ceil(neta / 8);
+ const litrosPintura1 = Math.ceil(neta / 9);
  const litrosPintura = Math.ceil((neta * 2) / 9);
+ const litrosImpermeabilizante1 = Math.ceil(neta / 6);
  const litrosImpermeabilizante = Math.ceil((neta * 2) / 6);
+ const mallaM2 = neta > 0 ? Math.ceil(neta * 1.10) : 0;
+ const mallaRollos = neta > 0 ? Math.max(1, Math.ceil(mallaM2 / 100)) : 0;
+ const cementoPlasticoL = neta > 0 ? Math.max(1, Math.ceil(neta * 0.15)) : 0;
 
  const r = {
  type: 'muros', timestamp: Date.now(), criterio: crit, acabadoTipo, sumarCols: sumCols,
  areaBrutaMuros: bruta, areaDescontada: desc, areaCols: colA, volCols: colV,
  mlBoquillas: mlBoq, totalEsquinerosMl: mlBoq + colAr,
  piezasEsquinero: Math.ceil((mlBoq + colAr) / 2.44), areaTotalAcabados: neta,
- bultosYeso, bultosMortero, sacosEstuco, litrosPintura, litrosImpermeabilizante,
+ bultosYeso, bultosMortero, sacosEstuco,
+ litrosPintura1, litrosPintura,
+ litrosImpermeabilizante1, litrosImpermeabilizante,
+ mallaM2, mallaRollos, cementoPlasticoL,
  muros: [...state.murosItems], vanos: [...state.vanosItems], cols: [...state.colsItems]
  };
  state.lastMuros = r;
@@ -1315,10 +1323,14 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  { key: 'yeso', html: `<li><strong>Yeso (40 kg):</strong> ~${bultosYeso} bultos</li>` },
  { key: 'mortero', html: `<li><strong>Mortero / Repello (50 kg):</strong> ~${bultosMortero} bultos</li>` },
  { key: 'estuco', html: `<li><strong>Estuco / Pasta fina (25 kg):</strong> ~${sacosEstuco} sacos</li>` },
- { key: 'pintura', html: `<li><strong>Pintura vinílica (2 manos):</strong> ~${litrosPintura} L (${fmt(litrosPintura * 0.264, 1)} gal)</li>` },
- { key: 'impermeabilizante', html: `<li><strong>Impermeabilizante acrílico (2 manos):</strong> ~${litrosImpermeabilizante} L (~${Math.max(1, Math.ceil(litrosImpermeabilizante / 19))} cub. de 19 L)</li>` }
+ { key: 'pintura_1', html: `<li><strong>Pintura vinílica (1 mano):</strong> ~${litrosPintura1} L (${fmt(litrosPintura1 * 0.264, 1)} gal)</li>` },
+ { key: 'pintura_2', html: `<li><strong>Pintura vinílica (2 manos):</strong> ~${litrosPintura} L (${fmt(litrosPintura * 0.264, 1)} gal)</li>` },
+ { key: 'imperm_1', html: `<li><strong>Impermeabilizante acrílico (1 mano):</strong> ~${litrosImpermeabilizante1} L (~${neta > 0 ? Math.max(1, Math.ceil(litrosImpermeabilizante1 / 19)) : 0} cub. de 19 L)</li>` },
+ { key: 'imperm_2', html: `<li><strong>Impermeabilizante acrílico (2 manos):</strong> ~${litrosImpermeabilizante} L (~${neta > 0 ? Math.max(1, Math.ceil(litrosImpermeabilizante / 19)) : 0} cub. de 19 L)</li>` },
+ { key: 'imperm_malla', html: `<li><strong>Impermeabilizante acrílico (2 manos):</strong> ~${litrosImpermeabilizante} L (~${neta > 0 ? Math.max(1, Math.ceil(litrosImpermeabilizante / 19)) : 0} cub. de 19 L)</li><li><strong>Malla de refuerzo (incl. 10% traslape):</strong> ~${mallaM2} m² (~${mallaRollos} rollo${mallaRollos === 1 ? '' : 's'} de 100 m²)</li>` },
+ { key: 'cemento_plastico', html: `<li><strong>Cemento plástico (sellado de grietas / juntas):</strong> ~${cementoPlasticoL} L (~${neta > 0 ? Math.max(1, Math.ceil(cementoPlasticoL / 4)) : 0} cub. de 4 L)</li>` }
  ];
- const shownLines = acabadoTipo === 'todos' ? allLines : allLines.filter((x) => x.key === acabadoTipo);
+ const shownLines = allLines.filter((x) => x.key === acabadoTipo);
 
  $('muros-yields').innerHTML = `
  <strong>Materiales estimados sobre ${dispArea(neta)}:</strong>
@@ -1811,13 +1823,15 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
  if (sectionId === 'muros') {
  if (state.lastMuros) return buildCostItemsForReport(state.lastMuros);
- const tipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'todos';
+ const tipo = $('muro-acabado-tipo') ? $('muro-acabado-tipo').value : 'yeso';
  const mItems = [];
- if (tipo === 'todos' || tipo === 'yeso') mItems.push({ key: 'yeso', nombre: 'Yeso (40 kg)', cantidad: 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'mortero') mItems.push({ key: 'mortero_repello', nombre: 'Mortero / repello (50 kg)', cantidad: 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'estuco') mItems.push({ key: 'estuco', nombre: 'Estuco (25 kg)', cantidad: 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'pintura') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: 0, unidad: 'cubeta' });
- if (tipo === 'todos' || tipo === 'impermeabilizante') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: 0, unidad: 'cubeta' });
+ if (tipo === 'yeso') mItems.push({ key: 'yeso', nombre: 'Yeso (40 kg)', cantidad: 0, unidad: 'bulto' });
+ if (tipo === 'mortero') mItems.push({ key: 'mortero_repello', nombre: 'Mortero / repello (50 kg)', cantidad: 0, unidad: 'bulto' });
+ if (tipo === 'estuco') mItems.push({ key: 'estuco', nombre: 'Estuco (25 kg)', cantidad: 0, unidad: 'bulto' });
+ if (tipo === 'pintura_1' || tipo === 'pintura_2') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: 0, unidad: 'cubeta' });
+ if (tipo === 'imperm_1' || tipo === 'imperm_2' || tipo === 'imperm_malla') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: 0, unidad: 'cubeta' });
+ if (tipo === 'imperm_malla') mItems.push({ key: 'malla_refuerzo', nombre: 'Malla de refuerzo (rollo 100 m²)', cantidad: 0, unidad: 'rollo' });
+ if (tipo === 'cemento_plastico') mItems.push({ key: 'cemento_plastico', nombre: 'Cemento plástico (cubeta 4 L)', cantidad: 0, unidad: 'cubeta' });
  mItems.push({ key: 'esquineros', nombre: 'Esquineros 2.44 m', cantidad: 0, unidad: 'pieza' });
  return { sectionId: 'muros', modulo: 'Muros / Acabados', titulo: 'Muros y Acabados', items: mItems, cantidadManoObra: 0 };
  }
@@ -2266,11 +2280,18 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  // Muros / Acabados
  const tipo = r.acabadoTipo || 'todos';
  const mItems = [];
- if (tipo === 'todos' || tipo === 'yeso') mItems.push({ key: 'yeso', nombre: 'Yeso (40 kg)', cantidad: r.bultosYeso || 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'mortero') mItems.push({ key: 'mortero_repello', nombre: 'Mortero / repello (50 kg)', cantidad: r.bultosMortero || 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'estuco') mItems.push({ key: 'estuco', nombre: 'Estuco (25 kg)', cantidad: r.sacosEstuco || 0, unidad: 'bulto' });
- if (tipo === 'todos' || tipo === 'pintura') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica (cubeta 19 L)', cantidad: Math.max(1, Math.ceil((r.litrosPintura || 0) / 19)), unidad: 'cubeta' });
- if (tipo === 'todos' || tipo === 'impermeabilizante') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante (cubeta 19 L)', cantidad: Math.max(1, Math.ceil((r.litrosImpermeabilizante || 0) / 19)), unidad: 'cubeta' });
+ if (tipo === 'yeso') mItems.push({ key: 'yeso', nombre: 'Yeso (40 kg)', cantidad: r.bultosYeso || 0, unidad: 'bulto' });
+ if (tipo === 'mortero') mItems.push({ key: 'mortero_repello', nombre: 'Mortero / repello (50 kg)', cantidad: r.bultosMortero || 0, unidad: 'bulto' });
+ if (tipo === 'estuco') mItems.push({ key: 'estuco', nombre: 'Estuco (25 kg)', cantidad: r.sacosEstuco || 0, unidad: 'bulto' });
+ if (tipo === 'pintura_1') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica 1 mano (cubeta 19 L)', cantidad: (r.litrosPintura1 || 0) > 0 ? Math.max(1, Math.ceil(r.litrosPintura1 / 19)) : 0, unidad: 'cubeta' });
+ if (tipo === 'pintura_2') mItems.push({ key: 'pintura_vinilica', nombre: 'Pintura vinílica 2 manos (cubeta 19 L)', cantidad: (r.litrosPintura || 0) > 0 ? Math.max(1, Math.ceil(r.litrosPintura / 19)) : 0, unidad: 'cubeta' });
+ if (tipo === 'imperm_1') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante 1 mano (cubeta 19 L)', cantidad: (r.litrosImpermeabilizante1 || 0) > 0 ? Math.max(1, Math.ceil(r.litrosImpermeabilizante1 / 19)) : 0, unidad: 'cubeta' });
+ if (tipo === 'imperm_2') mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante 2 manos (cubeta 19 L)', cantidad: (r.litrosImpermeabilizante || 0) > 0 ? Math.max(1, Math.ceil(r.litrosImpermeabilizante / 19)) : 0, unidad: 'cubeta' });
+ if (tipo === 'imperm_malla') {
+ mItems.push({ key: 'impermeabilizante', nombre: 'Impermeabilizante 2 manos (cubeta 19 L)', cantidad: (r.litrosImpermeabilizante || 0) > 0 ? Math.max(1, Math.ceil(r.litrosImpermeabilizante / 19)) : 0, unidad: 'cubeta' });
+ mItems.push({ key: 'malla_refuerzo', nombre: 'Malla de refuerzo (rollo 100 m²)', cantidad: r.mallaRollos || 0, unidad: 'rollo' });
+ }
+ if (tipo === 'cemento_plastico') mItems.push({ key: 'cemento_plastico', nombre: 'Cemento plástico (cubeta 4 L)', cantidad: (r.cementoPlasticoL || 0) > 0 ? Math.max(1, Math.ceil(r.cementoPlasticoL / 4)) : 0, unidad: 'cubeta' });
  if ((r.piezasEsquinero || 0) > 0) mItems.push({ key: 'esquineros', nombre: 'Esquineros 2.44 m', cantidad: r.piezasEsquinero, unidad: 'pieza' });
  return { sectionId: 'muros', modulo: 'Muros / Acabados', titulo: 'Muros ' + dispArea(r.areaTotalAcabados), items: mItems, cantidadManoObra: Number((r.areaTotalAcabados || 0).toFixed(2)) };
  }
@@ -2571,7 +2592,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  document.querySelectorAll('input[name="muro-criterio"]').forEach((r) => { r.onchange = recalcMuros; });
  if ($('muro-acabado-tipo')) {
  $('muro-acabado-tipo').onchange = () => {
- if ($('muro-acabado-tipo').value === 'impermeabilizante' && $('muro-modo-medicion')) {
+ if (['imperm_1', 'imperm_2', 'imperm_malla'].includes($('muro-acabado-tipo').value) && $('muro-modo-medicion')) {
  $('muro-modo-medicion').value = 'solo_techo';
  updateMuroModoUI();
  }
