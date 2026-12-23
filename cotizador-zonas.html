@@ -246,16 +246,37 @@
     }
 
     .sheet-paper {
-      background: #FFFFFF; color: #0F172A; border-radius: 8px; padding: 18px; font-size: 12.5px;
+      background: #FFFFFF; color: #0F172A; border-radius: 8px; padding: 20px; font-size: 12.5px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     }
-    .sheet-head {
-      display: flex; justify-content: space-between; align-items: flex-start;
-      border-bottom: 3px solid #0F172A; padding-bottom: 8px; margin-bottom: 10px;
+    .rpt-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      border-bottom: 3px solid #0F172A; padding-bottom: 10px; margin-bottom: 12px;
     }
-    .sheet-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; }
+    .rpt-brand { display: flex; align-items: center; gap: 10px; }
+    .brand-img-rpt { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; flex-shrink: 0; }
+    .rpt-brand h1 { margin: 0; font-size: 1.35rem; color: #0F172A; line-height: 1.1; }
+    .rpt-brand p { margin: 2px 0; font-size: 11.5px; color: #334155; }
+    .rpt-brand-sub { font-weight: 700; color: #475569 !important; }
+    .rpt-meta { text-align: right; font-size: 11.5px; color: #334155; white-space: nowrap; }
+    .rpt-meta p { margin: 2px 0; }
+    .rpt-client-box {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px;
+      padding: 8px 10px; margin-bottom: 12px; font-size: 12px;
+    }
+    .sheet-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px 0; }
     .sheet-table th, .sheet-table td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; }
     .sheet-table th { background: #0F172A; color: #FFFFFF; font-size: 11.5px; }
     .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rpt-dictamen {
+      margin-top: 12px; padding: 9px 10px; background: #F8FAFC;
+      border-left: 3px solid #D4AF37; font-size: 12px; color: #1E293B;
+    }
+    .rpt-footer {
+      margin-top: 16px; padding-top: 8px; border-top: 1px solid #CBD5E1;
+      display: flex; justify-content: space-between; font-size: 11.5px; color: #475569;
+    }
 
     .toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -540,6 +561,16 @@
       <div class="modal-head no-print">
         <h3>Hoja Membretada — 90 Grados</h3>
         <button type="button" class="close-x" id="btn-close-sheet">&times;</button>
+      </div>
+      <div class="no-print grid-2" style="margin-bottom:10px;">
+        <div class="field">
+          <label for="sheet-cli">Cliente (opcional)</label>
+          <input type="text" id="sheet-cli" placeholder="General">
+        </div>
+        <div class="field">
+          <label for="sheet-esp">Espacio / Área (opcional)</label>
+          <input type="text" id="sheet-esp" placeholder="Área de obra">
+        </div>
       </div>
       <div id="sheet-content" class="sheet-paper"></div>
       <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
@@ -1233,21 +1264,52 @@
       toast(`Precios guardados para ${SECTION_LABELS[sec]}.`);
     }
 
-    function openSheetModal() {
+    function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function readSharedProfile() {
+      try {
+        return JSON.parse(localStorage.getItem('90g_profile_beta_v1') || '{}') || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function renderSheetContent() {
       const t = computeTotals();
-      const fecha = new Date().toLocaleDateString('es-MX');
+      const now = new Date();
+      const folio = `90G-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getTime()).slice(-4)}`;
+      const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+      const profile = readSharedProfile();
+      const prof = profile.nombre || 'Profesional de Obra';
+      const tel = [profile.tel, profile.telEmpresa].filter(Boolean).join(' / ') || 'Local';
+      const cli = (document.getElementById('sheet-cli')?.value || '').trim();
+      const esp = (document.getElementById('sheet-esp')?.value || '').trim();
+
       let body = `
-        <div class="sheet-head">
-          <div>
-            <h2 style="margin:0; font-size:1.25rem; color:#0F172A;">90 Grados</h2>
-            <div style="font-size:0.8rem; color:#475569; font-weight:700;">Precisión en obra • Cotización por Zonas</div>
+        <header class="rpt-header">
+          <div class="rpt-brand">
+            <img src="./icon-192.png" alt="" class="brand-img-rpt">
+            <div>
+              <h1>90 Grados</h1>
+              <p class="rpt-brand-sub">Precisión en obra</p>
+              ${profile.empresa ? `<p><strong>Empresa:</strong> ${escHtml(profile.empresa)}</p>` : ''}
+              <p><strong>Profesional:</strong> ${escHtml(prof)}</p>
+              <p><strong>Tel:</strong> ${escHtml(tel)}</p>
+            </div>
           </div>
-          <div style="text-align:right; font-size:0.8rem; color:#334155;">
-            <div><strong>Fecha:</strong> ${fecha}</div>
-            <div><strong>Secciones:</strong> ${t.usedSecs.length || 0}</div>
+          <div class="rpt-meta">
+            <p><strong>FOLIO:</strong> ${folio}</p>
+            <p><strong>FECHA:</strong> ${fecha}</p>
           </div>
-        </div>
+        </header>
+        <section class="rpt-client-box">
+          <div><strong>Cliente:</strong> ${escHtml(cli || 'General')}</div>
+          <div><strong>Espacio:</strong> ${escHtml(esp || 'Área de obra')}</div>
+        </section>
       `;
+
       if (!t.usedSecs.length) {
         body += `<p>No hay partidas agregadas en esta cotización.</p>`;
       } else {
@@ -1257,7 +1319,7 @@
           body += `<h3 style="margin:10px 0 4px 0; color:#0F172A;">${SECTION_LABELS[s]}</h3>`;
           body += `<table class="sheet-table"><thead><tr><th>Zona</th><th>Trabajo</th><th class="num">Cant.</th><th class="num">P.U.</th><th class="num">Importe</th></tr></thead><tbody>`;
           d.items.forEach(it => {
-            body += `<tr><td>${it.zoneLabel}</td><td>${it.svcLabel}${it.extras ? '<br><small>'+it.extras+'</small>' : ''}</td><td class="num">${it.qty.toFixed(it.unit==='pza'?0:2)} ${it.unit}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(it.subtotal)}</td></tr>`;
+            body += `<tr><td>${escHtml(it.zoneLabel)}</td><td>${escHtml(it.svcLabel)}${it.extras ? '<br><small>' + escHtml(it.extras) + '</small>' : ''}</td><td class="num">${it.qty.toFixed(it.unit === 'pza' ? 0 : 2)} ${escHtml(it.unit)}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(it.subtotal)}</td></tr>`;
           });
           if (d.gMO > 0) body += `<tr><td colspan="4">Mano de obra global (${SECTION_LABELS[s]})</td><td class="num">${money(d.gMO)}</td></tr>`;
           if (d.gMat > 0) body += `<tr><td colspan="4">Material global (${SECTION_LABELS[s]})</td><td class="num">${money(d.gMat)}</td></tr>`;
@@ -1265,23 +1327,39 @@
 
           const matEntries = ALL_MATERIALS.filter(m => m.secs.includes(s) && (parseFloat(sp.materials[m.id]) || 0) > 0);
           if (matEntries.length) {
-            body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Precios de materiales de referencia:</strong> ${matEntries.map(m => `${m.name} (${sp.pres[m.id] || m.pres[0]}): ${money(sp.materials[m.id])}`).join(' • ')}</div>`;
+            body += `<div style="font-size:11px; color:#334155; margin-bottom:6px;"><strong>Precios de materiales de referencia:</strong> ${matEntries.map(m => `${escHtml(m.name)} (${escHtml(sp.pres[m.id] || m.pres[0])}): ${money(sp.materials[m.id])}`).join(' • ')}</div>`;
           }
           const extraEntries = (sp.extraMaterials || []).filter(em => em.name && (parseFloat(em.price) || 0) > 0);
           if (extraEntries.length) {
-            body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Materiales extra:</strong> ${extraEntries.map(em => `${em.name} (${em.pres || 'Pieza'}): ${money(em.price)}`).join(' • ')}</div>`;
+            body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Materiales extra:</strong> ${extraEntries.map(em => `${escHtml(em.name)} (${escHtml(em.pres || 'Pieza')}): ${money(em.price)}`).join(' • ')}</div>`;
           }
         });
         body += `<div style="text-align:right; font-size:1.1rem; font-weight:800; border-top:2px solid #0F172A; padding-top:8px;">TOTAL GENERAL: ${money(t.grandTotal)}</div>`;
       }
+
+      const dict = t.usedSecs.length
+        ? `Cotización por zonas con ${t.usedSecs.length} sección(es) activa(s) y total estimado de ${money(t.grandTotal)}.`
+        : 'Sin partidas cotizadas.';
+      body += `
+        <section class="rpt-dictamen"><strong>Dictamen Técnico:</strong> ${escHtml(dict)}</section>
+        <footer class="rpt-footer"><strong>90 Grados</strong><span>Precisión en obra</span></footer>
+      `;
+
       document.getElementById('sheet-content').innerHTML = body;
+    }
+
+    function openSheetModal() {
+      renderSheetContent();
       document.getElementById('sheet-modal').classList.remove('hidden');
     }
 
     function shareWhatsApp() {
       const t = computeTotals();
       if (!t.usedSecs.length) { toast('Agrega al menos una medida primero.'); return; }
-      const lines = ['*90 Grados — Cotización por Zonas*', ''];
+      const now = new Date();
+      const folio = `90G-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getTime()).slice(-4)}`;
+      const fecha = now.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+      const lines = ['*90 Grados*', 'Precisión en obra', `Folio: ${folio}`, `Fecha: ${fecha}`, ''];
       t.usedSecs.forEach(s => {
         const d = t.bySec[s];
         lines.push(`*${SECTION_LABELS[s]}*`);
@@ -1323,6 +1401,8 @@
       toast('Precios de la sección restablecidos.');
     });
     document.getElementById('btn-open-sheet').addEventListener('click', openSheetModal);
+    document.getElementById('sheet-cli')?.addEventListener('input', renderSheetContent);
+    document.getElementById('sheet-esp')?.addEventListener('input', renderSheetContent);
     document.getElementById('btn-close-sheet').addEventListener('click', () => document.getElementById('sheet-modal').classList.add('hidden'));
     document.getElementById('btn-close-sheet-2').addEventListener('click', () => document.getElementById('sheet-modal').classList.add('hidden'));
     document.getElementById('btn-share-wa').addEventListener('click', shareWhatsApp);
