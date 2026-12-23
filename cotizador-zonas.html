@@ -262,6 +262,58 @@
       .modal-card { border: none !important; max-height: none !important; padding: 0 !important; background: #FFFFFF !important; }
       .sheet-paper { padding: 0 !important; }
     }
+  
+    /* === MODO INTEGRADO NATIVO DENTRO DE 90 GRADOS === */
+    html.is-embedded,
+    html.is-embedded body {
+      background: transparent !important;
+      padding: 0 0 12px 0 !important;
+      overflow-x: hidden !important;
+      overflow-y: hidden !important;
+    }
+    html.is-embedded .topbar {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      backdrop-filter: blur(8px);
+    }
+    html.is-embedded .brand-sub { display: none; }
+    html.is-embedded .brand-title { font-size: 0.92rem; }
+    html.is-embedded .card {
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    }
+    html.is-embedded .main-tabs { gap: 6px; margin-bottom: 8px; }
+    html.is-embedded .main-tab {
+      min-height: 42px;
+      font-size: 0.86rem;
+      border-radius: 11px;
+    }
+    html.is-embedded .sub-tabs { gap: 5px; margin-bottom: 10px; }
+    html.is-embedded .sub-tab {
+      min-height: 36px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+      padding: 4px 2px;
+    }
+    @media (max-width: 480px) {
+      body { padding: 8px 6px 20px 6px; }
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .card { padding: 10px; }
+      .main-tab { font-size: 0.82rem; padding: 6px 4px; }
+      .sub-tab { font-size: 0.76rem; padding: 4px 2px; }
+      .btn { font-size: 0.86rem; padding: 8px 10px; }
+      .price-row { grid-template-columns: 1fr 94px 32px; gap: 5px; }
+      .mat-row { grid-template-columns: 1fr 88px 32px; gap: 5px; }
+      .svg-box { padding: 4px; }
+      .zone-lbl { font-size: 9.5px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1198,5 +1250,39 @@
     renderItems();
   })();
   </script>
+
+  <script>
+  (function () {
+    var embedded = false;
+    try { embedded = window.self !== window.top; } catch (_) { embedded = true; }
+    if (embedded) document.documentElement.classList.add('is-embedded');
+
+    function postHeight() {
+      if (!embedded) return;
+      try {
+        var h = Math.max(
+          document.body ? document.body.scrollHeight : 0,
+          document.documentElement ? document.documentElement.scrollHeight : 0
+        );
+        if (h > 0) {
+          window.parent.postMessage({ type: '90g-cotizador-height', height: h + 8 }, '*');
+        }
+      } catch (_) {}
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      var ro = new ResizeObserver(postHeight);
+      document.addEventListener('DOMContentLoaded', function () {
+        ro.observe(document.body);
+        postHeight();
+      });
+    }
+    window.addEventListener('load', function () { setTimeout(postHeight, 120); });
+    window.addEventListener('resize', postHeight);
+    document.addEventListener('click', function () { setTimeout(postHeight, 80); });
+    document.addEventListener('change', function () { setTimeout(postHeight, 80); });
+  })();
+  </script>
+
 </body>
 </html>

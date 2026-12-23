@@ -618,11 +618,8 @@
 
         <!-- PANEL 1: COTIZADOR POR ZONAS (NUEVO) -->
         <div id="esp-zonas-panel" class="subtab-panel active">
-          <div class="card" style="padding:0; overflow:hidden; border-color:var(--accent);">
-            <iframe id="cotizador-zonas-frame" src="./cotizador-zonas.html" title="Cotizador por Zonas — 90 Grados" class="cotizador-iframe"></iframe>
-          </div>
-          <div class="btn-row">
-            <a href="./cotizador-zonas.html" class="btn btn-secondary small-btn">Abrir en pantalla completa</a>
+          <div class="cotizador-embed-wrap">
+            <iframe id="cotizador-zonas-frame" src="./cotizador-zonas.html" title="Cotizador por Zonas — 90 Grados" class="cotizador-iframe" scrolling="no"></iframe>
           </div>
         </div>
 
@@ -1019,6 +1016,16 @@
   <script>
     // Sincronización de tema hacia el iframe del Cotizador por Zonas
     (function () {
+      
+    window.addEventListener('message', function (ev) {
+      if (!ev.data) return;
+      if (ev.data.type === '90g-cotizador-height') {
+        var fr = document.getElementById('cotizador-zonas-frame');
+        var h = Math.max(420, Number(ev.data.height) || 0);
+        if (fr && h > 0) fr.style.height = h + 'px';
+      }
+    });
+
       function syncCotizadorTheme() {
         var frame = document.getElementById('cotizador-zonas-frame');
         if (!frame || !frame.contentWindow) return;

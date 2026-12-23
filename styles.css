@@ -1091,3 +1091,29 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   .g90-costos-subtotal-row td { background: #F8FAFC !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .g90-costos-total-row td { background: #F1F5F9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+
+/* === COTIZADOR POR ZONAS INTEGRADO (SIN BORDES, RESPONSIVE MÓVIL) === */
+.cotizador-embed-wrap {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.cotizador-iframe {
+  display: block;
+  width: 100%;
+  min-height: 620px;
+  border: none;
+  background: transparent;
+  overflow: hidden;
+  transition: height 0.18s ease;
+}
+@media (max-width: 480px) {
+  .cotizador-iframe {
+    min-height: 580px;
+  }
+}
