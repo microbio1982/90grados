@@ -1110,7 +1110,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   border: none;
   background: transparent;
   overflow: hidden;
-  transition: height 0.18s ease;
 }
 @media (max-width: 480px) {
   .cotizador-iframe {
