@@ -308,6 +308,20 @@
       border-radius: 9px;
       padding: 4px 2px;
     }
+    html.is-embedded .modal-bg {
+      position: fixed;
+      inset: 0;
+      align-items: flex-start !important;
+      justify-content: center;
+      padding: 8px 4px 24px 4px !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    html.is-embedded .modal-card {
+      max-height: none !important;
+      overflow-y: visible !important;
+      margin: 0 auto 16px auto !important;
+    }
     @media (max-width: 480px) {
       body { padding: 8px 6px 20px 6px; }
       .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -354,7 +368,7 @@
       <div class="card-head">
         <div>
           <p class="step-title" id="diag-title">1. Toca la zona — Interior (Sala)</p>
-          <p class="muted" id="diag-sub">Toca una zona del dibujo o elige manualmente abajo.</p>
+          <p class="muted" id="diag-sub">Toca una zona del dibujo o elige manualmente abajo. El cajillo LED y el zoclo se seleccionan únicamente de forma manual.</p>
         </div>
         <div class="line-dots">
           <span>LÍNEAS</span>
@@ -1341,30 +1355,64 @@
     try { embedded = window.self !== window.top; } catch (_) { embedded = true; }
     if (embedded) document.documentElement.classList.add('is-embedded');
 
-    function postHeight() {
-      if (!embedded) return;
-      try {
-        var h = Math.max(
-          document.body ? document.body.scrollHeight : 0,
-          document.documentElement ? document.documentElement.scrollHeight : 0
-        );
-        if (h > 0) {
-          window.parent.postMessage({ type: '90g-cotizador-height', height: h + 8 }, '*');
+    var lastPosted = 0;
+    var rafId = null;
+
+    function measureContentHeight() {
+      var mainUi = document.getElementById('main-ui');
+      var mainH = mainUi ? Math.ceil(mainUi.getBoundingClientRect().height) : 0;
+
+      // Si hay un modal abierto (Precios o Hoja Membretada), ajustar al contenido real del modal
+      var openModal = document.querySelector('.modal-bg:not(.hidden)');
+      if (openModal) {
+        var card = openModal.querySelector('.modal-card');
+        if (card) {
+          var modalH = Math.ceil(card.scrollHeight) + 36;
+          return Math.max(mainH, modalH);
         }
-      } catch (_) {}
+      }
+      return mainH > 0 ? mainH + 14 : 0;
+    }
+
+    function postHeight(force) {
+      if (!embedded) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(function () {
+        rafId = null;
+        try {
+          var h = measureContentHeight();
+          if (h > 0 && (force || Math.abs(h - lastPosted) >= 2)) {
+            lastPosted = h;
+            window.parent.postMessage({ type: '90g-cotizador-height', height: h }, '*');
+          }
+        } catch (_) {}
+      });
     }
 
     if (typeof ResizeObserver !== 'undefined') {
-      var ro = new ResizeObserver(postHeight);
       document.addEventListener('DOMContentLoaded', function () {
-        ro.observe(document.body);
-        postHeight();
+        var ro = new ResizeObserver(function () { postHeight(false); });
+        var mainUi = document.getElementById('main-ui');
+        if (mainUi) ro.observe(mainUi);
+        document.querySelectorAll('.modal-card').forEach(function (mc) { ro.observe(mc); });
+        postHeight(true);
       });
     }
-    window.addEventListener('load', function () { setTimeout(postHeight, 120); });
-    window.addEventListener('resize', postHeight);
-    document.addEventListener('click', function () { setTimeout(postHeight, 80); });
-    document.addEventListener('change', function () { setTimeout(postHeight, 80); });
+
+    if (typeof MutationObserver !== 'undefined') {
+      document.addEventListener('DOMContentLoaded', function () {
+        var mo = new MutationObserver(function () { setTimeout(function () { postHeight(false); }, 30); });
+        document.querySelectorAll('.modal-bg').forEach(function (m) {
+          mo.observe(m, { attributes: true, attributeFilter: ['class'] });
+        });
+      });
+    }
+
+    window.addEventListener('load', function () { setTimeout(function () { postHeight(true); }, 100); });
+    window.addEventListener('resize', function () { postHeight(false); });
+    document.addEventListener('click', function () { setTimeout(function () { postHeight(false); }, 60); });
+    document.addEventListener('input', function () { setTimeout(function () { postHeight(false); }, 60); });
+    document.addEventListener('change', function () { setTimeout(function () { postHeight(false); }, 60); });
   })();
   </script>
 
