@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es-MX">
 <head>
-  <script>(function(){try{var t=localStorage.getItem('90g_theme')||'piso';if(['piso','tablaroca','albanileria','ingenieria'].indexOf(t)===-1)t='piso';document.documentElement.setAttribute('data-90g-theme',t);}catch(_){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('90g_theme')||'ingenieria';if(['piso','tablaroca','albanileria','ingenieria'].indexOf(t)===-1)t='ingenieria';document.documentElement.setAttribute('data-90g-theme',t);}catch(_){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0D131F">
@@ -190,7 +190,7 @@
             </div>
             <div>
               <strong>Trabajos Especiales</strong>
-              <small>Cotizador por zonas (Interior: Sala/Recámara/Cocina/Baño, Fachada y Cochera) + cálculo clásico</small>
+              <small>Cotizador por zonas (Interior: Sala/Recámara/Cocina/Baño, Fachada y Cochera)</small>
             </div>
           </button>
 
@@ -1012,12 +1012,16 @@
     // Sincronización de tema hacia el iframe del Cotizador por Zonas
     (function () {
       
+    var lastFrameH = 0;
     window.addEventListener('message', function (ev) {
       if (!ev.data) return;
       if (ev.data.type === '90g-cotizador-height') {
         var fr = document.getElementById('cotizador-zonas-frame');
-        var h = Math.max(420, Number(ev.data.height) || 0);
-        if (fr && h > 0) fr.style.height = h + 'px';
+        var h = Math.round(Number(ev.data.height) || 0);
+        if (fr && h >= 320 && Math.abs(h - lastFrameH) >= 2) {
+          lastFrameH = h;
+          fr.style.height = h + 'px';
+        }
       }
     });
 
