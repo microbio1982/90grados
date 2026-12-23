@@ -233,6 +233,13 @@
     .mat-pres-line {
       grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 34px; gap: 6px; margin-top: 4px;
     }
+    .extra-mat-row {
+      display: grid; grid-template-columns: 1fr 98px 34px; gap: 6px; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid rgba(51,65,85,0.45);
+    }
+    .extra-mat-pres-line {
+      grid-column: 1 / -1; margin-top: 4px;
+    }
     .mini-icon-btn {
       width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--bg-input); color: var(--text-muted); font-weight: 800; cursor: pointer;
@@ -310,6 +317,7 @@
       .btn { font-size: 0.86rem; padding: 8px 10px; }
       .price-row { grid-template-columns: 1fr 94px 32px; gap: 5px; }
       .mat-row { grid-template-columns: 1fr 88px 32px; gap: 5px; }
+      .extra-mat-row { grid-template-columns: 1fr 88px 32px; gap: 5px; }
       .svg-box { padding: 4px; }
       .zone-lbl { font-size: 9.5px; }
     }
@@ -495,6 +503,15 @@
 
       <h4 style="color:var(--cyan); margin:12px 0 4px 0; font-size:0.88rem;">Materiales y presentaciones (México)</h4>
       <div id="prices-materials-list"></div>
+
+      <div class="extra-box" style="margin-top:12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+          <h4 style="color:var(--cyan); margin:0; font-size:0.88rem;">Materiales extra</h4>
+          <button type="button" class="btn btn-dark btn-sm" id="btn-add-extra-mat">+ Agregar material extra</button>
+        </div>
+        <p class="muted" style="margin-bottom:6px;">Agrega cualquier material adicional con su presentación y precio.</p>
+        <div id="prices-extra-materials-list"></div>
+      </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
         <button type="button" class="btn btn-gold" id="btn-save-prices">Guardar precios</button>
@@ -722,7 +739,8 @@
     function savePrices() { localStorage.setItem(STORE_PRICES, JSON.stringify(state.prices)); }
 
     function getSecPrices(sec) {
-      if (!state.prices[sec]) state.prices[sec] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {} };
+      if (!state.prices[sec]) state.prices[sec] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {}, extraMaterials: [] };
+      if (!Array.isArray(state.prices[sec].extraMaterials)) state.prices[sec].extraMaterials = [];
       return state.prices[sec];
     }
 
@@ -1072,6 +1090,50 @@
       `;
     }
 
+    function createExtraMatRowEl(item) {
+      const row = document.createElement('div');
+      row.className = 'extra-mat-row';
+      const escAttr = (v) => String(v || '').replace(/"/g, '&quot;');
+      row.innerHTML = `
+        <input type="text" class="extra-mat-name" placeholder="Nombre del material extra" value="${escAttr(item && item.name)}">
+        <input type="number" step="0.01" min="0" class="extra-mat-price" placeholder="$ 0.00" value="${item && item.price > 0 ? item.price : ''}">
+        <button type="button" class="mini-icon-btn extra-mat-del" title="Quitar material extra">&times;</button>
+        <div class="extra-mat-pres-line">
+          <input type="text" class="extra-mat-pres" placeholder="Presentación / unidad (ej. Pieza, Bulto 25 kg, Litro)" value="${escAttr(item && item.pres)}">
+        </div>
+      `;
+      row.querySelector('.extra-mat-del').addEventListener('click', () => {
+        row.remove();
+        const wrap = document.getElementById('prices-extra-materials-list');
+        if (wrap && !wrap.querySelector('.extra-mat-row')) {
+          wrap.innerHTML = '<p class="muted extra-mat-empty">Sin materiales extra agregados.</p>';
+        }
+      });
+      return row;
+    }
+
+    function renderExtraMaterialsModal(list) {
+      const wrap = document.getElementById('prices-extra-materials-list');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      if (!Array.isArray(list) || !list.length) {
+        wrap.innerHTML = '<p class="muted extra-mat-empty">Sin materiales extra agregados.</p>';
+        return;
+      }
+      list.forEach(item => wrap.appendChild(createExtraMatRowEl(item)));
+    }
+
+    function addExtraMatRow() {
+      const wrap = document.getElementById('prices-extra-materials-list');
+      if (!wrap) return;
+      const empty = wrap.querySelector('.extra-mat-empty');
+      if (empty) empty.remove();
+      const row = createExtraMatRowEl({ name: '', pres: '', price: 0 });
+      wrap.appendChild(row);
+      const nameIn = row.querySelector('.extra-mat-name');
+      if (nameIn) nameIn.focus();
+    }
+
     function openPricesModal() {
       const sec = activeSec();
       const sp = getSecPrices(sec);
@@ -1117,6 +1179,8 @@
         if (m) document.querySelector(`[data-pres="${mid}"]`).value = m.pres[0];
       }));
 
+      renderExtraMaterialsModal(sp.extraMaterials);
+
       document.getElementById('prices-modal').classList.remove('hidden');
     }
 
@@ -1134,6 +1198,21 @@
       document.querySelectorAll('[data-pres]').forEach(sel => {
         sp.pres[sel.getAttribute('data-pres')] = sel.value;
       });
+      const extraList = [];
+      document.querySelectorAll('#prices-extra-materials-list .extra-mat-row').forEach(row => {
+        const name = (row.querySelector('.extra-mat-name').value || '').trim();
+        const pres = (row.querySelector('.extra-mat-pres').value || '').trim();
+        const price = parseFloat(row.querySelector('.extra-mat-price').value) || 0;
+        if (name || price > 0) {
+          extraList.push({
+            id: 'ext_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: name || 'Material extra',
+            pres: pres || 'Pieza',
+            price
+          });
+        }
+      });
+      sp.extraMaterials = extraList;
       savePrices();
       renderItems();
       document.getElementById('prices-modal').classList.add('hidden');
@@ -1173,6 +1252,10 @@
           const matEntries = ALL_MATERIALS.filter(m => m.secs.includes(s) && (parseFloat(sp.materials[m.id]) || 0) > 0);
           if (matEntries.length) {
             body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Precios de materiales de referencia:</strong> ${matEntries.map(m => `${m.name} (${sp.pres[m.id] || m.pres[0]}): ${money(sp.materials[m.id])}`).join(' • ')}</div>`;
+          }
+          const extraEntries = (sp.extraMaterials || []).filter(em => em.name && (parseFloat(em.price) || 0) > 0);
+          if (extraEntries.length) {
+            body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Materiales extra:</strong> ${extraEntries.map(em => `${em.name} (${em.pres || 'Pieza'}): ${money(em.price)}`).join(' • ')}</div>`;
           }
         });
         body += `<div style="text-align:right; font-size:1.1rem; font-weight:800; border-top:2px solid #0F172A; padding-top:8px;">TOTAL GENERAL: ${money(t.grandTotal)}</div>`;
@@ -1217,8 +1300,9 @@
     document.getElementById('btn-open-prices').addEventListener('click', openPricesModal);
     document.getElementById('btn-close-prices').addEventListener('click', () => document.getElementById('prices-modal').classList.add('hidden'));
     document.getElementById('btn-save-prices').addEventListener('click', savePricesFromModal);
+    document.getElementById('btn-add-extra-mat').addEventListener('click', addExtraMatRow);
     document.getElementById('btn-reset-prices').addEventListener('click', () => {
-      state.prices[activeSec()] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {} };
+      state.prices[activeSec()] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {}, extraMaterials: [] };
       savePrices();
       openPricesModal();
       renderItems();

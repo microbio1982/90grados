@@ -71,26 +71,7 @@
         { id: 'mo_imper', label: 'Mano de obra: Impermeabilizante (m²)', placeholder: '0.00', tipo: 'manoObra' },
       ],
     },
-    {
-      id: 'especiales',
-      viewId: 'view-especiales',
-      key: KEYS.especiales,
-      title: 'Precios — Trabajos Especiales',
-      fields: [
-        /* Materiales */
-        { id: 'material', label: 'Material principal (m² / unidad)', placeholder: '0.00', tipo: 'material' },
-        { id: 'adhesivoEspecial', label: 'Adhesivo / Sellador especial (pieza)', placeholder: '0.00', tipo: 'material' },
-        { id: 'lambrin', label: 'Lambrín / Moldura (pieza)', placeholder: '0.00', tipo: 'material' },
-        { id: 'insumos', label: 'Insumos y consumibles (lote)', placeholder: '0.00', tipo: 'material' },
-        /* Mano de obra desglosada */
-        { id: 'mo_muro_completo', label: 'Mano de obra: Muro completo (m²)', placeholder: '0.00', tipo: 'manoObra' },
-        { id: 'mo_medio_muro', label: 'Mano de obra: Medio muro / lambrín (m²)', placeholder: '0.00', tipo: 'manoObra' },
-        { id: 'mo_techo', label: 'Mano de obra: Techo / plafón especial (m²)', placeholder: '0.00', tipo: 'manoObra' },
-        { id: 'mo_columnas', label: 'Mano de obra: Columnas (m²)', placeholder: '0.00', tipo: 'manoObra' },
-        { id: 'mo_piso_esp', label: 'Mano de obra: Piso / tapete cenefa (m²)', placeholder: '0.00', tipo: 'manoObra' },
-      ],
-    },
-  ];
+];
 
   function getSectionDef(idOrKey) {
     for (var i = 0; i < SECTIONS.length; i++) {
