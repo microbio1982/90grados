@@ -3059,7 +3059,62 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  closeModal('client-prompt-modal');
  renderReport($('rpt-cliente').value.trim(), $('rpt-espacio').value.trim());
  };
- $('btn-print-pdf').onclick = () => window.print();
+ function _clearMeasurementsAfterPdf() {
+  // Limpia únicamente las medidas capturadas por el usuario (conservando precios y configuración)
+  var idsToClear = [
+    'piso-frente','piso-fondo','piso-izq','piso-der','piso-d1','piso-d2','piso-caja-m2','piso-puertas','piso-desnivel',
+    'plaf-frente','plaf-fondo','plaf-izq','plaf-der','plaf-d1','plaf-d2','plaf-spot-cantidad','plaf-lampara-cantidad',
+    'tr-muro-largo','tr-muro-alto','tr-muro-angulo','tr-muro-descuadre',
+    'muro-nombre','muro-alto-gen','muro-l-frente','muro-l-fondo','muro-l-izq','muro-l-der',
+    'muro-a-frente','muro-a-fondo','muro-a-izq','muro-a-der','muro-largo','muro-alto',
+    'vano-nombre','vano-ancho','vano-alto','col-alto','col-lado-a','col-lado-b','col-diametro'
+  ];
+  idsToClear.forEach(function (id) {
+    var el = $(id);
+    if (el) el.value = '';
+  });
+  ['vano-cant','col-cant'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.value = '1';
+  });
+  if (typeof state !== 'undefined') {
+    if (Array.isArray(state.muros)) state.muros = [];
+    if (Array.isArray(state.vanos)) state.vanos = [];
+    if (Array.isArray(state.cols)) state.cols = [];
+  }
+  ['piso-results-wrap','plafon-results-wrap','tr-muro-results'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.classList.add('hidden');
+  });
+  if (typeof renderMurosLists === 'function') {
+    try { renderMurosLists(); } catch (_) {}
+  }
+  if (typeof updateMurosPreview === 'function') {
+    try { updateMurosPreview(); } catch (_) {}
+  }
+  if (typeof showToast === 'function') {
+    try { showToast('PDF generado. Medidas limpiadas para la próxima cotización.'); } catch (_) {}
+  }
+}
+var _pendingAppPdfClear = false;
+$('btn-print-pdf').onclick = () => {
+  _pendingAppPdfClear = true;
+  window.print();
+  setTimeout(() => {
+    if (_pendingAppPdfClear) {
+      _pendingAppPdfClear = false;
+      _clearMeasurementsAfterPdf();
+      closeModal('report-modal');
+    }
+  }, 1200);
+};
+window.addEventListener('afterprint', () => {
+  if (_pendingAppPdfClear) {
+    _pendingAppPdfClear = false;
+    _clearMeasurementsAfterPdf();
+    closeModal('report-modal');
+  }
+});
  $('btn-share-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(state.waText)}`, '_blank', 'noopener');
  document.querySelectorAll('[data-close]').forEach((b) => {
  b.onclick = () => closeModal(b.dataset.close);

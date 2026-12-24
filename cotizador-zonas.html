@@ -594,7 +594,7 @@
       <div class="grid-2" style="margin-bottom:10px;">
         <div class="field">
           <label for="pr-global-mo">Mano de obra global ($)</label>
-          <div class="global-input-wrap"><input type="number" step="0.01" min="0" id="pr-global-mo" placeholder="0.00"><button type="button" class="btn-save-mini" id="btn-save-global-mo" title="Guardar mano de obra global" aria-label="Guardar mano de obra global"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button></div>
+          <div class="global-input-wrap"><input type="number" step="0.01" min="0" id="pr-global-mo" placeholder="0.00"><button type="button" class="btn-save-mini" id="btn-save-global-mo" title="Guardar mano de obra global" aria-label="Guardar mano de obra global"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button><button type="button" class="mini-icon-btn" id="btn-clr-global-mo" title="Borrar mano de obra global" aria-label="Borrar mano de obra global" style="height:42px;width:36px;">&times;</button></div>
         </div>
         <div class="field">
           <label for="pr-global-mat">Material global ($)</label>
@@ -643,7 +643,7 @@
       </div>
       <div id="sheet-content" class="sheet-paper"></div>
       <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
-        <button type="button" class="btn btn-gold" onclick="window.print()">Imprimir / PDF</button>
+        <button type="button" class="btn btn-gold" id="btn-print-cot-pdf">Imprimir / PDF</button>
         <button type="button" class="btn btn-ghost" id="btn-close-sheet-2">Cerrar</button>
       </div>
     </div>
@@ -1322,16 +1322,54 @@
       }).join('');
 
       document.querySelectorAll('[data-clr-svc]').forEach(b => b.addEventListener('click', () => {
-        document.querySelector(`[data-psvc="${b.getAttribute('data-clr-svc')}"]`).value = '';
+        const sid = b.getAttribute('data-clr-svc');
+        const inp = document.querySelector(`[data-psvc="${sid}"]`);
+        if (inp) inp.value = '';
+        const spCur = getSecPrices(sec);
+        spCur.services[sid] = 0;
+        savePrices();
+        renderItems();
+        toast('Precio borrado y guardado.');
       }));
       document.querySelectorAll('[data-clr-mat]').forEach(b => b.addEventListener('click', () => {
-        document.querySelector(`[data-pmat="${b.getAttribute('data-clr-mat')}"]`).value = '';
+        const mid = b.getAttribute('data-clr-mat');
+        const inp = document.querySelector(`[data-pmat="${mid}"]`);
+        if (inp) inp.value = '';
+        const spCur = getSecPrices(sec);
+        spCur.materials[mid] = 0;
+        savePrices();
+        toast('Material borrado y guardado.');
       }));
       document.querySelectorAll('[data-rst-pres]').forEach(b => b.addEventListener('click', () => {
         const mid = b.getAttribute('data-rst-pres');
         const m = ALL_MATERIALS.find(x => x.id === mid);
-        if (m) document.querySelector(`[data-pres="${mid}"]`).value = m.pres[0];
+        if (m) {
+          document.querySelector(`[data-pres="${mid}"]`).value = m.pres[0];
+          const spCur = getSecPrices(sec);
+          spCur.pres[mid] = m.pres[0];
+          savePrices();
+          toast('Presentación restablecida.');
+        }
       }));
+
+      const btnClrGMo = document.getElementById('btn-clr-global-mo');
+      if (btnClrGMo) btnClrGMo.onclick = () => {
+        const inp = document.getElementById('pr-global-mo');
+        if (inp) inp.value = '';
+        getSecPrices(sec).globalMO = 0;
+        savePrices();
+        renderItems();
+        toast('Mano de obra global borrada.');
+      };
+      const btnClrGMat = document.getElementById('btn-clr-global-mat');
+      if (btnClrGMat) btnClrGMat.onclick = () => {
+        const inp = document.getElementById('pr-global-mat');
+        if (inp) inp.value = '';
+        getSecPrices(sec).globalMat = 0;
+        savePrices();
+        renderItems();
+        toast('Material global borrado.');
+      };
 
       
       function flashSaved(btn) {
@@ -1583,6 +1621,51 @@
     window.addEventListener('message', (ev) => {
       if (ev.data && ev.data.type === '90g-theme' && ev.data.theme) {
         document.documentElement.setAttribute('data-90g-theme', ev.data.theme);
+      }
+    });
+
+
+    function clearMeasurementsOnly() {
+      state.items = [];
+      saveItems();
+      ['in-largo','in-alto','in-light-note'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      ['in-spots','in-lamps'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '0';
+      });
+      const pzas = document.getElementById('in-pzas');
+      if (pzas) pzas.value = '1';
+      renderDiagram();
+      renderChips();
+      renderItems();
+      updatePreview();
+    }
+
+    let _pendingClearAfterPrint = false;
+    const btnPrintCot = document.getElementById('btn-print-cot-pdf');
+    if (btnPrintCot) {
+      btnPrintCot.addEventListener('click', () => {
+        _pendingClearAfterPrint = true;
+        window.print();
+        setTimeout(() => {
+          if (_pendingClearAfterPrint) {
+            _pendingClearAfterPrint = false;
+            clearMeasurementsOnly();
+            document.getElementById('sheet-modal')?.classList.add('hidden');
+            toast('PDF generado. Medidas limpiadas para la próxima cotización.');
+          }
+        }, 1200);
+      });
+    }
+    window.addEventListener('afterprint', () => {
+      if (_pendingClearAfterPrint) {
+        _pendingClearAfterPrint = false;
+        clearMeasurementsOnly();
+        document.getElementById('sheet-modal')?.classList.add('hidden');
+        toast('PDF generado. Medidas limpiadas para la próxima cotización.');
       }
     });
 
