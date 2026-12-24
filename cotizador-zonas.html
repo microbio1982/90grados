@@ -370,36 +370,14 @@
       .zone-lbl { font-size: 9.5px; }
     }
 
-  
-    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .btn-back-standalone {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      text-decoration: none;
-      background: rgba(148, 163, 184, 0.14);
-      border: 1px solid rgba(148, 163, 184, 0.30);
-      color: var(--txt, #F1F5F9);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    html.is-embedded .btn-back-standalone { display: none !important; }
-
   </style>
 </head>
 <body>
   <div id="main-ui">
     <div class="topbar">
-      <div class="topbar-left">
-        <a href="./index.html" class="btn-back-standalone" id="btn-back-home">← Inicio</a>
-        <div>
-          <div class="brand-title">Cotizador por Zonas</div>
-          <div class="brand-sub">90 Grados • Precisión en obra</div>
-        </div>
+      <div>
+        <div class="brand-title">Cotizador por Zonas</div>
+        <div class="brand-sub">90 Grados • Precisión en obra</div>
       </div>
       <button type="button" class="btn btn-gold btn-sm" id="btn-open-prices">Precios</button>
     </div>
@@ -901,17 +879,32 @@
           </svg>`;
       } else if (state.mainTab === 'fachada') {
         box.innerHTML = `
-          <svg viewBox="0 0 360 220" aria-label="Diagrama fachada">
-            <polygon points="40,16 320,16 320,66 40,66" class="${cls('fach_arriba')}" data-zone="fach_arriba"/>
-            <text x="180" y="45" class="zone-lbl">Media Fachada Arriba</text>
-            <polygon points="40,66 320,66 320,116 40,116" class="${cls('fach_medio')}" data-zone="fach_medio"/>
-            <text x="180" y="95" class="zone-lbl">Media Fachada En Medio</text>
-            <polygon points="40,116 320,116 320,162 40,162" class="${cls('fach_abajo')}" data-zone="fach_abajo"/>
-            <text x="180" y="143" class="zone-lbl">Media Fachada Abajo</text>
-            <polygon points="18,164 176,164 176,208 18,208" class="${cls('piso_exterior')}" data-zone="piso_exterior"/>
-            <text x="97" y="190" class="zone-lbl">Piso Exterior</text>
-            <polygon points="184,164 342,164 342,208 184,208" class="${cls('banqueta')}" data-zone="banqueta"/>
-            <text x="263" y="190" class="zone-lbl">Banqueta</text>
+          <svg viewBox="0 0 360 225" aria-label="Diagrama fachada 3D">
+            ${defs3d}
+            <!-- Azotea / Pretil superior 3D -->
+            <polygon points="55,34 275,20 318,38 98,52" fill="#1E293B" stroke="rgba(212,175,55,0.55)" stroke-width="1.2" pointer-events="none"/>
+            <!-- Lateral derecho 3D (profundidad del edificio) -->
+            <polygon points="275,20 318,38 318,142 275,164" fill="url(#grad-right)" stroke="rgba(212,175,55,0.45)" stroke-width="1.2" pointer-events="none"/>
+            <!-- Fachada 3D en 3 franjas interactivas -->
+            <polygon points="55,34 275,20 275,68 55,80" class="${cls('fach_arriba')} plane-back" data-zone="fach_arriba"/>
+            <polygon points="55,80 275,68 275,116 55,126" class="${cls('fach_medio')} plane-left" data-zone="fach_medio"/>
+            <polygon points="55,126 275,116 275,164 55,172" class="${cls('fach_abajo')} plane-back" data-zone="fach_abajo"/>
+            <!-- Piso exterior y banqueta 3D con peralte -->
+            <polygon points="55,172 178,167 156,204 16,206" class="${cls('piso_exterior')} plane-floor" data-zone="piso_exterior"/>
+            <polygon points="16,206 156,204 156,214 16,216" fill="#0F172A" stroke="rgba(148,163,184,0.35)" stroke-width="0.9" pointer-events="none"/>
+            <polygon points="184,167 318,142 342,176 164,204" class="${cls('banqueta')} plane-ceil" data-zone="banqueta"/>
+            <polygon points="164,204 342,176 342,188 164,215" fill="#1E293B" stroke="rgba(148,163,184,0.35)" stroke-width="0.9" pointer-events="none"/>
+            <!-- Aristas estructurales 3D -->
+            <polygon points="55,34 275,20 275,164 55,172" class="room-line" pointer-events="none"/>
+            <line x1="275" y1="20" x2="318" y2="38" class="room-line-outer" pointer-events="none"/>
+            <line x1="318" y1="38" x2="318" y2="142" class="room-line-outer" pointer-events="none"/>
+            <line x1="275" y1="164" x2="318" y2="142" class="room-line-outer" pointer-events="none"/>
+            <!-- Etiquetas -->
+            <text x="165" y="54" class="zone-lbl">Media Fachada Arriba</text>
+            <text x="165" y="102" class="zone-lbl">Media Fachada En Medio</text>
+            <text x="165" y="148" class="zone-lbl">Media Fachada Abajo</text>
+            <text x="98" y="191" class="zone-lbl">Piso Exterior</text>
+            <text x="256" y="177" class="zone-lbl">Banqueta</text>
           </svg>`;
       } else {
         box.innerHTML = `
@@ -1545,14 +1538,6 @@
         });
       });
     }
-
-    
-    window.addEventListener('message', function (ev) {
-      if (!ev.data) return;
-      if (ev.data.type === '90g-request-height') {
-        postHeight(true);
-      }
-    });
 
     window.addEventListener('load', function () { setTimeout(function () { postHeight(true); }, 100); });
     window.addEventListener('resize', function () { postHeight(false); });

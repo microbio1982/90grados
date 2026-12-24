@@ -560,253 +560,530 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  return solveQuad(w, w, l, l, d, d);
  }
 
+ function isoProjFactory(cx, cy, cosA = 0.8660254, sinA = 0.5) {
+ return (x, y, z = 0) => {
+ const rx = x - cx;
+ const ry = y - cy;
+ return {
+ x: (rx - ry) * cosA,
+ y: (rx + ry) * sinA - z
+ };
+ };
+ }
+
+ function isoPolyStr(pts3d, proj) {
+ return pts3d.map(([x, y, z]) => {
+ const p = proj(x, y, z || 0);
+ return `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+ }).join(' ');
+ }
+
+ function drawLuminaire3DSVG(px, py, type, r, colorFill, colorStroke, sw) {
+ // Isometric ellipse/3D luminaire projection on ceiling plane
+ const ry = r * 0.58;
+ if (type === 'lampara_colgante') {
+ return `<g>
+ <line x1="${px.toFixed(2)}" y1="${(py - r * 0.1).toFixed(2)}" x2="${px.toFixed(2)}" y2="${(py + r * 0.75).toFixed(2)}" stroke="${colorStroke}" stroke-width="${(sw * 0.9).toFixed(2)}"/>
+ <ellipse cx="${px.toFixed(2)}" cy="${(py + r * 0.85).toFixed(2)}" rx="${(r * 0.9).toFixed(2)}" ry="${(ry * 0.95).toFixed(2)}" fill="${colorFill}" stroke="#D4AF37" stroke-width="${sw.toFixed(2)}"/>
+ <ellipse cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" rx="${(r * 0.45).toFixed(2)}" ry="${(ry * 0.45).toFixed(2)}" fill="#1E293B" stroke="${colorStroke}" stroke-width="${(sw * 0.8).toFixed(2)}"/>
+ </g>`;
+ }
+ if (type === 'lampara_sobreponer') {
+ const s = r * 1.15;
+ return `<g>
+ <ellipse cx="${px.toFixed(2)}" cy="${(py + r * 0.12).toFixed(2)}" rx="${(s * 0.78).toFixed(2)}" ry="${(s * 0.46).toFixed(2)}" fill="#0F172A" fill-opacity="0.55"/>
+ <rect x="${(px - s * 0.65).toFixed(2)}" y="${(py - s * 0.36).toFixed(2)}" width="${(s * 1.3).toFixed(2)}" height="${(s * 0.72).toFixed(2)}" rx="${(r * 0.2).toFixed(2)}" fill="${colorFill}" stroke="#38BDF8" stroke-width="${(sw * 1.1).toFixed(2)}" transform="skewX(-20) translate(${(py * 0.36).toFixed(2)}, 0)"/>
+ </g>`;
+ }
+ if (type === 'cubo_decorativo') {
+ const s = r * 0.85;
+ return `<g>
+ <polygon points="${px.toFixed(2)},${(py - s * 0.6).toFixed(2)} ${(px + s).toFixed(2)},${py.toFixed(2)} ${px.toFixed(2)},${(py + s * 0.6).toFixed(2)} ${(px - s).toFixed(2)},${py.toFixed(2)}" fill="#1E293B" stroke="#D4AF37" stroke-width="${sw.toFixed(2)}"/>
+ <polygon points="${(px - s).toFixed(2)},${py.toFixed(2)} ${px.toFixed(2)},${(py + s * 0.6).toFixed(2)} ${px.toFixed(2)},${(py + s * 1.35).toFixed(2)} ${(px - s).toFixed(2)},${(py + s * 0.75).toFixed(2)}" fill="#0F172A" stroke="#D4AF37" stroke-width="${(sw * 0.85).toFixed(2)}"/>
+ <polygon points="${px.toFixed(2)},${(py + s * 0.6).toFixed(2)} ${(px + s).toFixed(2)},${py.toFixed(2)} ${(px + s).toFixed(2)},${(py + s * 0.75).toFixed(2)} ${px.toFixed(2)},${(py + s * 1.35).toFixed(2)}" fill="#334155" stroke="#D4AF37" stroke-width="${(sw * 0.85).toFixed(2)}"/>
+ <ellipse cx="${px.toFixed(2)}" cy="${(py + s * 0.92).toFixed(2)}" rx="${(s * 0.32).toFixed(2)}" ry="${(s * 0.19).toFixed(2)}" fill="${colorFill}"/>
+ </g>`;
+ }
+ if (type === 'cubo_lineal' || type === 'lineal_salon') {
+ const w = r * 1.75;
+ const h = r * 0.52;
+ return `<g>
+ <polygon points="${(px - w).toFixed(2)},${(py - h * 0.4).toFixed(2)} ${(px + w).toFixed(2)},${(py + h * 1.4).toFixed(2)} ${(px + w - r * 0.45).toFixed(2)},${(py + h * 1.85).toFixed(2)} ${(px - w - r * 0.45).toFixed(2)},${(py + h * 0.05).toFixed(2)}" fill="${colorFill}" stroke="#D4AF37" stroke-width="${(sw * 1.1).toFixed(2)}"/>
+ </g>`;
+ }
+ if (type === 'candelabro_salon') {
+ return `<g>
+ <line x1="${px.toFixed(2)}" y1="${(py - r * 0.15).toFixed(2)}" x2="${px.toFixed(2)}" y2="${(py + r * 0.9).toFixed(2)}" stroke="#D4AF37" stroke-width="${sw.toFixed(2)}"/>
+ <ellipse cx="${px.toFixed(2)}" cy="${(py + r * 0.9).toFixed(2)}" rx="${(r * 1.35).toFixed(2)}" ry="${(ry * 1.15).toFixed(2)}" fill="none" stroke="#D4AF37" stroke-width="${sw.toFixed(2)}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 1.4).toFixed(2)}"/>
+ <ellipse cx="${px.toFixed(2)}" cy="${(py + r * 0.9).toFixed(2)}" rx="${(r * 0.5).toFixed(2)}" ry="${(ry * 0.45).toFixed(2)}" fill="${colorFill}" stroke="#D4AF37" stroke-width="${(sw * 0.9).toFixed(2)}"/>
+ </g>`;
+ }
+ // spot_empotrable
+ return `<g>
+ <ellipse cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" rx="${(r * 1.05).toFixed(2)}" ry="${(ry * 1.05).toFixed(2)}" fill="${colorFill}" fill-opacity="0.92" stroke="#D4AF37" stroke-width="${(sw * 1.15).toFixed(2)}"/>
+ <ellipse cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" rx="${(r * 0.45).toFixed(2)}" ry="${(ry * 0.45).toFixed(2)}" fill="#FFFFFF"/>
+ </g>`;
+ }
+
  function renderRoomSVG(geom, {
  light = false, tileW = 0.6, tileL = 0.6, mode = 'piso', antiCut = null,
  lightGrid = null, lumType = 'spot_empotrable', tapete = null, titleOverride = ''
  } = {}) {
- const pts = geom.pts, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+ const pts = geom.pts;
+ const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
  const minX = Math.min(...xs, 0), maxX = Math.max(...xs, geom.sides.frente);
  const minY = Math.min(...ys, 0), maxY = Math.max(...ys, geom.sides.izq);
+ const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
  const spanX = Math.max(maxX - minX, 0.5), spanY = Math.max(maxY - minY, 0.5);
  const maxSpan = Math.max(spanX, spanY);
- // Padding amplio para evitar cortes de cotas o etiquetas de ángulo en pantalla y PDF
- const padX = maxSpan * 0.30;
- const padTop = maxSpan * 0.30;
- const padBot = maxSpan * 0.28;
- const vbX = minX - padX;
- const vbY = -maxY - padTop;
- const vbW = spanX + padX * 2;
- const vbH = spanY + padTop + padBot;
+
+ const idealW = (geom.sides.frente + geom.sides.fondo) / 2;
+ const idealH = (geom.sides.izq + geom.sides.der) / 2;
+ const slabT = maxSpan * 0.065;
+ const wallH = mode === 'piso' ? maxSpan * 0.20 : 0;
+ const ceilZ = mode === 'plafon' ? maxSpan * 0.30 : 0;
+
+ const proj = isoProjFactory(cx, cy, 0.8660254, 0.48);
+
+ // Compute projected bounding box including slab/walls/ceiling
+ const boxPts = [];
+ pts.forEach((p) => {
+ boxPts.push(proj(p.x, p.y, -slabT));
+ boxPts.push(proj(p.x, p.y, wallH + ceilZ + slabT));
+ });
+ const bxs = boxPts.map((p) => p.x), bys = boxPts.map((p) => p.y);
+ const pMinX = Math.min(...bxs), pMaxX = Math.max(...bxs);
+ const pMinY = Math.min(...bys), pMaxY = Math.max(...bys);
+ const pW = pMaxX - pMinX, pH = pMaxY - pMinY;
+ const pSpan = Math.max(pW, pH);
+ const padX = pSpan * 0.22, padTop = pSpan * 0.22, padBot = pSpan * 0.20;
+ const vbX = pMinX - padX, vbY = pMinY - padTop;
+ const vbW = pW + padX * 2, vbH = pH + padTop + padBot;
 
  const bg = light ? '#FFFFFF' : '#070D19';
  const txt = light ? '#0F172A' : '#E2E8F0';
- const subTxt = light ? '#334155' : '#94A3B8';
- const grid = light ? '#CBD5E1' : '#1E293B';
+ const subTxt = light ? '#475569' : '#94A3B8';
+ const grid = light ? '#CBD5E1' : '#1E3A5F';
  const master = light ? '#0284C7' : '#38BDF8';
  const accent = '#D4AF37';
- const poly = pts.map((p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
- const idealW = (geom.sides.frente + geom.sides.fondo) / 2;
- const idealH = (geom.sides.izq + geom.sides.der) / 2;
- const sw = maxSpan * 0.008;
- const fs = maxSpan * 0.044;
- const cid = `cp_${mode}_${Math.floor(Math.random() * 999999)}`;
+ const slabTop = light ? '#F1F5F9' : '#0E1A2D';
+ const slabFront = light ? '#CBD5E1' : '#0B1424';
+ const slabSide = light ? '#94A3B8' : '#16243A';
+ const wallColorA = light ? '#E2E8F0' : '#132136';
+ const wallColorB = light ? '#CBD5E1' : '#0E1829';
 
+ const sw = pSpan * 0.007;
+ const fs = pSpan * 0.042;
+ const cid = `cp3d_${mode}_${Math.floor(Math.random() * 999999)}`;
+
+ const zPlane = mode === 'plafon' ? ceilZ : 0;
+ const polyTopPts = pts.map((p) => proj(p.x, p.y, zPlane));
+ const polyTopStr = polyTopPts.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+
+ // 3D extruded slab edges around all 4 sides (draw back-to-front or front faces)
+ const slabFaces = [];
+ for (let k = 0; k < 4; k++) {
+ const a = pts[k], b = pts[(k + 1) % 4];
+ const paT = proj(a.x, a.y, zPlane), pbT = proj(b.x, b.y, zPlane);
+ const paB = proj(a.x, a.y, zPlane - slabT), pbB = proj(b.x, b.y, zPlane - slabT);
+ const fill = (k === 0 || k === 1) ? slabFront : slabSide;
+ slabFaces.push(`<polygon points="${paT.x.toFixed(2)},${paT.y.toFixed(2)} ${pbT.x.toFixed(2)},${pbT.y.toFixed(2)} ${pbB.x.toFixed(2)},${pbB.y.toFixed(2)} ${paB.x.toFixed(2)},${paB.y.toFixed(2)}" fill="${fill}" stroke="${accent}" stroke-opacity="0.45" stroke-width="${(sw * 0.8).toFixed(2)}"/>`);
+ }
+
+ // Cutaway architectural walls for Piso mode (back edges: Fondo P2-P3 and Izq P3-P0)
+ let cutawayWalls = '';
+ if (mode === 'piso') {
+ const wt = maxSpan * 0.032;
+ const wallPairs = [
+ [pts[3], pts[2], wallColorA], // Fondo
+ [pts[3], pts[0], wallColorB] // Izquierda
+ ];
+ wallPairs.forEach(([a, b, col]) => {
+ const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+ const nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
+ const ox = a.x + nx * wt, oy = a.y + ny * wt;
+ const ox2 = b.x + nx * wt, oy2 = b.y + ny * wt;
+ const frontFace = isoPolyStr([[a.x, a.y, 0], [b.x, b.y, 0], [b.x, b.y, wallH], [a.x, a.y, wallH]], proj);
+ const topCap = isoPolyStr([[a.x, a.y, wallH], [b.x, b.y, wallH], [ox2, oy2, wallH], [ox, oy, wallH]], proj);
+ const sideCap = isoPolyStr([[b.x, b.y, 0], [ox2, oy2, 0], [ox2, oy2, wallH], [b.x, b.y, wallH]], proj);
+ cutawayWalls += `<polygon points="${frontFace}" fill="${col}" stroke="${accent}" stroke-opacity="0.35" stroke-width="${(sw * 0.7).toFixed(2)}"/>`;
+ cutawayWalls += `<polygon points="${sideCap}" fill="${slabSide}" stroke="${accent}" stroke-opacity="0.35" stroke-width="${(sw * 0.7).toFixed(2)}"/>`;
+ cutawayWalls += `<polygon points="${topCap}" fill="${light ? '#F8FAFC' : '#1E293B'}" stroke="${accent}" stroke-opacity="0.55" stroke-width="${(sw * 0.8).toFixed(2)}"/>`;
+ });
+ }
+
+ // Floor projection shadow wireframe below floating ceiling in Plafon mode
+ let floorRef = '';
+ if (mode === 'plafon') {
+ const floorPoly = pts.map((p) => proj(p.x, p.y, 0));
+ const fStr = floorPoly.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+ floorRef = `<polygon points="${fStr}" fill="${light ? '#E2E8F0' : '#0B1220'}" fill-opacity="0.45" stroke="${subTxt}" stroke-opacity="0.5" stroke-width="${(sw * 0.75).toFixed(2)}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 2).toFixed(2)}"/>`;
+ pts.forEach((p) => {
+ const pb = proj(p.x, p.y, 0), pt = proj(p.x, p.y, ceilZ - slabT);
+ floorRef += `<line x1="${pb.x.toFixed(2)}" y1="${pb.y.toFixed(2)}" x2="${pt.x.toFixed(2)}" y2="${pt.y.toFixed(2)}" stroke="${subTxt}" stroke-opacity="0.4" stroke-width="${(sw * 0.6).toFixed(2)}" stroke-dasharray="${(sw * 1.5).toFixed(2)} ${(sw * 1.5).toFixed(2)}"/>`;
+ });
+ }
+
+ // Isometric grid lines on top face
  let gLines = '';
  const mxMod = mode === 'piso' ? tileW : (antiCut ? antiCut.x.mod : 0.61);
  const myMod = mode === 'piso' ? tileL : (antiCut ? antiCut.y.mod : 0.61);
  const sx0 = mode === 'piso' ? 0 : idealW / 2 + (antiCut && antiCut.x.shiftHalf ? mxMod / 2 : 0);
  const sy0 = mode === 'piso' ? 0 : idealH / 2 + (antiCut && antiCut.y.shiftHalf ? myMod / 2 : 0);
- for (let x = sx0; x <= maxX + 1; x += mxMod) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- for (let x = sx0 - mxMod; x >= minX - 1; x -= mxMod) gLines += `<line x1="${x.toFixed(2)}" y1="${(-maxY - 1).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(-minY + 1).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- for (let y = sy0; y <= maxY + 1; y += myMod) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
- for (let y = sy0 - myMod; y >= minY - 1; y -= myMod) gLines += `<line x1="${(minX - 1).toFixed(2)}" y1="${(-y).toFixed(2)}" x2="${(maxX + 1).toFixed(2)}" y2="${(-y).toFixed(2)}" stroke="${grid}" stroke-width="${sw * 0.65}"/>`;
+ for (let x = sx0; x <= maxX + 1; x += mxMod) {
+ const a = proj(x, minY - 1, zPlane), b = proj(x, maxY + 1, zPlane);
+ gLines += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${grid}" stroke-width="${(sw * 0.65).toFixed(2)}"/>`;
+ }
+ for (let x = sx0 - mxMod; x >= minX - 1; x -= mxMod) {
+ const a = proj(x, minY - 1, zPlane), b = proj(x, maxY + 1, zPlane);
+ gLines += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${grid}" stroke-width="${(sw * 0.65).toFixed(2)}"/>`;
+ }
+ for (let y = sy0; y <= maxY + 1; y += myMod) {
+ const a = proj(minX - 1, y, zPlane), b = proj(maxX + 1, y, zPlane);
+ gLines += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${grid}" stroke-width="${(sw * 0.65).toFixed(2)}"/>`;
+ }
+ for (let y = sy0 - myMod; y >= minY - 1; y -= myMod) {
+ const a = proj(minX - 1, y, zPlane), b = proj(maxX + 1, y, zPlane);
+ gLines += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${grid}" stroke-width="${(sw * 0.65).toFixed(2)}"/>`;
+ }
 
- // Tapete / mosaico central con cenefa en Piso (Trabajos Especiales)
+ // Tapete / mosaico central con cenefa en 3D (Piso)
  let tapeteSvg = '';
  if (mode === 'piso' && tapete && tapete.largo > 0 && tapete.ancho > 0) {
  const tw = Math.min(idealW * 0.85, tapete.largo);
  const th = Math.min(idealH * 0.85, tapete.ancho);
  const cw = Math.max(0.05, Math.min(0.4, (tapete.cenefaCm || 15) / 100));
- const tx = (idealW - tw) / 2;
- const ty = (idealH - th) / 2;
+ const tx = (idealW - tw) / 2, ty = (idealH - th) / 2;
+ const cenefaPoly = isoPolyStr([
+ [tx - cw, ty - cw, zPlane], [tx + tw + cw, ty - cw, zPlane],
+ [tx + tw + cw, ty + th + cw, zPlane], [tx - cw, ty + th + cw, zPlane]
+ ], proj);
+ const tapPoly = isoPolyStr([
+ [tx, ty, zPlane], [tx + tw, ty, zPlane],
+ [tx + tw, ty + th, zPlane], [tx, ty + th, zPlane]
+ ], proj);
+ const tc = proj(idealW / 2, idealH / 2, zPlane);
  tapeteSvg = `
- <rect x="${(tx - cw).toFixed(3)}" y="${(-ty - th - cw).toFixed(3)}" width="${(tw + cw * 2).toFixed(3)}" height="${(th + cw * 2).toFixed(3)}" fill="#D4AF37" fill-opacity="0.32" stroke="#D4AF37" stroke-width="${sw * 1.4}"/>
- <rect x="${tx.toFixed(3)}" y="${(-ty - th).toFixed(3)}" width="${tw.toFixed(3)}" height="${th.toFixed(3)}" fill="${light ? '#E0F2FE' : '#0F2942'}" fill-opacity="0.88" stroke="${master}" stroke-width="${sw * 1.2}"/>
- <text x="${(idealW / 2).toFixed(2)}" y="${(-idealH / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.72}" text-anchor="middle" font-weight="bold">TAPETE ${dispLen(tw)} × ${dispLen(th)}</text>
- <text x="${(idealW / 2).toFixed(2)}" y="${(-idealH / 2 + fs * 0.95).toFixed(2)}" fill="${accent}" font-size="${fs * 0.62}" text-anchor="middle" font-weight="bold">Cenefa: ${dispSmall(cw * 100, 0)}</text>
+ <polygon points="${cenefaPoly}" fill="#D4AF37" fill-opacity="0.34" stroke="#D4AF37" stroke-width="${(sw * 1.2).toFixed(2)}"/>
+ <polygon points="${tapPoly}" fill="${light ? '#E0F2FE' : '#0F2942'}" fill-opacity="0.9" stroke="${master}" stroke-width="${(sw * 1.1).toFixed(2)}"/>
+ <text x="${tc.x.toFixed(2)}" y="${tc.y.toFixed(2)}" fill="${txt}" font-size="${(fs * 0.66).toFixed(2)}" text-anchor="middle" font-weight="bold">TAPETE ${dispLen(tw)} × ${dispLen(th)}</text>
+ <text x="${tc.x.toFixed(2)}" y="${(tc.y + fs * 0.85).toFixed(2)}" fill="${accent}" font-size="${(fs * 0.56).toFixed(2)}" text-anchor="middle" font-weight="bold">Cenefa: ${dispSmall(cw * 100, 0)}</text>
  `;
  }
 
- // Diagonales en piso
+ // Diagonals in 3D for Piso
  let diagSvg = '';
  if (mode === 'piso' && !tapete) {
+ const p0 = proj(pts[0].x, pts[0].y, zPlane), p2 = proj(pts[2].x, pts[2].y, zPlane);
+ const p1 = proj(pts[1].x, pts[1].y, zPlane), p3 = proj(pts[3].x, pts[3].y, zPlane);
  diagSvg = `
- <line x1="${pts[0].x.toFixed(2)}" y1="${(-pts[0].y).toFixed(2)}" x2="${pts[2].x.toFixed(2)}" y2="${(-pts[2].y).toFixed(2)}" stroke="${subTxt}" stroke-width="${sw * 0.6}" stroke-dasharray="${sw * 2} ${sw * 2}"/>
- <line x1="${pts[1].x.toFixed(2)}" y1="${(-pts[1].y).toFixed(2)}" x2="${pts[3].x.toFixed(2)}" y2="${(-pts[3].y).toFixed(2)}" stroke="${subTxt}" stroke-width="${sw * 0.6}" stroke-dasharray="${sw * 2} ${sw * 2}"/>
+ <line x1="${p0.x.toFixed(2)}" y1="${p0.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="${subTxt}" stroke-width="${(sw * 0.6).toFixed(2)}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 2).toFixed(2)}"/>
+ <line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p3.x.toFixed(2)}" y2="${p3.y.toFixed(2)}" stroke="${subTxt}" stroke-width="${(sw * 0.6).toFixed(2)}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 2).toFixed(2)}"/>
  `;
  }
 
- // Luminarias / spots y cotas de separación en Plafón
+ // Ideal rectangle outline in 3D
+ const idealPoly = isoPolyStr([
+ [0, 0, zPlane], [idealW, 0, zPlane], [idealW, idealH, zPlane], [0, idealH, zPlane]
+ ], proj);
+
+ // Hilo maestro / cross axes in 3D
+ let maestro = '';
+ if (mode === 'piso') {
+ const m1 = proj(minX - 0.1, minY - 0.02, zPlane + 0.01);
+ const m2 = proj(maxX + 0.1, minY - 0.02, zPlane + 0.01);
+ const mc = proj(idealW / 2, minY - 0.02, zPlane + 0.01);
+ maestro = `<line x1="${m1.x.toFixed(2)}" y1="${m1.y.toFixed(2)}" x2="${m2.x.toFixed(2)}" y2="${m2.y.toFixed(2)}" stroke="${master}" stroke-width="${(sw * 1.1).toFixed(2)}" stroke-dasharray="${(sw * 2.8).toFixed(2)} ${(sw * 1.8).toFixed(2)}"/>
+ <text x="${mc.x.toFixed(2)}" y="${(mc.y + fs * 0.95).toFixed(2)}" fill="${master}" font-size="${(fs * 0.62).toFixed(2)}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`;
+ } else {
+ const a1 = proj(idealW / 2, -0.05, zPlane), a2 = proj(idealW / 2, idealH + 0.05, zPlane);
+ const b1 = proj(-0.05, idealH / 2, zPlane), b2 = proj(idealW + 0.05, idealH / 2, zPlane);
+ maestro = `<line x1="${a1.x.toFixed(2)}" y1="${a1.y.toFixed(2)}" x2="${a2.x.toFixed(2)}" y2="${a2.y.toFixed(2)}" stroke="${master}" stroke-width="${(sw * 0.9).toFixed(2)}" stroke-dasharray="${(sw * 2.5).toFixed(2)} ${(sw * 2).toFixed(2)}"/>
+ <line x1="${b1.x.toFixed(2)}" y1="${b1.y.toFixed(2)}" x2="${b2.x.toFixed(2)}" y2="${b2.y.toFixed(2)}" stroke="${master}" stroke-width="${(sw * 0.9).toFixed(2)}" stroke-dasharray="${(sw * 2.5).toFixed(2)} ${(sw * 2).toFixed(2)}"/>`;
+ }
+
+ // 3D Luminaires in Plafon mode
  let lumSvg = '';
  if (mode === 'plafon' && lightGrid && lightGrid.count > 0) {
- const r = maxSpan * 0.032;
+ const r = pSpan * 0.028;
  lightGrid.points.forEach((pt) => {
- lumSvg += drawLuminaireSymbolSVG(pt.x, pt.y, lumType, r, '#FDE68A', master, sw);
+ const pp = proj(pt.x, pt.y, zPlane);
+ lumSvg += drawLuminaire3DSVG(pp.x, pp.y, lumType, r, '#FDE68A', master, sw);
  });
- // Cota distancia entre focos X y muro al primer eje X
  const p0 = lightGrid.points[0];
  if (p0) {
- const dimY = -(idealH * 0.08 + p0.y * 0.35);
- lumSvg += `<line x1="0" y1="${(-p0.y).toFixed(2)}" x2="${p0.x.toFixed(2)}" y2="${(-p0.y).toFixed(2)}" stroke="#F59E0B" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 1.6} ${sw * 1.2}"/>`;
- lumSvg += `<text x="${(p0.x / 2).toFixed(2)}" y="${(-p0.y - fs * 0.45).toFixed(2)}" fill="#F59E0B" font-size="${fs * 0.66}" font-weight="bold" text-anchor="middle">${dispLen(p0.x)}</text>`;
+ const pp0 = proj(p0.x, p0.y, zPlane);
+ const wallL = proj(0, p0.y, zPlane);
+ lumSvg += `<line x1="${wallL.x.toFixed(2)}" y1="${wallL.y.toFixed(2)}" x2="${pp0.x.toFixed(2)}" y2="${pp0.y.toFixed(2)}" stroke="#F59E0B" stroke-width="${(sw * 0.9).toFixed(2)}" stroke-dasharray="${(sw * 1.6).toFixed(2)} ${(sw * 1.1).toFixed(2)}"/>`;
+ lumSvg += `<text x="${((wallL.x + pp0.x) / 2).toFixed(2)}" y="${((wallL.y + pp0.y) / 2 - fs * 0.35).toFixed(2)}" fill="#F59E0B" font-size="${(fs * 0.56).toFixed(2)}" font-weight="bold" text-anchor="middle">${dispLen(p0.x)}</text>`;
  if (lightGrid.cols > 1 && lightGrid.dx > 0) {
- const xNext = p0.x + lightGrid.dx;
- lumSvg += `<line x1="${p0.x.toFixed(2)}" y1="${(-p0.y).toFixed(2)}" x2="${xNext.toFixed(2)}" y2="${(-p0.y).toFixed(2)}" stroke="${master}" stroke-width="${sw * 0.95}"/>`;
- lumSvg += `<text x="${((p0.x + xNext) / 2).toFixed(2)}" y="${(-p0.y - fs * 0.45).toFixed(2)}" fill="${master}" font-size="${fs * 0.66}" font-weight="bold" text-anchor="middle">↔ ${dispLen(lightGrid.dx)}</text>`;
+ const pNext = proj(p0.x + lightGrid.dx, p0.y, zPlane);
+ lumSvg += `<line x1="${pp0.x.toFixed(2)}" y1="${pp0.y.toFixed(2)}" x2="${pNext.x.toFixed(2)}" y2="${pNext.y.toFixed(2)}" stroke="${master}" stroke-width="${(sw * 0.95).toFixed(2)}"/>`;
+ lumSvg += `<text x="${((pp0.x + pNext.x) / 2).toFixed(2)}" y="${((pp0.y + pNext.y) / 2 - fs * 0.4).toFixed(2)}" fill="${master}" font-size="${(fs * 0.56).toFixed(2)}" font-weight="bold" text-anchor="middle">↔ ${dispLen(lightGrid.dx)}</text>`;
  }
- if (lightGrid.rows > 1 && lightGrid.dy > 0) {
- const yNext = p0.y + lightGrid.dy;
- lumSvg += `<line x1="${p0.x.toFixed(2)}" y1="${(-p0.y).toFixed(2)}" x2="${p0.x.toFixed(2)}" y2="${(-yNext).toFixed(2)}" stroke="${master}" stroke-width="${sw * 0.95}"/>`;
- lumSvg += `<text x="${(p0.x + fs * 0.4).toFixed(2)}" y="${(-(p0.y + yNext) / 2).toFixed(2)}" fill="${master}" font-size="${fs * 0.66}" font-weight="bold" text-anchor="start">↕ ${dispLen(lightGrid.dy)}</text>`;
- }
- // Margen desde muro inferior al primer eje
- lumSvg += `<line x1="${p0.x.toFixed(2)}" y1="0" x2="${p0.x.toFixed(2)}" y2="${(-p0.y).toFixed(2)}" stroke="#F59E0B" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 1.6} ${sw * 1.2}"/>`;
- lumSvg += `<text x="${(p0.x + fs * 0.35).toFixed(2)}" y="${(-p0.y / 2 + fs * 0.25).toFixed(2)}" fill="#F59E0B" font-size="${fs * 0.64}" font-weight="bold" text-anchor="start">${dispLen(p0.y)}</text>`;
- void dimY;
  }
  }
 
- // Esquina crítica con etiqueta posicionada para NO salirse nunca de los bordes
+ // Critical corner callout in 3D
  const crit = geom.criticalCorner;
- const cx = (minX + maxX) / 2;
- const cy = (minY + maxY) / 2;
- const pushX = crit.x >= cx ? -fs * 0.6 : fs * 0.6;
- const pushY = crit.y >= cy ? fs * 1.35 : -fs * 0.95;
- const anchor = crit.x >= cx ? 'end' : 'start';
-
+ const pCrit = proj(crit.x, crit.y, zPlane);
+ const pCenter = proj(cx, cy, zPlane);
+ const anchor = pCrit.x >= pCenter.x ? 'start' : 'end';
+ const dxC = pCrit.x >= pCenter.x ? fs * 0.75 : -fs * 0.75;
  const critBadge = geom.descuadreMaxCm > 0.05
- ? `<circle cx="${crit.x.toFixed(2)}" cy="${(-crit.y).toFixed(2)}" r="${(sw * 4.5).toFixed(2)}" fill="#EF4444" fill-opacity="0.28" stroke="#EF4444" stroke-width="${sw * 1.2}"/>
- <text x="${(crit.x + pushX).toFixed(2)}" y="${(-crit.y + pushY).toFixed(2)}" fill="#EF4444" font-size="${fs * 0.78}" font-weight="bold" text-anchor="${anchor}">${fmt(crit.angleDeg, 1)}° (${dispSmall(crit.devCm, 1)})</text>`
- : `<text x="${(pts[0].x + fs * 0.35).toFixed(2)}" y="${(-fs * 0.35).toFixed(2)}" fill="#10B981" font-size="${fs * 0.72}" font-weight="bold" text-anchor="start">90.0°</text>`;
+ ? `<ellipse cx="${pCrit.x.toFixed(2)}" cy="${pCrit.y.toFixed(2)}" rx="${(sw * 4.8).toFixed(2)}" ry="${(sw * 2.8).toFixed(2)}" fill="#EF4444" fill-opacity="0.28" stroke="#EF4444" stroke-width="${(sw * 1.2).toFixed(2)}"/>
+ <text x="${(pCrit.x + dxC).toFixed(2)}" y="${(pCrit.y - fs * 0.55).toFixed(2)}" fill="#EF4444" font-size="${(fs * 0.68).toFixed(2)}" font-weight="bold" text-anchor="${anchor}">${fmt(crit.angleDeg, 1)}° (${dispSmall(crit.devCm, 1)})</text>`
+ : `<text x="${(polyTopPts[0].x + fs * 0.4).toFixed(2)}" y="${(polyTopPts[0].y - fs * 0.35).toFixed(2)}" fill="#10B981" font-size="${(fs * 0.65).toFixed(2)}" font-weight="bold">90.0°</text>`;
 
- const maestro = mode === 'piso'
- ? `<line x1="${(minX - 0.05).toFixed(2)}" y1="${(-minY + fs * 1.05).toFixed(2)}" x2="${(maxX + 0.05).toFixed(2)}" y2="${(-minY + fs * 1.05).toFixed(2)}" stroke="${master}" stroke-width="${sw * 1.05}" stroke-dasharray="${sw * 3} ${sw * 2}"/><text x="${(idealW / 2).toFixed(2)}" y="${(-minY + fs * 0.8).toFixed(2)}" fill="${master}" font-size="${fs * 0.68}" text-anchor="middle" font-weight="bold">HILO MAESTRO</text>`
- : `<line x1="${(idealW / 2).toFixed(2)}" y1="${(-idealH - 0.06).toFixed(2)}" x2="${(idealW / 2).toFixed(2)}" y2="0.06" stroke="${master}" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/><line x1="-0.06" y1="${(-idealH / 2).toFixed(2)}" x2="${(idealW + 0.06).toFixed(2)}" y2="${(-idealH / 2).toFixed(2)}" stroke="${master}" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>`;
+ // Midpoint dimension labels along 4 extruded edges
+ const midFrente = proj(geom.sides.frente / 2, 0, zPlane - slabT * 0.5);
+ const midFondo = proj((pts[2].x + pts[3].x) / 2, (pts[2].y + pts[3].y) / 2, mode === 'piso' ? wallH + fs * 0.25 : zPlane + fs * 0.2);
+ const midIzq = proj(minX, idealH / 2, mode === 'piso' ? wallH * 0.5 : zPlane);
+ const midDer = proj(maxX, idealH / 2, zPlane - slabT * 0.3);
 
  const titleText = titleOverride || (mode === 'piso'
- ? 'VISTA SUPERIOR DE PISO'
- : `VISTA SUPERIOR DE TECHO / PLAFÓN${lightGrid && lightGrid.count ? ` · ${lightGrid.count} × ${(LUM_CATALOG[lumType] || { short: 'Spot' }).short}` : ''}`);
+ ? 'PERSPECTIVA 3D DE PISO'
+ : `PERSPECTIVA 3D DE PLAFÓN${lightGrid && lightGrid.count ? ` · ${lightGrid.count} × ${(LUM_CATALOG[lumType] || { short: 'Spot' }).short}` : ''}`);
 
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
- <defs><clipPath id="${cid}"><polygon points="${poly}"/></clipPath></defs>
+ <defs>
+ <clipPath id="${cid}"><polygon points="${polyTopStr}"/></clipPath>
+ <linearGradient id="g3d_${cid}" x1="0" y1="0" x2="1" y2="1">
+ <stop offset="0%" stop-color="${slabTop}"/>
+ <stop offset="100%" stop-color="${light ? '#E2E8F0' : '#091221'}"/>
+ </linearGradient>
+ </defs>
  <rect x="${vbX.toFixed(2)}" y="${vbY.toFixed(2)}" width="${vbW.toFixed(2)}" height="${vbH.toFixed(2)}" fill="${bg}"/>
- <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.25).toFixed(2)}" fill="${accent}" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">${esc(titleText)}</text>
+ <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.25).toFixed(2)}" fill="${accent}" font-size="${(fs * 0.74).toFixed(2)}" font-weight="bold" text-anchor="middle">${esc(titleText)}</text>
+ ${floorRef}
+ ${cutawayWalls}
+ ${slabFaces.join('')}
+ <polygon points="${polyTopStr}" fill="url(#g3d_${cid})" stroke="${accent}" stroke-width="${(sw * 1.5).toFixed(2)}"/>
  <g clip-path="url(#${cid})">${gLines}${tapeteSvg}</g>
  ${diagSvg}
- <rect x="0" y="${(-idealH).toFixed(2)}" width="${idealW.toFixed(2)}" height="${idealH.toFixed(2)}" fill="none" stroke="#10B981" stroke-width="${sw * 0.95}" stroke-dasharray="${sw * 2.5} ${sw * 2}"/>
- <polygon points="${poly}" fill="none" stroke="${accent}" stroke-width="${sw * 1.6}"/>
+ <polygon points="${idealPoly}" fill="none" stroke="#10B981" stroke-width="${(sw * 0.95).toFixed(2)}" stroke-dasharray="${(sw * 2.5).toFixed(2)} ${(sw * 2).toFixed(2)}"/>
  ${maestro}
  ${lumSvg}
  ${critBadge}
- <!-- Cotas de los 4 lados -->
- <text x="${(geom.sides.frente / 2).toFixed(2)}" y="${(fs * (mode === 'piso' ? 2.5 : 1.55)).toFixed(2)}" fill="${txt}" font-size="${fs * 0.92}" text-anchor="middle" font-weight="bold">Frente: ${dispLen(geom.sides.frente)}</text>
- <text x="${((pts[2].x + pts[3].x) / 2).toFixed(2)}" y="${(-Math.max(pts[2].y, pts[3].y) - fs * 0.75).toFixed(2)}" fill="${txt}" font-size="${fs * 0.92}" text-anchor="middle" font-weight="bold">Fondo: ${dispLen(geom.sides.fondo)}</text>
- <text x="${(minX - fs * 0.65).toFixed(2)}" y="${(-idealH / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.85}" text-anchor="middle" font-weight="bold" transform="rotate(-90 ${(minX - fs * 0.65).toFixed(2)} ${(-idealH / 2).toFixed(2)})">Izq: ${dispLen(geom.sides.izq)}</text>
- <text x="${(maxX + fs * 0.95).toFixed(2)}" y="${(-idealH / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.85}" text-anchor="middle" font-weight="bold" transform="rotate(90 ${(maxX + fs * 0.95).toFixed(2)} ${(-idealH / 2).toFixed(2)})">Der: ${dispLen(geom.sides.der)}</text>
+ <!-- Cotas 3D -->
+ <text x="${midFrente.x.toFixed(2)}" y="${(midFrente.y + fs * 1.85).toFixed(2)}" fill="${txt}" font-size="${(fs * 0.76).toFixed(2)}" text-anchor="middle" font-weight="bold">Frente: ${dispLen(geom.sides.frente)}</text>
+ <text x="${midFondo.x.toFixed(2)}" y="${(midFondo.y - fs * 0.85).toFixed(2)}" fill="${txt}" font-size="${(fs * 0.76).toFixed(2)}" text-anchor="middle" font-weight="bold">Fondo: ${dispLen(geom.sides.fondo)}</text>
+ <text x="${(midIzq.x - fs * 1.15).toFixed(2)}" y="${midIzq.y.toFixed(2)}" fill="${txt}" font-size="${(fs * 0.72).toFixed(2)}" text-anchor="end" font-weight="bold">Izq: ${dispLen(geom.sides.izq)}</text>
+ <text x="${(midDer.x + fs * 1.05).toFixed(2)}" y="${midDer.y.toFixed(2)}" fill="${txt}" font-size="${(fs * 0.72).toFixed(2)}" text-anchor="start" font-weight="bold">Der: ${dispLen(geom.sides.der)}</text>
  </svg>`;
  }
 
- function renderMuroElevationSVG({ largo, alto, title = 'ALZADO DE MURO', studsSep = 0, medioAlto = 0, medioLabel = '', vanos = [], angulo = 90, light = false }) {
+ function renderMuroElevationSVG({ largo, alto, title = 'MURO 3D', studsSep = 0, medioAlto = 0, medioLabel = '', vanos = [], angulo = 90, light = false }) {
  const W = Math.max(0.5, largo || 4);
  const H = Math.max(0.5, alto || 2.6);
+ const D = Math.max(0.14, Math.min(0.32, Math.max(W, H) * 0.055));
  const maxSpan = Math.max(W, H);
- const padX = maxSpan * 0.28;
- const padTop = maxSpan * 0.28;
- const padBot = maxSpan * 0.26;
- const vbX = -padX, vbY = -padTop, vbW = W + padX * 2, vbH = H + padTop + padBot;
+ const proj = isoProjFactory(W / 2, D / 2, 0.8660254, 0.45);
+
+ const corners = [
+ proj(0, 0, 0), proj(W, 0, 0), proj(W, 0, H), proj(0, 0, H),
+ proj(0, D, 0), proj(W, D, 0), proj(W, D, H), proj(0, D, H)
+ ];
+ const xs = corners.map((p) => p.x), ys = corners.map((p) => p.y);
+ const minX = Math.min(...xs), maxX = Math.max(...xs);
+ const minY = Math.min(...ys), maxY = Math.max(...ys);
+ const span = Math.max(maxX - minX, maxY - minY, 1);
+ const padX = span * 0.24, padTop = span * 0.26, padBot = span * 0.24;
+ const vbX = minX - padX, vbY = minY - padTop;
+ const vbW = (maxX - minX) + padX * 2, vbH = (maxY - minY) + padTop + padBot;
+
  const bg = light ? '#FFFFFF' : '#070D19';
  const txt = light ? '#0F172A' : '#E2E8F0';
- const wallBg = light ? '#F8FAFC' : '#111C2E';
- const sw = maxSpan * 0.008;
- const fs = maxSpan * 0.045;
+ const wallFront = light ? '#F1F5F9' : '#132238';
+ const wallSide = light ? '#CBD5E1' : '#0C1728';
+ const wallTop = light ? '#E2E8F0' : '#1E324F';
+ const accent = '#D4AF37';
+ const sw = span * 0.008;
+ const fs = span * 0.044;
 
+ const frontPoly = isoPolyStr([[0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]], proj);
+ const topPoly = isoPolyStr([[0, 0, H], [W, 0, H], [W, D, H], [0, D, H]], proj);
+ const sidePoly = isoPolyStr([[W, 0, 0], [W, D, 0], [W, D, H], [W, 0, H]], proj);
+
+ // 3D studs and horizontal tracks (Tablaroca)
  let studsSvg = '';
  if (studsSep > 0) {
  const count = Math.ceil(W / studsSep);
  for (let k = 1; k < count; k++) {
  const sx = Math.min(W, k * studsSep);
- studsSvg += `<line x1="${sx.toFixed(2)}" y1="0" x2="${sx.toFixed(2)}" y2="${H.toFixed(2)}" stroke="#38BDF8" stroke-width="${sw * 0.9}" stroke-dasharray="${sw * 2} ${sw * 1.4}"/>`;
+ const pB = proj(sx, -0.005, 0), pT = proj(sx, -0.005, H);
+ studsSvg += `<line x1="${pB.x.toFixed(2)}" y1="${pB.y.toFixed(2)}" x2="${pT.x.toFixed(2)}" y2="${pT.y.toFixed(2)}" stroke="#38BDF8" stroke-width="${(sw * 0.9).toFixed(2)}" stroke-dasharray="${(sw * 2).toFixed(2)} ${(sw * 1.4).toFixed(2)}"/>`;
  }
- studsSvg += `<line x1="0" y1="${(sw * 1.5).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(sw * 1.5).toFixed(2)}" stroke="#D4AF37" stroke-width="${sw * 2.2}"/>`;
- studsSvg += `<line x1="0" y1="${(H - sw * 1.5).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(H - sw * 1.5).toFixed(2)}" stroke="#D4AF37" stroke-width="${sw * 2.2}"/>`;
+ const cB1 = proj(0, -0.01, 0.02), cB2 = proj(W, -0.01, 0.02);
+ const cT1 = proj(0, -0.01, H - 0.02), cT2 = proj(W, -0.01, H - 0.02);
+ studsSvg += `<line x1="${cB1.x.toFixed(2)}" y1="${cB1.y.toFixed(2)}" x2="${cB2.x.toFixed(2)}" y2="${cB2.y.toFixed(2)}" stroke="${accent}" stroke-width="${(sw * 2).toFixed(2)}"/>`;
+ studsSvg += `<line x1="${cT1.x.toFixed(2)}" y1="${cT1.y.toFixed(2)}" x2="${cT2.x.toFixed(2)}" y2="${cT2.y.toFixed(2)}" stroke="${accent}" stroke-width="${(sw * 2).toFixed(2)}"/>`;
  }
 
+ // 3D extruded medio muro / lambrín
  let medioSvg = '';
  if (medioAlto > 0) {
  const mh = Math.min(H, medioAlto);
- const my = H - mh;
- medioSvg = `<rect x="0" y="${my.toFixed(2)}" width="${W.toFixed(2)}" height="${mh.toFixed(2)}" fill="#D4AF37" fill-opacity="0.24" stroke="#D4AF37" stroke-width="${sw * 1.4}"/>`;
- for (let x = 0.25; x < W; x += 0.25) {
- medioSvg += `<line x1="${x.toFixed(2)}" y1="${my.toFixed(2)}" x2="${x.toFixed(2)}" y2="${H.toFixed(2)}" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="${sw * 0.55}"/>`;
+ const ext = D * 0.35;
+ const mFront = isoPolyStr([[0, -ext, 0], [W, -ext, 0], [W, -ext, mh], [0, -ext, mh]], proj);
+ const mTop = isoPolyStr([[0, -ext, mh], [W, -ext, mh], [W, 0, mh], [0, 0, mh]], proj);
+ const mSide = isoPolyStr([[W, -ext, 0], [W, 0, 0], [W, 0, mh], [W, -ext, mh]], proj);
+ medioSvg += `<polygon points="${mFront}" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="${(sw * 1.2).toFixed(2)}"/>`;
+ medioSvg += `<polygon points="${mTop}" fill="${accent}" fill-opacity="0.45" stroke="${accent}" stroke-width="${(sw * 0.9).toFixed(2)}"/>`;
+ medioSvg += `<polygon points="${mSide}" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="${(sw * 0.9).toFixed(2)}"/>`;
+ for (let x = 0.3; x < W; x += 0.3) {
+ const a = proj(x, -ext, 0), b = proj(x, -ext, mh);
+ medioSvg += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${accent}" stroke-opacity="0.45" stroke-width="${(sw * 0.55).toFixed(2)}"/>`;
  }
- medioSvg += `<text x="${(W / 2).toFixed(2)}" y="${(my + mh / 2 + fs * 0.25).toFixed(2)}" fill="${txt}" font-size="${fs * 0.72}" text-anchor="middle" font-weight="bold">${esc(medioLabel || 'MEDIO MURO')} (${dispLen(mh)})</text>`;
- // Cota derecha medio muro
- medioSvg += `<line x1="${(W + fs * 0.55).toFixed(2)}" y1="${my.toFixed(2)}" x2="${(W + fs * 0.55).toFixed(2)}" y2="${H.toFixed(2)}" stroke="#D4AF37" stroke-width="${sw}"/>`;
- medioSvg += `<text x="${(W + fs * 1.2).toFixed(2)}" y="${(my + mh / 2).toFixed(2)}" fill="#D4AF37" font-size="${fs * 0.68}" font-weight="bold" text-anchor="middle" transform="rotate(90 ${(W + fs * 1.2).toFixed(2)} ${(my + mh / 2).toFixed(2)})">${dispLen(mh)}</text>`;
+ const mc = proj(W / 2, -ext, mh / 2);
+ medioSvg += `<text x="${mc.x.toFixed(2)}" y="${mc.y.toFixed(2)}" fill="${txt}" font-size="${(fs * 0.62).toFixed(2)}" text-anchor="middle" font-weight="bold">${esc(medioLabel || 'MEDIO MURO')} (${dispLen(mh)})</text>`;
  }
 
+ // 3D recessed vanos (doors & windows)
  let vanosSvg = '';
  if (vanos && vanos.length) {
  let cursor = W * 0.12;
  vanos.slice(0, 4).forEach((v) => {
  const vw = Math.min(v.ancho || 0.9, W * 0.35);
  const vh = Math.min(v.alto || 1.2, H * 0.85);
- const vy = v.tipo === 'puerta' ? H - vh : Math.max(0.15, (H - vh) * 0.45);
+ const z0 = v.tipo === 'puerta' ? 0 : Math.max(0.2, (H - vh) * 0.45);
  if (cursor + vw <= W * 0.94) {
- vanosSvg += `<rect x="${cursor.toFixed(2)}" y="${vy.toFixed(2)}" width="${vw.toFixed(2)}" height="${vh.toFixed(2)}" fill="${bg}" stroke="#38BDF8" stroke-width="${sw * 1.3}" stroke-dasharray="${sw * 2} ${sw * 1.2}"/>`;
- vanosSvg += `<text x="${(cursor + vw / 2).toFixed(2)}" y="${(vy + vh / 2 + fs * 0.25).toFixed(2)}" fill="#38BDF8" font-size="${fs * 0.56}" text-anchor="middle" font-weight="bold">${esc(v.tipo === 'puerta' ? 'P' : 'V')} ${dispLen(v.ancho || 0, 1)}×${dispLen(v.alto || 0, 1)}</text>`;
+ const vFace = isoPolyStr([[cursor, -0.01, z0], [cursor + vw, -0.01, z0], [cursor + vw, -0.01, z0 + vh], [cursor, -0.01, z0 + vh]], proj);
+ const vReveal = isoPolyStr([[cursor, -0.01, z0], [cursor, D * 0.6, z0], [cursor, D * 0.6, z0 + vh], [cursor, -0.01, z0 + vh]], proj);
+ const vc = proj(cursor + vw / 2, -0.01, z0 + vh / 2);
+ vanosSvg += `<polygon points="${vFace}" fill="${bg}" stroke="#38BDF8" stroke-width="${(sw * 1.2).toFixed(2)}"/>`;
+ vanosSvg += `<polygon points="${vReveal}" fill="${wallSide}" stroke="#38BDF8" stroke-width="${(sw * 0.8).toFixed(2)}"/>`;
+ vanosSvg += `<text x="${vc.x.toFixed(2)}" y="${vc.y.toFixed(2)}" fill="#38BDF8" font-size="${(fs * 0.5).toFixed(2)}" text-anchor="middle" font-weight="bold">${esc(v.tipo === 'puerta' ? 'P' : 'V')} ${dispLen(v.ancho || 0, 1)}×${dispLen(v.alto || 0, 1)}</text>`;
  cursor += vw + W * 0.08;
  }
  });
  }
 
+ const midLargo = proj(W / 2, 0, -0.05);
+ const midAlto = proj(0, 0, H / 2);
+ const pAng = proj(W, D / 2, H);
  const angBadge = angulo !== undefined && Math.abs(angulo - 90) > 0.05
- ? `<text x="${(W - fs * 0.2).toFixed(2)}" y="${(-fs * 0.45).toFixed(2)}" fill="#F59E0B" font-size="${fs * 0.72}" text-anchor="end" font-weight="bold">Áng. ${fmt(angulo, 1)}°</text>`
+ ? `<text x="${pAng.x.toFixed(2)}" y="${(pAng.y - fs * 0.7).toFixed(2)}" fill="#F59E0B" font-size="${(fs * 0.68).toFixed(2)}" text-anchor="middle" font-weight="bold">Áng. ${fmt(angulo, 1)}°</text>`
  : '';
 
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
  <rect x="${vbX.toFixed(2)}" y="${vbY.toFixed(2)}" width="${vbW.toFixed(2)}" height="${vbH.toFixed(2)}" fill="${bg}"/>
- <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.2).toFixed(2)}" fill="#D4AF37" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">${esc(title)}</text>
- <rect x="0" y="0" width="${W.toFixed(2)}" height="${H.toFixed(2)}" fill="${wallBg}" stroke="${txt}" stroke-width="${sw * 1.5}"/>
+ <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.25).toFixed(2)}" fill="${accent}" font-size="${(fs * 0.76).toFixed(2)}" font-weight="bold" text-anchor="middle">${esc(title)}</text>
+ <polygon points="${frontPoly}" fill="${wallFront}" stroke="${accent}" stroke-width="${(sw * 1.35).toFixed(2)}"/>
+ <polygon points="${sidePoly}" fill="${wallSide}" stroke="${accent}" stroke-width="${(sw * 1.15).toFixed(2)}"/>
+ <polygon points="${topPoly}" fill="${wallTop}" stroke="${accent}" stroke-width="${(sw * 1.15).toFixed(2)}"/>
  ${studsSvg}${medioSvg}${vanosSvg}${angBadge}
- <!-- Cota Largo -->
- <line x1="0" y1="${(H + fs * 0.65).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(H + fs * 0.65).toFixed(2)}" stroke="${txt}" stroke-width="${sw * 0.9}"/>
- <text x="${(W / 2).toFixed(2)}" y="${(H + fs * 1.65).toFixed(2)}" fill="${txt}" font-size="${fs * 0.92}" font-weight="bold" text-anchor="middle">Largo: ${dispLen(W)}</text>
- <!-- Cota Altura -->
- <line x1="${(-fs * 0.6).toFixed(2)}" y1="0" x2="${(-fs * 0.6).toFixed(2)}" y2="${H.toFixed(2)}" stroke="${txt}" stroke-width="${sw * 0.9}"/>
- <text x="${(-fs * 1.15).toFixed(2)}" y="${(H / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.88}" font-weight="bold" text-anchor="middle" transform="rotate(-90 ${(-fs * 1.15).toFixed(2)} ${(H / 2).toFixed(2)})">Alto: ${dispLen(H)}</text>
+ <text x="${midLargo.x.toFixed(2)}" y="${(midLargo.y + fs * 1.45).toFixed(2)}" fill="${txt}" font-size="${(fs * 0.78).toFixed(2)}" font-weight="bold" text-anchor="middle">Largo: ${dispLen(W)}</text>
+ <text x="${(midAlto.x - fs * 0.95).toFixed(2)}" y="${midAlto.y.toFixed(2)}" fill="${txt}" font-size="${(fs * 0.76).toFixed(2)}" font-weight="bold" text-anchor="end">Alto: ${dispLen(H)}</text>
  </svg>`;
  }
 
- function renderCuartoPlanSVG({ ancho, largo, altura = 0, title = 'PLANTA DE CUARTO', light = false }) {
+ function renderCuartoPlanSVG({ ancho, largo, altura = 0, title = 'CUARTO 3D', light = false }) {
  const W = Math.max(0.5, ancho || 4);
  const L = Math.max(0.5, largo || 3.5);
- const maxSpan = Math.max(W, L);
- const pad = maxSpan * 0.30;
- const vbX = -pad, vbY = -pad, vbW = W + pad * 2, vbH = L + pad * 2;
+ const H = Math.max(1.8, altura || 2.6);
+ const wt = Math.max(0.1, Math.min(0.24, Math.max(W, L) * 0.04));
+ const proj = isoProjFactory(W / 2, L / 2, 0.8660254, 0.48);
+
+ const pts3 = [
+ proj(0, 0, 0), proj(W, 0, 0), proj(W, L, 0), proj(0, L, 0),
+ proj(0, 0, H), proj(W, 0, H), proj(0, L, H)
+ ];
+ const xs = pts3.map((p) => p.x), ys = pts3.map((p) => p.y);
+ const minX = Math.min(...xs), maxX = Math.max(...xs);
+ const minY = Math.min(...ys), maxY = Math.max(...ys);
+ const span = Math.max(maxX - minX, maxY - minY, 1);
+ const pad = span * 0.24;
+ const vbX = minX - pad, vbY = minY - pad * 1.15;
+ const vbW = (maxX - minX) + pad * 2, vbH = (maxY - minY) + pad * 2.1;
+
  const bg = light ? '#FFFFFF' : '#070D19';
  const txt = light ? '#0F172A' : '#E2E8F0';
- const sw = maxSpan * 0.01;
- const fs = maxSpan * 0.045;
+ const accent = '#D4AF37';
+ const sw = span * 0.008;
+ const fs = span * 0.044;
+
+ const floorPoly = isoPolyStr([[0, 0, 0], [W, 0, 0], [W, L, 0], [0, L, 0]], proj);
+ const wallBack = isoPolyStr([[0, L, 0], [W, L, 0], [W, L, H], [0, L, H]], proj);
+ const wallLeft = isoPolyStr([[0, 0, 0], [0, L, 0], [0, L, H], [0, 0, H]], proj);
+ const capBack = isoPolyStr([[0, L, H], [W, L, H], [W, L + wt, H], [0, L + wt, H]], proj);
+ const capLeft = isoPolyStr([[0, 0, H], [0, L, H], [-wt, L, H], [-wt, 0, H]], proj);
+ const centerFloor = proj(W / 2, L / 2, 0);
+ const lblW = proj(W / 2, 0, 0);
+ const lblL = proj(W, L / 2, 0);
+ const lblH = proj(0, 0, H / 2);
+
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
  <rect x="${vbX.toFixed(2)}" y="${vbY.toFixed(2)}" width="${vbW.toFixed(2)}" height="${vbH.toFixed(2)}" fill="${bg}"/>
- <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.2).toFixed(2)}" fill="#D4AF37" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">${esc(title)}</text>
- <rect x="0" y="0" width="${W.toFixed(2)}" height="${L.toFixed(2)}" fill="${light ? '#F8FAFC' : '#111C2E'}" stroke="#D4AF37" stroke-width="${sw * 2.2}"/>
- <rect x="${(sw * 2.2).toFixed(2)}" y="${(sw * 2.2).toFixed(2)}" width="${(W - sw * 4.4).toFixed(2)}" height="${(L - sw * 4.4).toFixed(2)}" fill="none" stroke="#38BDF8" stroke-width="${sw * 0.7}" stroke-dasharray="${sw * 2} ${sw * 2}"/>
- <text x="${(W / 2).toFixed(2)}" y="${(L / 2 - (altura ? fs * 0.25 : 0)).toFixed(2)}" fill="${txt}" font-size="${fs * 0.85}" font-weight="bold" text-anchor="middle">Área: ${dispArea(W * L)}</text>
- ${altura > 0 ? `<text x="${(W / 2).toFixed(2)}" y="${(L / 2 + fs * 0.85).toFixed(2)}" fill="#38BDF8" font-size="${fs * 0.78}" font-weight="bold" text-anchor="middle">Altura: ${dispLen(altura)}</text>` : ''}
- <text x="${(W / 2).toFixed(2)}" y="${(L + fs * 1.45).toFixed(2)}" fill="${txt}" font-size="${fs * 0.9}" font-weight="bold" text-anchor="middle">Ancho: ${dispLen(W)}</text>
- <text x="${(-fs * 0.85).toFixed(2)}" y="${(L / 2).toFixed(2)}" fill="${txt}" font-size="${fs * 0.9}" font-weight="bold" text-anchor="middle" transform="rotate(-90 ${(-fs * 0.85).toFixed(2)} ${(L / 2).toFixed(2)})">Largo: ${dispLen(L)}</text>
+ <text x="${(vbX + vbW / 2).toFixed(2)}" y="${(vbY + fs * 1.25).toFixed(2)}" fill="${accent}" font-size="${(fs * 0.76).toFixed(2)}" font-weight="bold" text-anchor="middle">${esc(title)}</text>
+ <polygon points="${floorPoly}" fill="${light ? '#E2E8F0' : '#0F1C2E'}" stroke="${accent}" stroke-width="${(sw * 1.4).toFixed(2)}"/>
+ <polygon points="${wallBack}" fill="${light ? '#F1F5F9' : '#16263D'}" stroke="${accent}" stroke-width="${(sw * 1.1).toFixed(2)}"/>
+ <polygon points="${wallLeft}" fill="${light ? '#CBD5E1' : '#0F1C30'}" stroke="${accent}" stroke-width="${(sw * 1.1).toFixed(2)}"/>
+ <polygon points="${capBack}" fill="${light ? '#E2E8F0' : '#1F3350'}" stroke="${accent}" stroke-width="${(sw * 0.85).toFixed(2)}"/>
+ <polygon points="${capLeft}" fill="${light ? '#CBD5E1' : '#182940'}" stroke="${accent}" stroke-width="${(sw * 0.85).toFixed(2)}"/>
+ <text x="${centerFloor.x.toFixed(2)}" y="${centerFloor.y.toFixed(2)}" fill="${txt}" font-size="${(fs * 0.76).toFixed(2)}" font-weight="bold" text-anchor="middle">Área: ${dispArea(W * L)}</text>
+ ${altura > 0 ? `<text x="${(lblH.x - fs * 0.6).toFixed(2)}" y="${lblH.y.toFixed(2)}" fill="#38BDF8" font-size="${(fs * 0.68).toFixed(2)}" font-weight="bold" text-anchor="end">H: ${dispLen(altura)}</text>` : ''}
+ <text x="${lblW.x.toFixed(2)}" y="${(lblW.y + fs * 1.25).toFixed(2)}" fill="${txt}" font-size="${(fs * 0.72).toFixed(2)}" font-weight="bold" text-anchor="middle">Ancho: ${dispLen(W)}</text>
+ <text x="${(lblL.x + fs * 0.7).toFixed(2)}" y="${(lblL.y + fs * 0.9).toFixed(2)}" fill="${txt}" font-size="${(fs * 0.72).toFixed(2)}" font-weight="bold" text-anchor="start">Largo: ${dispLen(L)}</text>
  </svg>`;
  }
 
- function renderColumnaSVG({ tipo = 'cuadrada', a = 0.35, b = 0.35, d = 0.4, alto = 2.8, cant = 1, label = 'COLUMNA', light = false }) {
+ function renderColumnaSVG({ tipo = 'cuadrada', a = 0.35, b = 0.35, d = 0.4, alto = 2.8, cant = 1, label = 'COLUMNA 3D', light = false }) {
  const bg = light ? '#FFFFFF' : '#070D19';
  const txt = light ? '#0F172A' : '#E2E8F0';
- const secFill = light ? '#E2E8F0' : '#1E293B';
+ const faceA = light ? '#E2E8F0' : '#1E2F47';
+ const faceB = light ? '#CBD5E1' : '#122033';
+ const faceTop = light ? '#F8FAFC' : '#2A4060';
+ const accent = '#D4AF37';
+
+ const isRed = tipo === 'redonda';
+ const col3d = isRed
+ ? `
+ <!-- Sombra -->
+ <ellipse cx="122" cy="216" rx="44" ry="14" fill="#000000" fill-opacity="0.25"/>
+ <!-- Cilindro 3D -->
+ <path d="M84,68 L84,208 A38,14 0 0,0 160,208 L160,68 Z" fill="url(#cylGrad)" stroke="${accent}" stroke-width="2"/>
+ <ellipse cx="122" cy="68" rx="38" ry="14" fill="${faceTop}" stroke="${accent}" stroke-width="2"/>
+ <line x1="60" y1="68" x2="60" y2="208" stroke="${txt}" stroke-width="1.4"/>
+ <text x="46" y="142" fill="${txt}" font-size="11.5" font-weight="bold" text-anchor="middle" transform="rotate(-90 46 142)">H: ${dispLen(alto)}</text>
+ <text x="122" y="242" fill="#38BDF8" font-size="11.5" font-weight="bold" text-anchor="middle">Columna 3D</text>
+ <!-- Sección transversal 3D -->
+ <ellipse cx="305" cy="140" rx="48" ry="30" fill="${faceA}" stroke="#38BDF8" stroke-width="2.4"/>
+ <path d="M257,140 L257,156 A48,30 0 0,0 353,156 L353,140 Z" fill="${faceB}" stroke="#38BDF8" stroke-width="1.8"/>
+ <line x1="257" y1="140" x2="353" y2="140" stroke="${accent}" stroke-width="1.6" stroke-dasharray="4 3"/>
+ <text x="305" y="130" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle">Ø ${dispLen(d)}</text>
+ <text x="305" y="218" fill="#38BDF8" font-size="11.5" font-weight="bold" text-anchor="middle">Sección 3D</text>
+ `
+ : `
+ <!-- Sombra -->
+ <polygon points="90,214 132,198 172,214 130,230" fill="#000000" fill-opacity="0.25"/>
+ <!-- Prisma rectangular 3D -->
+ <polygon points="88,78 124,96 124,218 88,200" fill="${faceB}" stroke="${accent}" stroke-width="2"/>
+ <polygon points="124,96 160,78 160,200 124,218" fill="${faceA}" stroke="${accent}" stroke-width="2"/>
+ <polygon points="88,78 124,60 160,78 124,96" fill="${faceTop}" stroke="${accent}" stroke-width="2"/>
+ <line x1="66" y1="78" x2="66" y2="200" stroke="${txt}" stroke-width="1.4"/>
+ <text x="50" y="142" fill="${txt}" font-size="11.5" font-weight="bold" text-anchor="middle" transform="rotate(-90 50 142)">H: ${dispLen(alto)}</text>
+ <text x="124" y="242" fill="#38BDF8" font-size="11.5" font-weight="bold" text-anchor="middle">Columna 3D</text>
+ <!-- Sección transversal isométrica 3D -->
+ <polygon points="260,130 305,104 350,130 305,156" fill="${faceTop}" stroke="#38BDF8" stroke-width="2.2"/>
+ <polygon points="260,130 305,156 305,176 260,150" fill="${faceB}" stroke="#38BDF8" stroke-width="1.8"/>
+ <polygon points="305,156 350,130 350,150 305,176" fill="${faceA}" stroke="#38BDF8" stroke-width="1.8"/>
+ <text x="275" y="176" fill="${txt}" font-size="11.5" font-weight="bold" text-anchor="end">${dispLen(a)}</text>
+ <text x="335" y="176" fill="${txt}" font-size="11.5" font-weight="bold" text-anchor="start">${dispLen(b)}</text>
+ <text x="305" y="218" fill="#38BDF8" font-size="11.5" font-weight="bold" text-anchor="middle">Sección 3D</text>
+ `;
+
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260">
+ <defs>
+ <linearGradient id="cylGrad" x1="0" y1="0" x2="1" y2="0">
+ <stop offset="0%" stop-color="${faceB}"/>
+ <stop offset="45%" stop-color="${faceA}"/>
+ <stop offset="100%" stop-color="${faceB}"/>
+ </linearGradient>
+ </defs>
  <rect width="420" height="260" fill="${bg}"/>
- <text x="210" y="26" fill="#D4AF37" font-size="14" font-weight="bold" text-anchor="middle">${esc(label)} (×${cant})</text>
- <!-- Alzado columna -->
- <rect x="85" y="55" width="60" height="150" fill="${secFill}" stroke="#D4AF37" stroke-width="2.5"/>
- <line x1="65" y1="55" x2="65" y2="205" stroke="${txt}" stroke-width="1.5"/>
- <text x="48" y="130" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle" transform="rotate(-90 48 130)">H: ${dispLen(alto)}</text>
- <text x="115" y="226" fill="#38BDF8" font-size="12" font-weight="bold" text-anchor="middle">Alzado</text>
- <!-- Sección transversal -->
- ${tipo === 'redonda'
- ? `<circle cx="300" cy="130" r="46" fill="${secFill}" stroke="#38BDF8" stroke-width="2.5"/><line x1="254" y1="130" x2="346" y2="130" stroke="#D4AF37" stroke-width="1.5" stroke-dasharray="4 3"/><text x="300" y="122" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle">Ø ${dispLen(d)}</text>`
- : `<rect x="255" y="85" width="90" height="90" fill="${secFill}" stroke="#38BDF8" stroke-width="2.5"/><text x="300" y="196" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle">${dispLen(a)}</text><text x="358" y="130" fill="${txt}" font-size="12" font-weight="bold" text-anchor="middle" transform="rotate(90 358 130)">${dispLen(b)}</text>`}
- <text x="300" y="226" fill="#38BDF8" font-size="12" font-weight="bold" text-anchor="middle">Sección</text>
+ <text x="210" y="26" fill="${accent}" font-size="14" font-weight="bold" text-anchor="middle">${esc(label)} (×${cant})</text>
+ ${col3d}
  </svg>`;
  }
 
@@ -2180,7 +2457,11 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('plaf-izq').value = (h.inputs.i * f).toFixed(2); $('plaf-der').value = (h.inputs.d * f).toFixed(2);
  $('plaf-d1').value = (h.inputs.d1 * f).toFixed(2); $('plaf-d2').value = (h.inputs.d2 * f).toFixed(2);
  $('plaf-sistema').value = h.inputs.sis; $('plaf-bastidor').value = h.inputs.bast;
- if (typeof h.inputs.lumCount === 'number' && $('plaf-lum-cantidad')) $('plaf-lum-cantidad').value = h.inputs.lumCount;
+ if (typeof h.inputs.lumCount === 'number') {
+ if ($('plaf-lum-cantidad')) $('plaf-lum-cantidad').value = h.inputs.lumCount;
+ if ($('plaf-spot-cantidad')) $('plaf-spot-cantidad').value = h.result?.spotCount ?? h.inputs.lumCount;
+ if ($('plaf-lampara-cantidad')) $('plaf-lampara-cantidad').value = h.result?.lamparaCount ?? 0;
+ }
  if (h.inputs.lumType) selectLuminaireCard('plaf-lum-catalogo', h.inputs.lumType, 'plaf');
  navTo('view-plafon'); switchSubtab('plafon', 'plafon-calc'); calculatePlafon(false);
  } else if (h.module === 'tablaroca_muro') {
