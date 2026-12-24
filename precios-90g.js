@@ -245,12 +245,40 @@
     currencySign.className = 'precios-seccion-90g__currency';
     currencySign.setAttribute('aria-hidden', 'true');
     currencySign.textContent = '$';
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'precios-save-icon-btn';
+    saveBtn.title = 'Guardar precio';
+    saveBtn.setAttribute('aria-label', 'Guardar ' + field.label);
+    saveBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+
+    saveBtn.addEventListener('click', function () {
+      var patch = {};
+      patch[field.id] = input.value;
+      writeSectionRaw(section.id, patch);
+      emitUpdate(section.id, field.id, input.value);
+      if (statusNote) statusNote.textContent = 'Guardado: ' + field.label;
+      var origHtml = saveBtn.innerHTML;
+      saveBtn.classList.add('saved-flash');
+      saveBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      window.clearTimeout(saveBtn._90gT);
+      saveBtn._90gT = window.setTimeout(function () {
+        saveBtn.classList.remove('saved-flash');
+        saveBtn.innerHTML = origHtml;
+      }, 950);
+    });
+
     inputWrap.appendChild(currencySign);
     inputWrap.appendChild(input);
+    inputWrap.appendChild(saveBtn);
 
     wrap.appendChild(label);
     wrap.appendChild(inputWrap);
-    bindAutoSave(input, section, field.id, statusNote);
+    // Load saved value initially without replacing explicit button save
+    var savedInit = readSectionRaw(section.id);
+    if (savedInit[field.id] !== undefined && savedInit[field.id] !== '') {
+      input.value = savedInit[field.id];
+    }
     return wrap;
   }
 
@@ -267,7 +295,7 @@
 
     var statusNote = document.createElement('p');
     statusNote.className = 'precios-seccion-90g__nota';
-    statusNote.textContent = 'Precios editables (MXN) — autoguardado local.';
+    statusNote.textContent = 'Precios editables (MXN) — toca el ícono de guardar junto a cada precio.';
 
     /* Fila compacta principal: Precio de materiales + Precio de mano de obra */
     var summaryGrid = document.createElement('div');

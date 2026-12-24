@@ -370,6 +370,62 @@
       .zone-lbl { font-size: 9.5px; }
     }
 
+  
+    .price-row {
+      grid-template-columns: 1fr 100px 34px 34px !important;
+    }
+    .mat-row {
+      grid-template-columns: 1fr 90px 34px 34px !important;
+    }
+    .global-input-wrap {
+      display: grid;
+      grid-template-columns: 1fr 38px;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn-save-mini {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.16);
+      color: #34D399;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform 0.12s, background 0.15s, color 0.15s;
+    }
+    .btn-save-mini:active { transform: scale(0.92); }
+    .btn-save-mini.saved-flash {
+      background: #10B981 !important;
+      color: #0B101B !important;
+      border-color: #10B981 !important;
+    }
+    .global-input-wrap .btn-save-mini { width: 38px; height: 42px; }
+    .rpt-section-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0F172A;
+      margin: 12px 0 6px 0;
+      padding-bottom: 3px;
+      border-bottom: 1.5px solid #CBD5E1;
+    }
+    .rpt-subtotal-row td { background: #F8FAFC; font-weight: 700; }
+    .rpt-total-row td { background: #F1F5F9; font-weight: 800; font-size: 13px; border-top: 2px solid #0F172A; }
+    .rpt-footer {
+      margin-top: 14px;
+      border-top: 1px solid #CBD5E1;
+      padding-top: 8px;
+      text-align: center;
+      font-size: 11px;
+      color: #0F172A;
+    }
+    .rpt-footer span { display: block; color: #475569; margin-top: 2px; }
+    .rpt-client-box { background: #F8FAFC !important; }
+
   </style>
 </head>
 <body>
@@ -538,11 +594,11 @@
       <div class="grid-2" style="margin-bottom:10px;">
         <div class="field">
           <label for="pr-global-mo">Mano de obra global ($)</label>
-          <input type="number" step="0.01" min="0" id="pr-global-mo" placeholder="0.00">
+          <div class="global-input-wrap"><input type="number" step="0.01" min="0" id="pr-global-mo" placeholder="0.00"><button type="button" class="btn-save-mini" id="btn-save-global-mo" title="Guardar mano de obra global" aria-label="Guardar mano de obra global"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button></div>
         </div>
         <div class="field">
           <label for="pr-global-mat">Material global ($)</label>
-          <input type="number" step="0.01" min="0" id="pr-global-mat" placeholder="0.00">
+          <div class="global-input-wrap"><input type="number" step="0.01" min="0" id="pr-global-mat" placeholder="0.00"><button type="button" class="btn-save-mini" id="btn-save-global-mat" title="Guardar material global" aria-label="Guardar material global"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button></div>
         </div>
       </div>
 
@@ -562,7 +618,7 @@
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
-        <button type="button" class="btn btn-gold" id="btn-save-prices">Guardar precios</button>
+        <button type="button" class="btn btn-dark" id="btn-done-prices">Listo</button>
         <button type="button" class="btn btn-ghost" id="btn-reset-prices">Restablecer sección</button>
       </div>
     </div>
@@ -1242,6 +1298,7 @@
         <div class="price-row">
           <div><strong style="font-size:0.84rem;">${s.label}</strong> <span class="muted">(${s.unit})</span></div>
           <input type="number" step="0.01" min="0" data-psvc="${s.id}" value="${sp.services[s.id] || ''}" placeholder="$ 0.00">
+          <button type="button" class="btn-save-mini" data-save-svc="${s.id}" title="Guardar precio" aria-label="Guardar precio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button>
           <button type="button" class="mini-icon-btn" data-clr-svc="${s.id}" title="Borrar precio">&times;</button>
         </div>
       `).join('');
@@ -1253,6 +1310,7 @@
           <div class="mat-row">
             <div><strong style="font-size:0.84rem;">${m.name}</strong></div>
             <input type="number" step="0.01" min="0" data-pmat="${m.id}" value="${sp.materials[m.id] || ''}" placeholder="$ 0.00">
+            <button type="button" class="btn-save-mini" data-save-mat="${m.id}" title="Guardar material" aria-label="Guardar material"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button>
             <button type="button" class="mini-icon-btn" data-clr-mat="${m.id}" title="Borrar precio">&times;</button>
             <div class="mat-pres-line">
               <select data-pres="${m.id}">
@@ -1273,6 +1331,60 @@
         const mid = b.getAttribute('data-rst-pres');
         const m = ALL_MATERIALS.find(x => x.id === mid);
         if (m) document.querySelector(`[data-pres="${mid}"]`).value = m.pres[0];
+      }));
+
+      
+      function flashSaved(btn) {
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.classList.add('saved-flash');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        clearTimeout(btn._ft);
+        btn._ft = setTimeout(() => {
+          btn.classList.remove('saved-flash');
+          btn.innerHTML = orig;
+        }, 950);
+      }
+
+      const btnGMo = document.getElementById('btn-save-global-mo');
+      if (btnGMo) btnGMo.onclick = () => {
+        const v = parseFloat(document.getElementById('pr-global-mo').value) || 0;
+        getSecPrices(sec).globalMO = v;
+        savePrices();
+        renderItems();
+        flashSaved(btnGMo);
+        toast('Mano de obra global guardada.');
+      };
+      const btnGMat = document.getElementById('btn-save-global-mat');
+      if (btnGMat) btnGMat.onclick = () => {
+        const v = parseFloat(document.getElementById('pr-global-mat').value) || 0;
+        getSecPrices(sec).globalMat = v;
+        savePrices();
+        renderItems();
+        flashSaved(btnGMat);
+        toast('Material global guardado.');
+      };
+
+      document.querySelectorAll('[data-save-svc]').forEach(b => b.addEventListener('click', () => {
+        const sid = b.getAttribute('data-save-svc');
+        const inp = document.querySelector(`[data-psvc="${sid}"]`);
+        getSecPrices(sec).services[sid] = parseFloat(inp ? inp.value : 0) || 0;
+        savePrices();
+        renderItems();
+        flashSaved(b);
+        toast('Precio guardado.');
+      }));
+
+      document.querySelectorAll('[data-save-mat]').forEach(b => b.addEventListener('click', () => {
+        const mid = b.getAttribute('data-save-mat');
+        const inp = document.querySelector(`[data-pmat="${mid}"]`);
+        const sel = document.querySelector(`[data-pres="${mid}"]`);
+        const spCur = getSecPrices(sec);
+        spCur.materials[mid] = parseFloat(inp ? inp.value : 0) || 0;
+        if (sel) spCur.pres[mid] = sel.value;
+        savePrices();
+        flashSaved(b);
+        toast('Material guardado.');
       }));
 
       renderExtraMaterialsModal(sp.extraMaterials);
@@ -1367,14 +1479,14 @@
         t.usedSecs.forEach(s => {
           const d = t.bySec[s];
           const sp = getSecPrices(s);
-          body += `<h3 style="margin:10px 0 4px 0; color:#0F172A;">${SECTION_LABELS[s]}</h3>`;
+          body += `<h3 class="rpt-section-title">${SECTION_LABELS[s]}</h3>`;
           body += `<table class="sheet-table"><thead><tr><th>Zona</th><th>Trabajo</th><th class="num">Cant.</th><th class="num">P.U.</th><th class="num">Importe</th></tr></thead><tbody>`;
           d.items.forEach(it => {
             body += `<tr><td>${escHtml(it.zoneLabel)}</td><td>${escHtml(it.svcLabel)}${it.extras ? '<br><small>' + escHtml(it.extras) + '</small>' : ''}</td><td class="num">${it.qty.toFixed(it.unit === 'pza' ? 0 : 2)} ${escHtml(it.unit)}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(it.subtotal)}</td></tr>`;
           });
           if (d.gMO > 0) body += `<tr><td colspan="4">Mano de obra global (${SECTION_LABELS[s]})</td><td class="num">${money(d.gMO)}</td></tr>`;
           if (d.gMat > 0) body += `<tr><td colspan="4">Material global (${SECTION_LABELS[s]})</td><td class="num">${money(d.gMat)}</td></tr>`;
-          body += `<tr><td colspan="4" class="num"><strong>Subtotal ${SECTION_LABELS[s]}</strong></td><td class="num"><strong>${money(d.total)}</strong></td></tr></tbody></table>`;
+          body += `<tr class="rpt-subtotal-row"><td colspan="4" class="num">Subtotal ${SECTION_LABELS[s]}</td><td class="num">${money(d.total)}</td></tr></tbody></table>`;
 
           const matEntries = ALL_MATERIALS.filter(m => m.secs.includes(s) && (parseFloat(sp.materials[m.id]) || 0) > 0);
           if (matEntries.length) {
@@ -1385,7 +1497,7 @@
             body += `<div style="font-size:11px; color:#334155; margin-bottom:8px;"><strong>Materiales extra:</strong> ${extraEntries.map(em => `${escHtml(em.name)} (${escHtml(em.pres || 'Pieza')}): ${money(em.price)}`).join(' • ')}</div>`;
           }
         });
-        body += `<div style="text-align:right; font-size:1.1rem; font-weight:800; border-top:2px solid #0F172A; padding-top:8px;">TOTAL GENERAL: ${money(t.grandTotal)}</div>`;
+        body += `<table class="sheet-table" style="margin-top:8px;"><tbody><tr class="rpt-total-row"><td colspan="4" class="num">TOTAL GENERAL</td><td class="num" style="width:120px;">${money(t.grandTotal)}</td></tr></tbody></table><footer class="rpt-footer"><strong>90 Grados — Precisión en obra</strong><span>Documento técnico y cotización generada localmente en su dispositivo.</span></footer>`;
       }
 
       const dict = t.usedSecs.length
@@ -1442,7 +1554,7 @@
     document.getElementById('btn-save-continue').addEventListener('click', () => { saveItems(); toast('Guardado. Puedes seguir cotizando otra zona o sección.'); });
     document.getElementById('btn-open-prices').addEventListener('click', openPricesModal);
     document.getElementById('btn-close-prices').addEventListener('click', () => document.getElementById('prices-modal').classList.add('hidden'));
-    document.getElementById('btn-save-prices').addEventListener('click', savePricesFromModal);
+    const _bdp = document.getElementById('btn-done-prices'); if (_bdp) _bdp.addEventListener('click', () => document.getElementById('prices-modal').classList.add('hidden'));
     document.getElementById('btn-add-extra-mat').addEventListener('click', addExtraMatRow);
     document.getElementById('btn-reset-prices').addEventListener('click', () => {
       state.prices[activeSec()] = { globalMO: 0, globalMat: 0, services: {}, materials: {}, pres: {}, extraMaterials: [] };
