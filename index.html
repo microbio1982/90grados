@@ -1012,31 +1012,80 @@
   <script defer src="90g-theme-init.js"></script>
   <script src="precios-90g.js" defer></script>
   <script>
-    // Sincronización de tema hacia el iframe del Cotizador por Zonas
+    // Sincronización orgánica de tema y altura con el Cotizador por Zonas
     (function () {
-      
-    var lastFrameH = 0;
-    window.addEventListener('message', function (ev) {
-      if (!ev.data) return;
-      if (ev.data.type === '90g-cotizador-height') {
-        var fr = document.getElementById('cotizador-zonas-frame');
-        var h = Math.round(Number(ev.data.height) || 0);
-        if (fr && h >= 320 && Math.abs(h - lastFrameH) >= 2) {
-          lastFrameH = h;
-          fr.style.height = h + 'px';
-        }
+      var lastFrameH = 0;
+
+      function getActiveTheme() {
+        return document.documentElement.getAttribute('data-90g-theme') ||
+               localStorage.getItem('90g_theme') ||
+               'ingenieria';
       }
-    });
 
       function syncCotizadorTheme() {
         var frame = document.getElementById('cotizador-zonas-frame');
         if (!frame || !frame.contentWindow) return;
-        var theme = document.documentElement.getAttribute('data-90g-theme') || localStorage.getItem('90g_theme') || 'ingenieria';
-        frame.contentWindow.postMessage({ type: '90g-theme', theme: theme }, '*');
+        try {
+          frame.contentWindow.postMessage({ type: '90g-theme', theme: getActiveTheme() }, '*');
+        } catch (_) {}
       }
+
+      function requestCotizadorHeight() {
+        var frame = document.getElementById('cotizador-zonas-frame');
+        if (!frame || !frame.contentWindow) return;
+        try {
+          frame.contentWindow.postMessage({ type: '90g-request-height' }, '*');
+        } catch (_) {}
+      }
+
+      window.addEventListener('message', function (ev) {
+        if (!ev.data) return;
+        if (ev.data.type === '90g-cotizador-height') {
+          var fr = document.getElementById('cotizador-zonas-frame');
+          var h = Math.round(Number(ev.data.height) || 0);
+          if (fr && h >= 320 && Math.abs(h - lastFrameH) >= 2) {
+            lastFrameH = h;
+            fr.style.height = h + 'px';
+          }
+        }
+      });
+
       var frame = document.getElementById('cotizador-zonas-frame');
-      if (frame) frame.addEventListener('load', syncCotizadorTheme);
-      document.querySelectorAll('#theme-selector .theme-card').forEach(function (btn) {
+      if (frame) {
+        frame.addEventListener('load', function () {
+          syncCotizadorTheme();
+          setTimeout(requestCotizadorHeight, 120);
+        });
+      }
+
+      // Observa cambios del atributo data-90g-theme desde cualquier control o script
+      if (typeof MutationObserver !== 'undefined') {
+        var themeObserver = new MutationObserver(function () {
+          syncCotizadorTheme();
+        });
+        themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-90g-theme']
+        });
+
+        // Cuando se muestra #view-especiales, pide recálculo de altura real
+        var espView = document.getElementById('view-especiales');
+        if (espView) {
+          var viewObserver = new MutationObserver(function () {
+            if (espView.classList.contains('active')) {
+              syncCotizadorTheme();
+              setTimeout(requestCotizadorHeight, 80);
+              setTimeout(requestCotizadorHeight, 260);
+            }
+          });
+          viewObserver.observe(espView, {
+            attributes: true,
+            attributeFilter: ['class']
+          });
+        }
+      }
+
+      document.querySelectorAll('#theme-selector .theme-card, [data-90g-set-theme], [data-theme]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           setTimeout(syncCotizadorTheme, 60);
         });

@@ -1116,3 +1116,13 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
     min-height: 580px;
   }
 }
+
+
+#view-especiales {
+  overflow-x: hidden;
+}
+#view-especiales .cotizador-embed-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}

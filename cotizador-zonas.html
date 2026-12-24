@@ -370,14 +370,36 @@
       .zone-lbl { font-size: 9.5px; }
     }
 
+  
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .btn-back-standalone {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      color: var(--txt, #F1F5F9);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html.is-embedded .btn-back-standalone { display: none !important; }
+
   </style>
 </head>
 <body>
   <div id="main-ui">
     <div class="topbar">
-      <div>
-        <div class="brand-title">Cotizador por Zonas</div>
-        <div class="brand-sub">90 Grados • Precisión en obra</div>
+      <div class="topbar-left">
+        <a href="./index.html" class="btn-back-standalone" id="btn-back-home">← Inicio</a>
+        <div>
+          <div class="brand-title">Cotizador por Zonas</div>
+          <div class="brand-sub">90 Grados • Precisión en obra</div>
+        </div>
       </div>
       <button type="button" class="btn btn-gold btn-sm" id="btn-open-prices">Precios</button>
     </div>
@@ -1523,6 +1545,14 @@
         });
       });
     }
+
+    
+    window.addEventListener('message', function (ev) {
+      if (!ev.data) return;
+      if (ev.data.type === '90g-request-height') {
+        postHeight(true);
+      }
+    });
 
     window.addEventListener('load', function () { setTimeout(function () { postHeight(true); }, 100); });
     window.addEventListener('resize', function () { postHeight(false); });
