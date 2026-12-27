@@ -1000,6 +1000,59 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   break-inside: avoid;
   page-break-inside: avoid;
 }
+/* Barra Conservar / Editar precios guardados (localStorage) */
+.precios-90g-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.precios-90g-mode-btn {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-accent, var(--border));
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.precios-90g-mode-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink, var(--accent-text));
+  border-color: var(--accent);
+}
+.precios-90g-locked-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(6, 10, 15, 0.56);
+  margin-bottom: 6px;
+}
+.precios-90g-locked-summary .p-lbl {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.precios-90g-locked-summary .p-val {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.precios-90g-locked-summary .p-meta {
+  grid-column: 1 / -1;
+  font-size: 0.74rem;
+  color: #6EE7B7;
+  font-weight: 600;
+}
+
 .g90-costos-membrete h3 {
   color: #0F172A;
   font-size: 0.98rem;
@@ -1016,9 +1069,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   border-collapse: collapse;
   font-size: 0.82rem;
   background: #FFFFFF;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 .g90-costos-table thead {
   display: table-header-group;
+}
+.g90-costos-table tbody {
+  display: table-row-group;
 }
 .g90-costos-table tfoot {
   display: table-row-group !important;
@@ -1034,15 +1092,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   padding: 6px 8px;
   color: #0F172A;
   word-wrap: break-word;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
 }
 .g90-costos-table th {
   background: #0F172A;
   color: #FFFFFF;
 }
 .g90-costos-col-concepto { width: 46%; text-align: left; }
-.g90-costos-col-cant { width: 18%; text-align: right; font-variant-numeric: tabular-nums; }
-.g90-costos-col-unit { width: 18%; text-align: right; font-variant-numeric: tabular-nums; }
-.g90-costos-col-imp { width: 18%; text-align: right; font-variant-numeric: tabular-nums; }
+.g90-costos-col-cant { width: 18%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g90-costos-col-unit { width: 18%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g90-costos-col-imp { width: 18%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .g90-costos-subtotal-row td {
   background: #F8FAFC;
   font-weight: 600;
@@ -1051,6 +1111,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   background: #F1F5F9;
   font-size: 0.88rem;
   font-weight: 700;
+  border-top: 2px solid #0F172A;
 }
 
 @page { size: letter; margin: 12mm; }
@@ -1072,6 +1133,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   .report-modal-wrap { max-width: 100% !important; max-height: none !important; overflow: visible !important; }
   .report-sheet { box-shadow: none !important; padding: 0 !important; width: 100% !important; }
   .g90-costos-membrete,
+  .g90-costos-table,
   .g90-costos-table tr,
   .g90-costos-table tbody tr,
   .rpt-table,
@@ -1090,39 +1152,4 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   .g90-costos-table th { background: #0F172A !important; color: #FFFFFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .g90-costos-subtotal-row td { background: #F8FAFC !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .g90-costos-total-row td { background: #F1F5F9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
-
-
-/* === COTIZADOR POR ZONAS INTEGRADO (SIN BORDES, RESPONSIVE MÓVIL) === */
-.cotizador-embed-wrap {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  overflow: visible;
-}
-.cotizador-iframe {
-  display: block;
-  width: 100%;
-  min-height: 620px;
-  border: none;
-  background: transparent;
-  overflow: hidden;
-}
-@media (max-width: 480px) {
-  .cotizador-iframe {
-    min-height: 580px;
-  }
-}
-
-
-#view-especiales {
-  overflow-x: hidden;
-}
-#view-especiales .cotizador-embed-wrap {
-  width: 100%;
-  max-width: 100%;
-  overflow: visible;
 }
