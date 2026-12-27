@@ -253,3 +253,25 @@
     init();
   }
 })();
+
+/* 90G-BG-LAYER-GUARD */
+(function(){
+  function lockBgLayer(){
+    var layers = document.querySelectorAll('.theme-bg-layer, .theme-bg-watermark, .bg-watermark');
+    layers.forEach(function(el){
+      el.style.position = 'fixed';
+      el.style.inset = '0';
+      el.style.width = '100%';
+      el.style.height = '100%';
+      el.style.zIndex = '0';
+      el.style.pointerEvents = 'none';
+      el.style.opacity = '0.11';
+      el.style.overflow = 'hidden';
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', lockBgLayer);
+  } else {
+    lockBgLayer();
+  }
+})();

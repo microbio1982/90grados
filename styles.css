@@ -1153,3 +1153,213 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
   .g90-costos-subtotal-row td { background: #F8FAFC !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .g90-costos-total-row td { background: #F1F5F9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* === 90G-MOBILE-LAYER-FIX-START === */
+html,
+body,
+.module-view {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* Capas de fondo y marcas de agua: siempre fijas al fondo sin bloquear toques */
+.theme-bg-layer,
+.theme-bg-watermark,
+.theme-watermark,
+.bg-watermark,
+.bg-circuit-layer,
+.watermark-layer,
+[class*="theme-bg-layer"] {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  opacity: 0.11 !important;
+  overflow: hidden !important;
+}
+
+.theme-bg-layer svg,
+.theme-bg-layer img,
+.theme-bg-watermark svg,
+.theme-bg-watermark img,
+.bg-watermark svg,
+.bg-watermark img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  pointer-events: none !important;
+}
+
+/* Contenido principal siempre por encima de la capa de fondo */
+.app-header,
+.module-topbar,
+.module-header,
+.module-view,
+.view-config,
+.app-main,
+main,
+.card,
+.panel,
+.config-card,
+.section-card,
+.view-config button,
+.module-topbar button,
+.module-header button,
+.app-header button {
+  position: relative;
+  z-index: 1;
+}
+
+.app-header,
+.module-topbar {
+  z-index: 20;
+}
+
+/* Restringir logo e iconos SVG del encabezado */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.brand-logo img,
+.app-header img,
+.brand-logo > svg,
+.app-header .brand-logo svg,
+.app-header .logo-icon,
+.app-header .logo-svg {
+  width: 40px !important;
+  height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+  display: block;
+}
+
+.app-header button svg,
+.module-topbar button svg,
+.module-header button svg,
+.app-header .icon svg {
+  width: 20px;
+  height: 20px;
+  max-width: 24px;
+  max-height: 24px;
+  flex-shrink: 0;
+}
+
+/* Evitar desbordamiento de controles de unidades en móvil */
+@media (max-width: 640px) {
+  .app-header {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 8px;
+  }
+  .view-config,
+  .module-view {
+    padding-left: 12px;
+    padding-right: 12px;
+    box-sizing: border-box;
+  }
+}
+/* === 90G-MOBILE-LAYER-FIX-END === */
+
+/* === 90G-HOJA-MOBILE-FIX-START === */
+@media (max-width: 480px) {
+  .hoja-membretada,
+  .membretada,
+  .sheet-preview,
+  .report-sheet,
+  #hoja-membretada,
+  .letterhead,
+  .pdf-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px !important;
+    overflow-x: hidden !important;
+  }
+
+  .hoja-header,
+  .membretada-header,
+  .letterhead-header,
+  .sheet-header,
+  .hoja-membretada header,
+  .report-sheet header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    max-width: 100% !important;
+  }
+
+  .hoja-header img,
+  .membretada-header img,
+  .letterhead-header img,
+  .hoja-membretada .brand-logo img {
+    width: 40px !important;
+    height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    object-fit: contain !important;
+  }
+
+  .hoja-membretada .table-wrap,
+  .membretada .table-wrap,
+  .report-sheet .table-wrap,
+  .table-responsive {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hoja-membretada table,
+  .membretada table,
+  .sheet-preview table,
+  .report-sheet table,
+  #hoja-membretada table,
+  .letterhead table {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border-collapse: collapse !important;
+    font-size: 11px !important;
+  }
+
+  .hoja-membretada table th,
+  .hoja-membretada table td,
+  .membretada table th,
+  .membretada table td,
+  .report-sheet table th,
+  .report-sheet table td,
+  #hoja-membretada table th,
+  #hoja-membretada table td {
+    padding: 6px 4px !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+    min-width: 58px;
+  }
+
+  .hoja-membretada table th:first-child,
+  .hoja-membretada table td:first-child,
+  .membretada table th:first-child,
+  .membretada table td:first-child {
+    min-width: 110px;
+  }
+}
+/* === 90G-HOJA-MOBILE-FIX-END === */

@@ -16,6 +16,12 @@
   <link id="app-apple-icon" rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="90g-theme-estilizado.css">
+<style id="90g-mobile-guard-style">
+html,body,.module-view{overflow-x:hidden;}
+.theme-bg-layer,.bg-watermark,.theme-watermark{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;pointer-events:none!important;opacity:0.11!important;overflow:hidden!important;}
+.app-header,.module-topbar,.module-header,.module-view,.view-config{position:relative;z-index:1;}
+.brand-logo img,.app-header img,.brand-logo>svg{width:40px!important;height:40px!important;max-width:40px!important;max-height:40px!important;object-fit:contain!important;flex-shrink:0!important;}
+</style>
 </head>
 <body class="theme-ingenieria">
   <div id="theme-bg-layer" class="theme-bg-layer" aria-hidden="true"></div>

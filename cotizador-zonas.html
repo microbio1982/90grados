@@ -474,7 +474,101 @@
     .rpt-client-box { background: #F8FAFC !important; }
 
   </style>
-<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<style id="90g-cz-mobile-hoja">
+
+@media (max-width: 480px) {
+  .hoja-membretada,
+  .membretada,
+  .sheet-preview,
+  .report-sheet,
+  #hoja-membretada,
+  .letterhead,
+  .pdf-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px !important;
+    overflow-x: hidden !important;
+  }
+
+  .hoja-header,
+  .membretada-header,
+  .letterhead-header,
+  .sheet-header,
+  .hoja-membretada header,
+  .report-sheet header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    max-width: 100% !important;
+  }
+
+  .hoja-header img,
+  .membretada-header img,
+  .letterhead-header img,
+  .hoja-membretada .brand-logo img {
+    width: 40px !important;
+    height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    object-fit: contain !important;
+  }
+
+  .hoja-membretada .table-wrap,
+  .membretada .table-wrap,
+  .report-sheet .table-wrap,
+  .table-responsive {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hoja-membretada table,
+  .membretada table,
+  .sheet-preview table,
+  .report-sheet table,
+  #hoja-membretada table,
+  .letterhead table {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border-collapse: collapse !important;
+    font-size: 11px !important;
+  }
+
+  .hoja-membretada table th,
+  .hoja-membretada table td,
+  .membretada table th,
+  .membretada table td,
+  .report-sheet table th,
+  .report-sheet table td,
+  #hoja-membretada table th,
+  #hoja-membretada table td {
+    padding: 6px 4px !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+    min-width: 58px;
+  }
+
+  .hoja-membretada table th:first-child,
+  .hoja-membretada table td:first-child,
+  .membretada table th:first-child,
+  .membretada table td:first-child {
+    min-width: 110px;
+  }
+}
+
+.btn-back-home-90g{display:none;align-items:center;gap:6px;margin:10px 12px;padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;}
+.btn-clr-90g{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-left:6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#64748b;font-size:18px;line-height:1;cursor:pointer;}
+.btn-clr-90g:hover{color:#dc2626;border-color:#fca5a5;background:#fef2f2;}
+</style>
+</head>
 <body>
   <div id="main-ui">
     <div class="topbar">
@@ -653,7 +747,8 @@
           </div>
           <div class="field">
             <label for="pr-global-mat">Material global ($)</label>
-            <div class="global-input-wrap"><input type="number" step="0.01" min="0" id="pr-global-mat" placeholder="0.00"><button type="button" class="btn-save-mini" id="btn-save-global-mat" title="Guardar material global" aria-label="Guardar material global"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button></div>
+            <div class="global-input-wrap"><input type="number" step="0.01" min="0" id="pr-global-mat" placeholder="0.00">
+<button type="button" id="btn-clr-global-mat" class="btn-clr-90g" title="Borrar material global" aria-label="Borrar material global">×</button><button type="button" class="btn-save-mini" id="btn-save-global-mat" title="Guardar material global" aria-label="Guardar material global"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg></button></div>
           </div>
         </div>
 
@@ -1916,5 +2011,152 @@
   })();
   </script>
 
+<!-- 90G-COTIZADOR-PATCH-APPLIED -->
+<script>
+(function () {
+  // 1) Botón "← Inicio" visible únicamente fuera de iframe
+  function ensureBackHomeButton() {
+    var inIframe = false;
+    try { inIframe = window.self !== window.top; } catch (e) { inIframe = true; }
+    var existing = document.getElementById('btn-back-home-90g');
+    if (inIframe) {
+      if (existing) existing.style.display = 'none';
+      return;
+    }
+    if (!existing) {
+      existing = document.createElement('a');
+      existing.id = 'btn-back-home-90g';
+      existing.href = 'index.html';
+      existing.className = 'btn-back-home-90g';
+      existing.textContent = '← Inicio';
+      document.body.insertBefore(existing, document.body.firstChild);
+    }
+    existing.style.display = 'inline-flex';
+  }
+
+  // 2) Responder a 90g-request-height enviando la altura real al padre
+  function sendHeight() {
+    var h = Math.max(
+      document.documentElement.scrollHeight || 0,
+      document.body ? document.body.scrollHeight || 0 : 0
+    );
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: '90g-cotizador-height', height: h }, '*');
+    }
+  }
+
+  window.addEventListener('message', function (ev) {
+    if (!ev || !ev.data) return;
+    if (ev.data === '90g-request-height' || ev.data.type === '90g-request-height') {
+      sendHeight();
+    }
+  });
+
+  // 3) Botones de borrado rápido (×) guardando en localStorage de inmediato
+  function ensureGlobalMatClearBtn() {
+    var matInput = document.getElementById('pr-global-mat');
+    if (!matInput) return;
+    if (!document.getElementById('btn-clr-global-mat')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-clr-global-mat';
+      btn.className = 'btn-clr-90g';
+      btn.title = 'Borrar material global';
+      btn.setAttribute('aria-label', 'Borrar material global');
+      btn.textContent = '×';
+      matInput.insertAdjacentElement('afterend', btn);
+    }
+  }
+
+  function persistClearForButton(btn) {
+    var targetId = btn.getAttribute('data-clear-target') || btn.getAttribute('data-target');
+    var input = targetId ? document.getElementById(targetId) : null;
+    if (!input && btn.id === 'btn-clr-global-mat') {
+      input = document.getElementById('pr-global-mat');
+    }
+    if (!input && btn.id === 'btn-clr-global-mo') {
+      input = document.getElementById('pr-global-mo');
+    }
+    if (!input && btn.previousElementSibling && btn.previousElementSibling.tagName === 'INPUT') {
+      input = btn.previousElementSibling;
+    }
+    if (!input) return;
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (input.id) {
+      try {
+        localStorage.removeItem(input.id);
+        var keys = Object.keys(localStorage);
+        keys.forEach(function (k) {
+          if (/precio|price|cotiz/i.test(k)) {
+            var raw = localStorage.getItem(k);
+            if (!raw || raw[0] !== '{') return;
+            var obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, input.id)) {
+              delete obj[input.id];
+              localStorage.setItem(k, JSON.stringify(obj));
+            }
+          }
+        });
+      } catch (e) {
+        // ignore parse errors
+      }
+    }
+    if (typeof window.guardarPrecios === 'function') window.guardarPrecios();
+    if (typeof window.savePrices === 'function') window.savePrices();
+  }
+
+  document.addEventListener('click', function (ev) {
+    var target = ev.target;
+    if (!target || typeof target.closest !== 'function') return;
+    var btn = target.closest('[id^="btn-clr-"], .btn-clr-90g, [data-clear-target]');
+    if (!btn) return;
+    persistClearForButton(btn);
+  });
+
+  // 4) Al imprimir/descargar PDF desde la Hoja Membretada, limpiar SOLO medidas y conservar precios
+  function clearMeasurementsPreservePrices() {
+    var snapshot = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && /precio|price|tarifa|costo|90g_theme/i.test(key)) {
+          snapshot[key] = localStorage.getItem(key);
+        }
+      }
+    } catch (e) {}
+
+    var measureInputs = document.querySelectorAll(
+      'input[data-medida], input[name*="largo"], input[name*="ancho"], input[name*="alto"], input[name*="area"], input[id*="largo"], input[id*="ancho"], input[id*="alto"], input[id*="medida"]'
+    );
+    measureInputs.forEach(function (inp) {
+      if (/^pr-|precio|price/i.test(inp.id || inp.name || '')) return;
+      inp.value = '';
+    });
+
+    try {
+      Object.keys(snapshot).forEach(function (key) {
+        if (snapshot[key] !== null) localStorage.setItem(key, snapshot[key]);
+      });
+    } catch (e) {}
+  }
+
+  window.addEventListener('afterprint', clearMeasurementsPreservePrices);
+
+  function initCotizadorPatch() {
+    ensureBackHomeButton();
+    ensureGlobalMatClearBtn();
+    sendHeight();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCotizadorPatch);
+  } else {
+    initCotizadorPatch();
+  }
+  window.addEventListener('resize', sendHeight);
+})();
+</script>
 </body>
 </html>

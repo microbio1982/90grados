@@ -968,7 +968,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
 
  const sis = $('plaf-sistema').value, bast = parseFloat($('plaf-bastidor').value) || 0.61;
  const aw = (f + c) / 2, al = (i + d) / 2, areaM = geom.area * (1 + geom.status.merma);
- const lumCount = Math.max(0, Math.min(64, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0));
+ const lumCount = Math.max(0, Math.min(64, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0));
  const lumType = state.plafLumType || 'spot_empotrable';
  const lumInfo = LUM_CATALOG[lumType] || LUM_CATALOG.spot_empotrable;
  const lightGrid = computeLightGrid(aw, al, lumCount);
@@ -1788,7 +1788,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if (sectionId === 'plafon') {
  if (state.lastPlafon) return buildCostItemsForReport(state.lastPlafon);
  const sis = $('plaf-sistema') ? $('plaf-sistema').value : 'tablaroca';
- const lumCount = Math.max(0, parseInt($('plaf-lum-cantidad')?.value || '0', 10) || 0);
+ const lumCount = Math.max(0, parseInt($('plaf-spot-cantidad')?.value || '0', 10) || 0);
  const items = sis === 'reticular'
  ? [{ key: 'plafon_reticular', nombre: 'Plafón reticular completo', cantidad: 0, unidad: 'm²' }]
  : [
@@ -2214,8 +2214,8 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  $('plaf-izq').value = (h.inputs.i * f).toFixed(2); $('plaf-der').value = (h.inputs.d * f).toFixed(2);
  $('plaf-d1').value = (h.inputs.d1 * f).toFixed(2); $('plaf-d2').value = (h.inputs.d2 * f).toFixed(2);
  $('plaf-sistema').value = h.inputs.sis; $('plaf-bastidor').value = h.inputs.bast;
- if (typeof h.inputs.lumCount === 'number' && $('plaf-lum-cantidad')) $('plaf-lum-cantidad').value = h.inputs.lumCount;
- if (h.inputs.lumType) selectLuminaireCard('plaf-lum-catalogo', h.inputs.lumType, 'plaf');
+ if (typeof h.inputs.lumCount === 'number' && $('plaf-spot-cantidad')) $('plaf-spot-cantidad').value = h.inputs.lumCount;
+ if (h.inputs.lumType) selectLuminaireCard('plaf-lampara-cantidad', h.inputs.lumType, 'plaf');
  navTo('view-plafon'); switchSubtab('plafon', 'plafon-calc'); calculatePlafon(false);
  } else if (h.module === 'tablaroca_muro') {
  $('tr-muro-largo').value = (h.inputs.largo * f).toFixed(2);
@@ -2593,10 +2593,10 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  if ($('plaf-sistema')) {
  $('plaf-sistema').onchange = () => renderSingleModulePriceCard('price-card-plafon', 'plafon');
  }
- if ($('plaf-lum-catalogo')) {
- $('plaf-lum-catalogo').querySelectorAll('.lum-card').forEach((btn) => {
+ if ($('plaf-lampara-cantidad')) {
+ $('plaf-lampara-cantidad').querySelectorAll('.lum-card').forEach((btn) => {
  btn.onclick = () => {
- selectLuminaireCard('plaf-lum-catalogo', btn.dataset.lum, 'plaf');
+ selectLuminaireCard('plaf-lampara-cantidad', btn.dataset.lum, 'plaf');
  if (state.lastPlafon) calculatePlafon(false);
  else renderSingleModulePriceCard('price-card-plafon', 'plafon');
  };
@@ -2890,4 +2890,125 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app (pol
  }
 
  document.addEventListener('DOMContentLoaded', init);
+})();
+
+/* === 90G-SYNC-PATCH-APPLIED === */
+(function () {
+  // 1) Registrar reportes enviados desde cotizador-zonas.html en el Historial
+  if (!window.__90gReportListenerAttached) {
+    window.__90gReportListenerAttached = true;
+    window.addEventListener('message', function (ev) {
+      var data = ev && ev.data;
+      if (!data || data.type !== '90g-report-generated') return;
+      try {
+        var histKey = '90g_history';
+        var raw = localStorage.getItem(histKey);
+        var list = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(list)) list = [];
+        list.unshift({
+          id: 'cz-' + Date.now(),
+          module: 'cotizador-zonas',
+          title: data.title || 'Cotizador por Zonas',
+          total: data.total || 0,
+          createdAt: new Date().toISOString(),
+          payload: data.payload || data
+        });
+        localStorage.setItem(histKey, JSON.stringify(list.slice(0, 100)));
+        if (typeof window.renderHistory === 'function') {
+          window.renderHistory();
+        }
+      } catch (err) {
+        // ignore history parse error
+      }
+    });
+  }
+
+  // 2) Sincronizar opciones de impermeabilizante en #muro-acabado-tipo hacia modo solo losa/techo
+  function bindMuroAcabadoSync() {
+    var sel = document.getElementById('muro-acabado-tipo');
+    if (!sel || sel.__90gSyncBound) return;
+    sel.__90gSyncBound = true;
+    var requiredOptions = [
+      ['yeso', 'Yeso'],
+      ['mortero', 'Mortero'],
+      ['estuco', 'Estuco'],
+      ['pintura_1', 'Pintura (1 mano)'],
+      ['pintura_2', 'Pintura (2 manos)'],
+      ['imperm_1', 'Impermeabilizante (1 mano)'],
+      ['imperm_2', 'Impermeabilizante (2 manos)'],
+      ['imperm_malla', 'Impermeabilizante con malla'],
+      ['cemento_plastico', 'Cemento plástico']
+    ];
+    requiredOptions.forEach(function (pair) {
+      if (!sel.querySelector('option[value="' + pair[0] + '"]')) {
+        var opt = document.createElement('option');
+        opt.value = pair[0];
+        opt.textContent = pair[1];
+        sel.appendChild(opt);
+      }
+    });
+    sel.addEventListener('change', function () {
+      var val = sel.value;
+      var isImper = val === 'imperm_1' || val === 'imperm_2' || val === 'imperm_malla';
+      if (isImper) {
+        var soloTecho =
+          document.getElementById('muro-solo-techo') ||
+          document.getElementById('muro-solo-losa') ||
+          document.querySelector('input[name="muro-modo"][value="techo"], input[name="muro-modo"][value="losa"]');
+        if (soloTecho) {
+          if (soloTecho.type === 'checkbox' || soloTecho.type === 'radio') {
+            soloTecho.checked = true;
+          } else {
+            soloTecho.value = 'techo';
+          }
+          soloTecho.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        var areaEl =
+          document.getElementById('muro-techo-area') ||
+          document.getElementById('muro-area') ||
+          document.getElementById('muro-total-m2');
+        var area = areaEl ? parseFloat(String(areaEl.value || areaEl.textContent || '0').replace(',', '.')) || 0 : 0;
+        var summaryEl = document.getElementById('muro-imper-resumen');
+        if (area > 0) {
+          var manos = val === 'imperm_1' ? 1 : 2;
+          var rend = manos === 1 ? 19 : 9.5;
+          var cubetas = Math.ceil(area / rend);
+          var rollosMalla = val === 'imperm_malla' ? Math.ceil(area / 100) : 0;
+          var cementoPlastico = Math.max(1, Math.ceil(area / 60));
+          window.__90gLastImperCalc = {
+            tipo: val,
+            area: area,
+            cubetas: cubetas,
+            rollosMalla: rollosMalla,
+            cementoPlastico: cementoPlastico
+          };
+          if (summaryEl) {
+            summaryEl.textContent =
+              cubetas + ' cubeta(s) de impermeabilizante' +
+              (rollosMalla ? ', ' + rollosMalla + ' rollo(s) de malla' : '') +
+              ', ' + cementoPlastico + ' galón/cubeta(s) de cemento plástico';
+          }
+        }
+      }
+      if (typeof window.recalcMuros === 'function') window.recalcMuros();
+    });
+  }
+
+  // 3) Garantizar un solo botón Precios por módulo
+  function dedupPreciosButtons() {
+    if (window.Precios90G && typeof window.Precios90G.ensureButtons === 'function') {
+      window.Precios90G.ensureButtons();
+    }
+  }
+
+  function initPatches() {
+    bindMuroAcabadoSync();
+    dedupPreciosButtons();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPatches);
+  } else {
+    initPatches();
+  }
 })();
