@@ -97,43 +97,280 @@
         <text id="z-label" x="210" y="18" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Interior · Piso Antiderrapante en Baño</text>
       </svg>
       <div class="grid-3" style="margin-top:12px">
-        <label>Largo (m)<input id="z-l" class="field" type="number" step="0.01" value="4.20"></label>
-        <label>Ancho (m)<input id="z-a" class="field" type="number" step="0.01" value="3.60"></label>
-        <label>Alto (m)<input id="z-h" class="field" type="number" step="0.01" value="2.60"></label>
+        <label>Largo (m)<input id="z-l" class="field zone-largo" data-zone-measure type="number" step="0.01" min="0" value="4.20"></label>
+        <label>Ancho (m)<input id="z-a" class="field zone-ancho" data-zone-measure type="number" step="0.01" min="0" value="3.60"></label>
+        <label>Alto (m)<input id="z-h" class="field zone-alto" data-zone-measure type="number" step="0.01" min="0" value="2.60"></label>
       </div>
       <label style="display:block;margin-top:10px">Servicio / Acabado a aplicar
         <select id="z-srv" class="field">
-          <option>Colocación de piso porcelanato 60×60</option>
-          <option>Falso plafón de tablaroca</option>
-          <option>Piso Antiderrapante (Baño)</option>
-          <option>Repello y estuco exterior</option>
+          <option value="Colocación de piso porcelanato 60×60">Colocación de piso porcelanato 60×60</option>
+          <option value="Falso plafón de tablaroca">Falso plafón de tablaroca</option>
+          <option value="Piso Antiderrapante (Baño)">Piso Antiderrapante (Baño)</option>
+          <option value="Repello y estuco exterior">Repello y estuco exterior</option>
         </select>
       </label>
       <button class="btn btn-sec" style="width:100%;margin-top:10px" onclick="addZoneRow()">+ Agregar medidas</button>
       <div id="z-list" style="margin-top:12px"></div>
+      <div id="z-total-bar" style="display:none;justify-content:space-between;align-items:center;border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-weight:700">
+        <span id="z-total-qty"></span>
+        <span id="z-total-amount">$0.00 MXN</span>
+      </div>
     </div>
   </main>
   <script>
+    var PRECIOS_STORAGE_KEY = '90g_precios_v1';
     var zGroup = 'Interior';
     var zItems = [];
-    function setZGroup(g) { zGroup = g; document.getElementById('z-label').textContent = g; }
-    function setLine(c) { document.getElementById('edges').setAttribute('stroke', c); }
+
+    function setZGroup(g) {
+      zGroup = g;
+      var lbl = document.getElementById('z-label');
+      var srv = document.getElementById('z-srv');
+      if (lbl) lbl.textContent = g + (srv && srv.value ? ' · ' + srv.value : '');
+    }
+
+    function setLine(c) {
+      var edges = document.getElementById('edges');
+      if (edges) edges.setAttribute('stroke', c);
+    }
+
+    function __90gNormKey(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function __90gReadPreciosStore() {
+      try {
+        var raw = localStorage.getItem(PRECIOS_STORAGE_KEY);
+        if (!raw) return {};
+        var parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function __90gWritePreciosStore(store) {
+      try {
+        localStorage.setItem(PRECIOS_STORAGE_KEY, JSON.stringify(store && typeof store === 'object' ? store : {}));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function __90gFlattenPrecios(obj, out) {
+      out = out || {};
+      if (!obj || typeof obj !== 'object') return out;
+      Object.keys(obj).forEach(function (k) {
+        var val = obj[k];
+        if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
+          __90gFlattenPrecios(val, out);
+        } else {
+          var num = parseFloat(val);
+          if (isFinite(num) && num >= 0) {
+            out[k] = num;
+          }
+        }
+      });
+      return out;
+    }
+
+    function __90gMatchPrecioForService(servicio) {
+      var store = __90gReadPreciosStore();
+      var flat = __90gFlattenPrecios(store, {});
+      var targetNorm = __90gNormKey(servicio);
+      if (!targetNorm) return 0;
+
+      // 1) Coincidencia exacta
+      if (flat[servicio] !== undefined) return flat[servicio];
+
+      // 2) Coincidencia normalizada
+      var keys = Object.keys(flat);
+      for (var i = 0; i < keys.length; i++) {
+        if (__90gNormKey(keys[i]) === targetNorm) return flat[keys[i]];
+      }
+
+      // 3) Alias por tipo de servicio (piso / plafón / antiderrapante / repello / estuco / muro)
+      var aliasGroups = [
+        { test: /porcelanato|piso\s*60|colocacion\s*de\s*piso/, match: /porcelanato|piso|loseta|colocacion/ },
+        { test: /plafon|tablaroca/, match: /plafon|tablaroca|cielo/ },
+        { test: /antiderrapante|bano/, match: /antiderrapante|bano|regadera|piso/ },
+        { test: /repello|estuco|muro|fachada|aplanado/, match: /repello|estuco|aplanado|muro|fachada/ }
+      ];
+      for (var a = 0; a < aliasGroups.length; a++) {
+        if (aliasGroups[a].test.test(targetNorm)) {
+          for (var j = 0; j < keys.length; j++) {
+            var kn = __90gNormKey(keys[j]);
+            if (aliasGroups[a].match.test(kn) && flat[keys[j]] > 0) {
+              return flat[keys[j]];
+            }
+          }
+        }
+      }
+
+      return 0;
+    }
+
+    function __90gTipoSuperficie(servicio) {
+      var n = __90gNormKey(servicio);
+      if (/lineal|ml|boquilla|zoclo|angulo|chambrana|esquinero/.test(n)) return 'lineal';
+      if (/repello|estuco|aplanado|muro|fachada|pintura|lambrin|azulejo/.test(n)) return 'muro';
+      return 'piso';
+    }
+
+    function __90gCalcularZonaItem(item) {
+      var l = Math.max(0, parseFloat(item.l) || 0);
+      var a = Math.max(0, parseFloat(item.a) || 0);
+      var h = Math.max(0, parseFloat(item.h) || 0);
+      var tipo = __90gTipoSuperficie(item.s);
+      var dim2 = (tipo === 'muro') ? h : a;
+      var precio = (item.precioManual !== null && item.precioManual !== undefined && isFinite(item.precioManual))
+        ? Math.max(0, Number(item.precioManual))
+        : __90gMatchPrecioForService(item.s);
+      var calc = (typeof window.__90gCalcZonaPartida === 'function')
+        ? window.__90gCalcZonaPartida(tipo, l, dim2, precio)
+        : {
+            cantidad: Number(((tipo === 'lineal') ? l : (l * dim2)).toFixed(2)),
+            unidad: (tipo === 'lineal') ? 'ml' : 'm²',
+            subtotal: Number((((tipo === 'lineal') ? l : (l * dim2)) * precio).toFixed(2))
+          };
+      return {
+        tipo: tipo,
+        cantidad: calc.cantidad,
+        unidad: calc.unidad,
+        precio: precio,
+        subtotal: calc.subtotal
+      };
+    }
+
+    function __90gFmtMoney(n) {
+      var v = Number(n) || 0;
+      try {
+        return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } catch (e) {
+        return '$' + v.toFixed(2);
+      }
+    }
+
+    function __90gEscapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function addZoneRow() {
-      var l = Number(document.getElementById('z-l').value) || 0;
-      var a = Number(document.getElementById('z-a').value) || 0;
-      var h = Number(document.getElementById('z-h').value) || 0;
+      var l = Math.max(0, parseFloat(document.getElementById('z-l').value) || 0);
+      var a = Math.max(0, parseFloat(document.getElementById('z-a').value) || 0);
+      var h = Math.max(0, parseFloat(document.getElementById('z-h').value) || 0);
       var s = document.getElementById('z-srv').value;
-      zItems.push({ g: zGroup, l: l, a: a, h: h, s: s });
+      var precioUnit = __90gMatchPrecioForService(s);
+      var item = { g: zGroup, l: l, a: a, h: h, s: s, precioManual: null };
+      var calc = __90gCalcularZonaItem(item);
+      item.cantidad = calc.cantidad;
+      item.unidad = calc.unidad;
+      item.precio = precioUnit;
+      item.subtotal = calc.subtotal;
+      zItems.push(item);
       renderZ();
     }
-    function delZ(i) { zItems.splice(i, 1); renderZ(); }
-    function renderZ() {
-      document.getElementById('z-list').innerHTML = zItems.map(function (it, i) {
-        return '<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0">' +
-          '<span>' + it.g + ' · ' + it.s + ' (' + it.l + '×' + it.a + '×' + it.h + ' m)</span>' +
-          '<button class="btn btn-sec" onclick="delZ(' + i + ')">×</button></div>';
-      }).join('');
+
+    function updateZ(i, field, value) {
+      if (!zItems[i]) return;
+      if (field === 'precio') {
+        var trimmed = String(value).trim();
+        zItems[i].precioManual = (trimmed === '') ? null : Math.max(0, parseFloat(trimmed) || 0);
+      } else {
+        zItems[i][field] = Math.max(0, parseFloat(value) || 0);
+      }
+      var calc = __90gCalcularZonaItem(zItems[i]);
+      zItems[i].cantidad = calc.cantidad;
+      zItems[i].unidad = calc.unidad;
+      zItems[i].precio = calc.precio;
+      zItems[i].subtotal = calc.subtotal;
+      renderZ();
     }
+
+    function delZ(i) {
+      zItems.splice(i, 1);
+      renderZ();
+    }
+
+    function renderZ() {
+      var listEl = document.getElementById('z-list');
+      var totalBar = document.getElementById('z-total-bar');
+      var totalQtyEl = document.getElementById('z-total-qty');
+      var totalAmtEl = document.getElementById('z-total-amount');
+      if (!listEl) return;
+
+      var totalM2 = 0;
+      var totalMl = 0;
+      var totalGeneral = 0;
+
+      listEl.innerHTML = zItems.map(function (it, i) {
+        var calc = __90gCalcularZonaItem(it);
+        it.cantidad = calc.cantidad;
+        it.unidad = calc.unidad;
+        it.precio = calc.precio;
+        it.subtotal = calc.subtotal;
+
+        if (calc.unidad === 'ml') totalMl += calc.cantidad;
+        else totalM2 += calc.cantidad;
+        totalGeneral += calc.subtotal;
+
+        var dimText = (calc.tipo === 'muro')
+          ? ('L×H: ' + it.l.toFixed(2) + '×' + it.h.toFixed(2) + ' m')
+          : (calc.tipo === 'lineal' ? ('L: ' + it.l.toFixed(2) + ' m') : ('L×A: ' + it.l.toFixed(2) + '×' + it.a.toFixed(2) + ' m'));
+
+        return '<div class="z-item-row" data-zone-index="' + i + '" style="display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--border);padding:8px 0">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+            '<div style="min-width:0;flex:1">' +
+              '<div style="font-weight:700;font-size:13px">' + __90gEscapeHtml(it.g) + ' · ' + __90gEscapeHtml(it.s) + '</div>' +
+              '<div style="font-size:12px;opacity:.85">' + dimText + ' → <strong>' + calc.cantidad.toFixed(2) + ' ' + calc.unidad + '</strong> × ' + __90gFmtMoney(calc.precio) + ' = <strong>' + __90gFmtMoney(calc.subtotal) + '</strong></div>' +
+            '</div>' +
+            '<button class="btn btn-sec" type="button" title="Eliminar partida" onclick="delZ(' + i + ')">×</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' +
+            '<label style="font-size:11px">L (m)<input class="field zone-largo" data-zone-measure type="number" step="0.01" min="0" value="' + it.l + '" onchange="updateZ(' + i + ',\'l\',this.value)"></label>' +
+            '<label style="font-size:11px">A (m)<input class="field zone-ancho" data-zone-measure type="number" step="0.01" min="0" value="' + it.a + '" onchange="updateZ(' + i + ',\'a\',this.value)"></label>' +
+            '<label style="font-size:11px">H (m)<input class="field zone-alto" data-zone-measure type="number" step="0.01" min="0" value="' + it.h + '" onchange="updateZ(' + i + ',\'h\',this.value)"></label>' +
+            '<label style="font-size:11px">P.U. ($)<input class="field" type="number" step="0.01" min="0" value="' + (calc.precio > 0 ? calc.precio : '') + '" placeholder="0.00" onchange="updateZ(' + i + ',\'precio\',this.value)"></label>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      if (totalBar && totalQtyEl && totalAmtEl) {
+        if (zItems.length === 0) {
+          totalBar.style.display = 'none';
+          totalQtyEl.textContent = '';
+          totalAmtEl.textContent = '$0.00 MXN';
+        } else {
+          var parts = [];
+          if (totalM2 > 0) parts.push(totalM2.toFixed(2) + ' m²');
+          if (totalMl > 0) parts.push(totalMl.toFixed(2) + ' ml');
+          totalQtyEl.textContent = 'Total acumulado (' + zItems.length + ' ' + (zItems.length === 1 ? 'partida' : 'partidas') + (parts.length ? ' · ' + parts.join(' + ') : '') + ')';
+          totalAmtEl.textContent = __90gFmtMoney(totalGeneral) + ' MXN';
+          totalBar.style.display = 'flex';
+        }
+      }
+
+      if (typeof window.__90gNotifyHeight === 'function') {
+        window.__90gNotifyHeight();
+      }
+    }
+
+    window.addEventListener('storage', function (ev) {
+      if (!ev || !ev.key || ev.key === PRECIOS_STORAGE_KEY) {
+        renderZ();
+      }
+    });
   </script>
 
 <!-- Modal integrado: Asistente IA en obra (90 Grados) -->
@@ -190,71 +427,185 @@ function __90gCalcZonaPartida(tipo, largo, dim2, precio) {
   var l = Math.max(0, parseFloat(largo) || 0);
   var b = Math.max(0, parseFloat(dim2) || 0);
   var p = Math.max(0, parseFloat(precio) || 0);
-  var esLineal = /lineal|ml|boquilla|zoclo|angulo/i.test(String(tipo || ''));
+  var esLineal = /lineal|ml|boquilla|zoclo|angulo|chambrana|esquinero/i.test(String(tipo || ''));
   var qty = esLineal ? l : l * b;
   return { cantidad: Number(qty.toFixed(2)), unidad: esLineal ? 'ml' : 'm²', subtotal: Number((qty * p).toFixed(2)) };
 }
 function __90gLimpiarSoloMedidasZona() {
+  if (Array.isArray(window.zItems)) {
+    window.zItems.length = 0;
+  }
   document.querySelectorAll('[data-zone-measure], .zone-largo, .zone-ancho, .zone-alto, .zone-qty').forEach(function (el) {
     if ('value' in el) el.value = '';
   });
+  if (typeof window.renderZ === 'function') {
+    window.renderZ();
+  }
 }
 </script>
 
 <script>
 /* 90G_PATCH_CLR_PERSIST */
 (function () {
-  function savePricesNow() {
+  var KEY = '90g_precios_v1';
+
+  function clearNestedGroup(obj, pattern) {
+    if (!obj || typeof obj !== 'object') return;
+    Object.keys(obj).forEach(function (k) {
+      if (pattern.test(k)) {
+        if (obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])) {
+          Object.keys(obj[k]).forEach(function (sk) { obj[k][sk] = ''; });
+        } else {
+          obj[k] = '';
+        }
+      } else if (obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])) {
+        clearNestedGroup(obj[k], pattern);
+      }
+    });
+  }
+
+  function clearSingleKey(obj, targetKey) {
+    if (!obj || typeof obj !== 'object' || !targetKey) return false;
+    var removed = false;
+    if (Object.prototype.hasOwnProperty.call(obj, targetKey)) {
+      obj[targetKey] = '';
+      removed = true;
+    }
+    Object.keys(obj).forEach(function (k) {
+      if (obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])) {
+        if (clearSingleKey(obj[k], targetKey)) removed = true;
+      }
+    });
+    return removed;
+  }
+
+  function savePricesNow(btn) {
+    try {
+      var store = (typeof window.__90gReadPreciosStore === 'function')
+        ? window.__90gReadPreciosStore()
+        : JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (!store || typeof store !== 'object') store = {};
+
+      if (btn && btn.id === 'btn-clr-global-mo') {
+        document.querySelectorAll('#precios-unit-list input, [data-price-group="mo"] input').forEach(function (inp) {
+          inp.value = '';
+        });
+        clearNestedGroup(store, /^(unit|mo|mano.?obra|servicios)$/i);
+      } else if (btn && btn.id === 'btn-clr-global-mat') {
+        document.querySelectorAll('#precios-mat-list input, [data-price-group="mat"] input').forEach(function (inp) {
+          inp.value = '';
+        });
+        clearNestedGroup(store, /^(mat|materiales|insumos)$/i);
+      } else if (btn) {
+        var key = btn.getAttribute('data-clr-precio') || btn.getAttribute('data-key') || btn.getAttribute('data-price-key') || '';
+        var row = btn.closest ? btn.closest('[data-price-key], .precio-row, .price-row, label, div') : null;
+        var inp = row ? row.querySelector('input[type="number"], input[type="text"], input') : null;
+        if (inp) {
+          if (!key) key = inp.getAttribute('data-price-key') || inp.getAttribute('data-key') || inp.name || inp.id || '';
+          inp.value = '';
+        }
+        if (key) {
+          clearSingleKey(store, key);
+        }
+      }
+
+      localStorage.setItem(KEY, JSON.stringify(store));
+    } catch (e) {}
+
     if (typeof window.guardarPrecios === 'function') {
       try { window.guardarPrecios(); } catch (e) {}
     } else if (typeof window.savePrices === 'function') {
       try { window.savePrices(); } catch (e) {}
     }
+
+    if (typeof window.renderZ === 'function') {
+      try { window.renderZ(); } catch (e) {}
+    }
   }
+
   document.addEventListener('click', function (ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('#btn-clr-global-mo, #btn-clr-global-mat, [data-clr-precio]') : null;
     if (!btn) return;
-    setTimeout(savePricesNow, 0);
+    setTimeout(function () { savePricesNow(btn); }, 0);
   });
 })();
 </script>
 
 <script>
 /* 90G_PATCH_AFTERPRINT */
-window.addEventListener('afterprint', function () {
-  if (typeof window.__90gLimpiarSoloMedidasZona === 'function') {
-    window.__90gLimpiarSoloMedidasZona();
+(function () {
+  var __90gPrintCleanupDone = false;
+  function __90gRunPostPrintCleanup() {
+    if (__90gPrintCleanupDone) return;
+    __90gPrintCleanupDone = true;
+    if (typeof window.__90gLimpiarSoloMedidasZona === 'function') {
+      window.__90gLimpiarSoloMedidasZona();
+    }
+    setTimeout(function () { __90gPrintCleanupDone = false; }, 500);
   }
-});
+  window.addEventListener('beforeprint', function () {
+    __90gPrintCleanupDone = false;
+  });
+  window.addEventListener('afterprint', __90gRunPostPrintCleanup);
+
+  if (typeof window.print === 'function' && !window.__90gPrintWrapped) {
+    var __90gOrigPrint = window.print.bind(window);
+    window.__90gPrintWrapped = true;
+    window.print = function () {
+      __90gPrintCleanupDone = false;
+      var res = __90gOrigPrint();
+      setTimeout(__90gRunPostPrintCleanup, 300);
+      return res;
+    };
+  }
+})();
 </script>
 <script>
 /* 90G_PATCH_HEIGHT_START */
 (function () {
-  var __90gLastH = 0;
+  var __90gLastSentH = 0;
+  var __90gLastSentAt = 0;
   var __90gRaf = null;
-  function __90gSendHeight() {
+  var __90gMinDiff = 4;
+  var __90gMinInterval = 120;
+
+  function __90gMeasureHeight() {
+    return Math.max(
+      document.documentElement ? document.documentElement.scrollHeight : 0,
+      document.body ? document.body.scrollHeight : 0
+    );
+  }
+
+  function __90gSendHeight(fromRequest) {
     if (__90gRaf) cancelAnimationFrame(__90gRaf);
     __90gRaf = requestAnimationFrame(function () {
-      var h = Math.max(
-        document.documentElement ? document.documentElement.scrollHeight : 0,
-        document.body ? document.body.scrollHeight : 0
-      );
-      if (Math.abs(h - __90gLastH) > 2) {
-        __90gLastH = h;
-        try {
+      var now = Date.now();
+      var h = __90gMeasureHeight();
+      var diff = Math.abs(h - __90gLastSentH);
+      if (!h) return;
+      if (__90gLastSentH > 0 && diff < __90gMinDiff) return;
+      if (fromRequest && (now - __90gLastSentAt) < __90gMinInterval && __90gLastSentH > 0) return;
+
+      __90gLastSentH = h;
+      __90gLastSentAt = now;
+      try {
+        if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: '90g-iframe-height', height: h }, '*');
-        } catch (e) {}
-      }
+        }
+      } catch (e) {}
     });
   }
+
+  window.__90gNotifyHeight = function () { __90gSendHeight(false); };
+
   window.addEventListener('message', function (ev) {
-    if (ev && ev.data && (ev.data === '90g-request-height' || ev.data.type === '90g-request-height')) {
-      __90gLastH = 0;
-      __90gSendHeight();
+    var data = ev && ev.data;
+    if (data && (data === '90g-request-height' || data.type === '90g-request-height')) {
+      __90gSendHeight(true);
     }
   });
-  window.addEventListener('load', __90gSendHeight);
-  window.addEventListener('resize', __90gSendHeight);
+  window.addEventListener('load', function () { __90gSendHeight(false); });
+  window.addEventListener('resize', function () { __90gSendHeight(false); });
 })();
 /* 90G_PATCH_HEIGHT_END */
 </script>

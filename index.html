@@ -70,6 +70,13 @@
         <label>Diagonal 1 (m)<input id="p-d1" class="field" type="number" step="0.01" value="5.66" oninput="calcPisoUI()"></label>
         <label>Diagonal 2 (m)<input id="p-d2" class="field" type="number" step="0.01" value="5.66" oninput="calcPisoUI()"></label>
         <label>m²/caja<input id="p-m2caja" class="field" type="number" step="0.01" value="1.44" oninput="calcPisoUI()"></label>
+        <label>Formato de loseta / adhesivo
+          <select id="p-formato" class="field" onchange="calcPisoUI()">
+            <option value="4.5">33×33 cm (4.5 m²/bulto)</option>
+            <option value="3.5" selected>45×45 cm (3.5 m²/bulto)</option>
+            <option value="2.7">60×60 cm / duela 20×120 (2.7 m²/bulto)</option>
+          </select>
+        </label>
       </div>
       <div id="p-result" class="card" style="margin-top:12px"></div>
     </section>
@@ -92,8 +99,8 @@
       </div>
       <h3 style="margin-top:14px">Spots y Lámparas</h3>
       <div class="grid-2">
-        <label>Spots<input class="field" type="number" value="4"></label>
-        <label>Lámparas<input class="field" type="number" value="1"></label>
+        <label>Spots<input id="t-spots" class="field" type="number" min="0" value="4" oninput="calcTablarocaUI()"></label>
+        <label>Lámparas<input id="t-lamparas" class="field" type="number" min="0" value="1" oninput="calcTablarocaUI()"></label>
       </div>
       <div id="t-result" class="card" style="margin-top:12px"></div>
     </section>
@@ -128,6 +135,7 @@
         <label>Largo (m)<input id="m-largo" class="field" type="number" step="0.01" value="4.00" oninput="calcMurosUI()"></label>
         <label>Ancho (m)<input id="m-ancho" class="field" type="number" step="0.01" value="3.50" oninput="calcMurosUI()"></label>
         <label>Alto (m)<input id="m-alto" class="field" type="number" step="0.01" value="2.60" oninput="calcMurosUI()"></label>
+        <label>Descuento de vanos (m², opcional)<input id="m-vanos" class="field" type="number" step="0.01" min="0" value="0" oninput="calcMurosUI()"></label>
       </div>
       <div id="m-result" class="card" style="margin-top:12px"></div>
     </section>

@@ -1,4 +1,3 @@
-
 /* 90G_PATCH_BTN_GUARD */
 function __90gExisteBotonPrecios(headerEl) {
   if (!headerEl) return false;
@@ -10,9 +9,13 @@ function __90gExisteBotonPrecios(headerEl) {
   return false;
 }
 
+window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
+
 (function () {
-  var UNIT_KEY = '90g_prices_unit_v1';
-  var MAT_KEY = '90g_prices_materials_v1';
+  var STORAGE_KEY = '90g_precios_v1';
+  var LEGACY_UNIT_KEY = '90g_prices_unit_v1';
+  var LEGACY_MAT_KEY = '90g_prices_materials_v1';
+
   var defaultUnits = [
     { id: 'u-piso', concepto: 'Colocación de piso', unidad: 'm²', precio: 0 },
     { id: 'u-zoclo', concepto: 'Colocación de zoclo', unidad: 'ml', precio: 0 },
@@ -33,15 +36,116 @@ function __90gExisteBotonPrecios(headerEl) {
     { id: 'm-pintura', material: 'Pintura vinílica', unidad: 'galón', precio: 0 },
     { id: 'm-imperm', material: 'Impermeabilizante (19 L)', unidad: 'cubeta', precio: 0 }
   ];
-  function load(k, fb) {
-    try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) && v.length ? v : fb; }
-    catch (e) { return fb; }
+
+  function cloneList(list) {
+    return list.map(function (item) {
+      return Object.assign({}, item);
+    });
   }
-  function save(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+  function safeParse(raw) {
+    if (!raw) return null;
+    try { return JSON.parse(raw); }
+    catch (e) { return null; }
+  }
+
+  function saveStore(store) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        units: Array.isArray(store.units) ? store.units : [],
+        mats: Array.isArray(store.mats) ? store.mats : []
+      }));
+    } catch (e) {}
+  }
+
+  function migrateAndLoadStore() {
+    var current = safeParse(localStorage.getItem(STORAGE_KEY));
+    if (current && typeof current === 'object' && Array.isArray(current.units) && Array.isArray(current.mats)) {
+      return current;
+    }
+
+    var legacyUnits = safeParse(localStorage.getItem(LEGACY_UNIT_KEY));
+    var legacyMats = safeParse(localStorage.getItem(LEGACY_MAT_KEY));
+    var hasLegacy = Array.isArray(legacyUnits) || Array.isArray(legacyMats);
+
+    var migrated = {
+      units: Array.isArray(legacyUnits) ? legacyUnits : cloneList(defaultUnits),
+      mats: Array.isArray(legacyMats) ? legacyMats : cloneList(defaultMats)
+    };
+
+    if (hasLegacy || !current) {
+      saveStore(migrated);
+    }
+    return migrated;
+  }
+
+  function escAttr(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function dedupePreciosButtons() {
+    var headers = document.querySelectorAll('header, .module-header, .card-header, .section-header');
+    for (var i = 0; i < headers.length; i++) {
+      var header = headers[i];
+      var found = [];
+      var candidates = header.querySelectorAll('[data-90g-precios-btn], .btn-precios-90g, #btn-precios-90g, button, a');
+      for (var j = 0; j < candidates.length; j++) {
+        var el = candidates[j];
+        var isPrecios =
+          el.hasAttribute('data-90g-precios-btn') ||
+          el.classList.contains('btn-precios-90g') ||
+          el.id === 'btn-precios-90g' ||
+          /^\s*precios\s*$/i.test((el.textContent || '').trim());
+        if (isPrecios && found.indexOf(el) === -1) {
+          found.push(el);
+        }
+      }
+      if (found.length > 0) {
+        found[0].setAttribute('data-90g-precios-btn', '1');
+        for (var k = 1; k < found.length; k++) {
+          if (found[k].parentNode) found[k].parentNode.removeChild(found[k]);
+        }
+      }
+    }
+  }
+
+  // Ejecuta migración al cargar para garantizar la clave única de localStorage
+  migrateAndLoadStore();
+
   window.Precios90G = {
+    STORAGE_KEY: STORAGE_KEY,
     globales: { mo: 0, mat: 0 },
-    getUnits: function () { return load(UNIT_KEY, defaultUnits); },
-    getMats: function () { return load(MAT_KEY, defaultMats); },
+    getStore: function () {
+      return migrateAndLoadStore();
+    },
+    getUnits: function () {
+      return migrateAndLoadStore().units;
+    },
+    getMats: function () {
+      return migrateAndLoadStore().mats;
+    },
+    saveUnits: function (arr) {
+      var store = migrateAndLoadStore();
+      store.units = Array.isArray(arr) ? arr : [];
+      saveStore(store);
+    },
+    saveMats: function (arr) {
+      var store = migrateAndLoadStore();
+      store.mats = Array.isArray(arr) ? arr : [];
+      saveStore(store);
+    },
+    clearAll: function () {
+      saveStore({ units: [], mats: [] });
+      this.render();
+    },
+    resetDefaults: function () {
+      saveStore({ units: cloneList(defaultUnits), mats: cloneList(defaultMats) });
+      this.render();
+    },
     open: function () {
       var modal = document.getElementById('precios-modal');
       if (!modal) return;
@@ -60,7 +164,7 @@ function __90gExisteBotonPrecios(headerEl) {
         var units = self.getUnits();
         uWrap.innerHTML = units.map(function (r, idx) {
           return '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">' +
-            '<input class="field" style="flex:1;margin:0" value="' + r.concepto + '" data-u-name="' + idx + '">' +
+            '<input class="field" style="flex:1;margin:0" value="' + escAttr(r.concepto) + '" data-u-name="' + idx + '">' +
             '<input class="field" style="width:90px;margin:0" type="number" value="' + (r.precio || '') + '" placeholder="0" data-u-price="' + idx + '">' +
             '<button class="btn btn-sec" data-u-save="' + idx + '" title="Guardar">💾</button>' +
             '<button class="btn btn-sec" data-u-del="' + idx + '" title="Eliminar">×</button></div>';
@@ -69,16 +173,20 @@ function __90gExisteBotonPrecios(headerEl) {
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-u-save'));
             var arr = self.getUnits();
+            if (!arr[i]) return;
             arr[i].concepto = uWrap.querySelector('[data-u-name="' + i + '"]').value;
             arr[i].precio = Number(uWrap.querySelector('[data-u-price="' + i + '"]').value) || 0;
-            save(UNIT_KEY, arr);
+            self.saveUnits(arr);
             btn.classList.remove('flash-ok'); void btn.offsetWidth; btn.classList.add('flash-ok');
           };
         });
         uWrap.querySelectorAll('[data-u-del]').forEach(function (btn) {
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-u-del'));
-            var arr = self.getUnits(); arr.splice(i, 1); save(UNIT_KEY, arr); self.render();
+            var arr = self.getUnits();
+            arr.splice(i, 1);
+            self.saveUnits(arr);
+            self.render();
           };
         });
       }
@@ -86,7 +194,7 @@ function __90gExisteBotonPrecios(headerEl) {
         var mats = self.getMats();
         mWrap.innerHTML = mats.map(function (r, idx) {
           return '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">' +
-            '<input class="field" style="flex:1;margin:0" value="' + r.material + '" data-m-name="' + idx + '">' +
+            '<input class="field" style="flex:1;margin:0" value="' + escAttr(r.material) + '" data-m-name="' + idx + '">' +
             '<input class="field" style="width:90px;margin:0" type="number" value="' + (r.precio || '') + '" placeholder="0" data-m-price="' + idx + '">' +
             '<button class="btn btn-sec" data-m-save="' + idx + '" title="Guardar">💾</button>' +
             '<button class="btn btn-sec" data-m-del="' + idx + '" title="Eliminar">×</button></div>';
@@ -95,33 +203,48 @@ function __90gExisteBotonPrecios(headerEl) {
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-m-save'));
             var arr = self.getMats();
+            if (!arr[i]) return;
             arr[i].material = mWrap.querySelector('[data-m-name="' + i + '"]').value;
             arr[i].precio = Number(mWrap.querySelector('[data-m-price="' + i + '"]').value) || 0;
-            save(MAT_KEY, arr);
+            self.saveMats(arr);
             btn.classList.remove('flash-ok'); void btn.offsetWidth; btn.classList.add('flash-ok');
           };
         });
         mWrap.querySelectorAll('[data-m-del]').forEach(function (btn) {
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-m-del'));
-            var arr = self.getMats(); arr.splice(i, 1); save(MAT_KEY, arr); self.render();
+            var arr = self.getMats();
+            arr.splice(i, 1);
+            self.saveMats(arr);
+            self.render();
           };
         });
       }
     },
     addExtra: function () {
-      var name = (document.getElementById('extra-mat-name').value || '').trim();
+      var nameEl = document.getElementById('extra-mat-name');
+      var unitEl = document.getElementById('extra-mat-unit');
+      var priceEl = document.getElementById('extra-mat-price');
+      if (!nameEl) return;
+      var name = (nameEl.value || '').trim();
       if (!name) return;
-      var unit = (document.getElementById('extra-mat-unit').value || 'pza').trim();
-      var price = Number(document.getElementById('extra-mat-price').value) || 0;
+      var unit = unitEl ? (unitEl.value || 'pza').trim() : 'pza';
+      var price = priceEl ? (Number(priceEl.value) || 0) : 0;
       var arr = this.getMats();
       arr.push({ id: 'm-' + Date.now(), material: name, unidad: unit, precio: price });
-      save(MAT_KEY, arr);
-      document.getElementById('extra-mat-name').value = '';
-      document.getElementById('extra-mat-price').value = '';
+      this.saveMats(arr);
+      nameEl.value = '';
+      if (priceEl) priceEl.value = '';
       this.render();
     }
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', dedupePreciosButtons);
+  } else {
+    dedupePreciosButtons();
+  }
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') window.Precios90G.close();
   });
