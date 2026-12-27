@@ -134,6 +134,8 @@ html, body {
 .module-card img { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; display: block; }
 .module-card-body { min-width: 0; flex: 1; }
 .module-arrow { flex:0 0 auto; color:var(--accent-2); font-size:22px; font-weight:500; line-height:1; }
+.cotizador-frame-card { padding:12px; overflow:hidden; }
+#cotizador-zonas-frame { display:block; width:100%; min-height:320px; height:640px; border:0; overflow:hidden; background:transparent; }
 .module-card-title { font-size: 14.5px; font-weight: 700; line-height: 1.25; display: block; }
 .module-card-desc { font-size: 12px; color: var(--muted); line-height: 1.35; margin-top: 3px; }
 .module-card--disabled {
@@ -341,6 +343,7 @@ label {
   .module-toolbar { flex-wrap:wrap; }
   .module-toolbar-actions { gap:5px; }
   .module-toolbar-actions .btn { padding:9px 10px; font-size:12px; }
+  .cotizador-frame-card { padding:8px; }
   .membrete-meta { grid-template-columns:1fr; }
   .membrete-controls { justify-content:stretch; }
   .membrete-controls .btn { flex:1 1 auto; white-space:normal; }
@@ -349,6 +352,7 @@ label {
 .flash-ok { animation: flashG 650ms ease; }
 @media print {
   .no-print, .bg-fixed, .bg-scrim, .app-header, .module-toolbar, [data-view] { display: none !important; }
+  html.is-embedded body.is-printing-report { overflow:visible !important; height:auto !important; }
   body.is-printing-report #membrete-modal { display:block !important; position:static; padding:0; background:#fff; }
   body.is-printing-report #membrete-modal .modal-box { max-width:none; max-height:none; overflow:visible; border:0; border-radius:0; box-shadow:none; padding:0; }
   body.is-printing-report #main-ui, body.is-printing-report .app-header, body.is-printing-report .bg-fixed, body.is-printing-report .bg-scrim { display:none !important; }
@@ -487,6 +491,28 @@ header .icon-btn svg,
 .zone-extras { margin-top:12px; }
 .zone-global-prices { margin-top:14px; }
 .report-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.zone-chip-row { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin:10px 0; }
+.zone-chip { padding:6px 10px; border:1px solid var(--border); border-radius:999px; color:var(--muted); background:rgba(0,0,0,.16); font-size:12px; cursor:pointer; }
+.zone-chip.is-active { color:var(--text); border-color:var(--accent); background:color-mix(in srgb, var(--accent) 18%, transparent); }
+.zone-action-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px; }
+.zone-action-grid .btn { min-width:0; }
+.global-price-row { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+.global-price-row .field { min-width:0; flex:1; }
+.global-price-row .btn { flex:0 0 auto; }
+.zone-price-row { display:grid; grid-template-columns:minmax(100px,1.2fr) minmax(75px,.8fr) minmax(85px,.8fr) auto auto; align-items:center; gap:6px; margin:7px 0; }
+.zone-price-row .field { min-width:0; }
+.zone-price-row-label { min-width:0; font-size:12px; overflow-wrap:anywhere; }
+.zone-price-locked { padding:10px; border:1px solid var(--border); border-radius:10px; color:var(--muted); font-size:13px; }
+.zone-price-modes { margin:12px 0; }
+.zone-reset-prices { margin-top:12px; }
+html.is-embedded .standalone-home-btn { display:none !important; }
+html.is-embedded body { overflow-y:hidden; }
 @media (max-width:480px) {
   .report-inputs { grid-template-columns:1fr; }
+  .zone-action-grid { grid-template-columns:1fr; }
+  .zone-price-row { grid-template-columns:minmax(0,1fr) 72px; }
+  .zone-price-row-label { grid-column:1 / -1; }
+  .zone-price-row select, .zone-price-row input { width:100%; }
+  .zone-price-row button { justify-self:start; }
+  .membrete-wrap { overflow-x:hidden; }
 }

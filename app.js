@@ -14,7 +14,54 @@ function showView(id) {
   document.querySelectorAll('[data-view]').forEach(function (el) {
     el.classList.toggle('hidden', el.getAttribute('data-view') !== id);
   });
+  if (id === 'trabajos') {
+    syncCotizadorTheme();
+    window.setTimeout(requestCotizadorHeight, 80);
+  }
 }
+
+function syncCotizadorTheme(theme) {
+  var frame = document.getElementById('cotizador-zonas-frame');
+  if (!frame || !frame.contentWindow) return;
+  var activeTheme = theme || document.documentElement.getAttribute('data-theme') || 'ingenieria';
+  frame.contentWindow.postMessage({ type: '90g-theme', theme: activeTheme }, window.location.origin);
+}
+
+function requestCotizadorHeight() {
+  var frame = document.getElementById('cotizador-zonas-frame');
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.postMessage({ type: '90g-request-height' }, window.location.origin);
+  }
+}
+
+window.__90gSyncCotizadorTheme = syncCotizadorTheme;
+
+window.addEventListener('message', function (event) {
+  if (event.origin !== window.location.origin || !event.data || event.data.type !== '90g-cotizador-height') return;
+  var frame = document.getElementById('cotizador-zonas-frame');
+  var height = Number(event.data.height);
+  if (!frame || !Number.isFinite(height) || height < 200) return;
+  var nextHeight = Math.max(320, Math.min(7000, Math.ceil(height)));
+  if (Math.abs(frame.clientHeight - nextHeight) >= 4) frame.style.height = nextHeight + 'px';
+});
+
+window.addEventListener('storage', function (event) {
+  if (!event || event.key === '90g_theme') syncCotizadorTheme(event.newValue || 'ingenieria');
+});
+
+window.addEventListener('resize', requestCotizadorHeight);
+
+window.addEventListener('DOMContentLoaded', function () {
+  var frame = document.getElementById('cotizador-zonas-frame');
+  if (frame) {
+    frame.addEventListener('load', function () {
+      syncCotizadorTheme();
+      requestCotizadorHeight();
+    });
+  }
+  syncCotizadorTheme();
+  requestCotizadorHeight();
+});
 
 function calcPisoUI() {
   var f = Number(document.getElementById('p-frente').value) || 4;

@@ -8,8 +8,9 @@
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <script src="90g-theme-init.js"></script>
+  <script>try { if (window.self !== window.top) document.documentElement.classList.add('is-embedded'); } catch (e) { document.documentElement.classList.add('is-embedded'); }</script>
   <link rel="stylesheet" href="90g-theme-estilizado.css?v=18">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 
 <style id="zone-svg-depth-90g">
   #zone-svg polygon,
@@ -24,6 +25,7 @@
     fill: none;
   }
   #zone-svg .zone-edge { stroke: #2dd4bf; }
+  #zone-svg .zone-inner-edge { stroke: #64748b; stroke-width: 1; stroke-dasharray: 3 4; }
   #zone-svg [data-face="ceiling"],
   #zone-svg .face-ceiling { fill: url(#zone-grad-ceiling) !important; }
   #zone-svg [data-face="wall-left"],
@@ -68,7 +70,7 @@
   <main id="main-ui" class="app-container">
     <div class="card">
       <div class="module-toolbar">
-        <a href="index.html" class="btn btn-sec">← Inicio</a>
+        <a href="index.html" class="btn btn-sec standalone-home-btn">← Inicio</a>
         <button type="button" class="btn btn-primary" onclick="openZonePrices()">Precios de esta sección</button>
       </div>
       <h2>Trabajos Especiales</h2>
@@ -123,6 +125,7 @@
         <text id="z-label" x="210" y="18" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Sala</text>
         <text id="zone-dim-label" x="210" y="218" text-anchor="middle" fill="#d7e0ea" font-size="10">4.20 × 3.60 × 2.60 m</text>
       </svg>
+      <div id="zone-chips" class="zone-chip-row" aria-label="Zonas manuales"></div>
       <div class="grid-3" style="margin-top:14px">
         <label>Largo (m)<input id="z-l" class="field zone-largo" data-zone-measure type="number" step="0.01" min="0" value="4.20"></label>
         <label>Ancho (m)<input id="z-a" class="field zone-ancho" data-zone-measure type="number" step="0.01" min="0" value="3.60"></label>
@@ -134,6 +137,9 @@
           <option value="Falso plafón de tablaroca">Falso plafón de tablaroca</option>
           <option value="Piso Antiderrapante (Baño)">Piso Antiderrapante (Baño)</option>
           <option value="Repello y estuco exterior">Repello y estuco exterior</option>
+          <option value="Cajillo LED">Cajillo LED</option>
+          <option value="Zoclo">Zoclo</option>
+          <option value="Boquilla">Boquilla</option>
         </select>
       </label>
       <div class="grid-2 zone-extras">
@@ -154,33 +160,58 @@
         </label>
       </div>
       <button type="button" class="btn btn-sec" style="width:100%;margin-top:12px" onclick="addZoneRow()">+ Agregar medidas</button>
-      <div id="z-list" style="margin-top:14px"></div>
-      <div class="grid-2 zone-global-prices">
-        <label>Mano de obra global ($)<input id="z-global-labor" class="field" type="number" min="0" step="0.01" value="0" oninput="saveZoneGlobals()"></label>
-        <label>Material global ($)<input id="z-global-material" class="field" type="number" min="0" step="0.01" value="0" oninput="saveZoneGlobals()"></label>
+      <div class="zone-action-grid">
+        <button type="button" class="btn btn-sec" id="btn-save-continue">Guardar y seguir cotizando</button>
+        <button type="button" class="btn btn-primary" onclick="openZoneReport()">Hoja Membretada</button>
+        <button type="button" class="btn btn-sec" id="btn-clear-all">Limpiar todo</button>
+        <button type="button" class="btn btn-sec" id="btn-share-wa">Enviar resumen por WhatsApp</button>
       </div>
-      <button type="button" class="btn btn-sec" style="margin-top:8px" onclick="clearZoneGlobals()">Borrar totales globales</button>
+      <div id="z-list" style="margin-top:14px"></div>
       <div id="z-total-bar" style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);margin-top:12px;padding-top:12px;font-weight:700">
         <span id="z-total-qty"></span>
         <span id="z-total-amount">$0.00 MXN</span>
-      </div>
-      <div class="module-toolbar-actions zone-report-actions">
-        <button type="button" class="btn btn-sec" onclick="openZoneReport()">Hoja Membretada</button>
       </div>
     </div>
   </main>
   <div id="zone-prices-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zone-prices-title" onclick="closeZonePrices()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="module-toolbar"><h3 id="zone-prices-title" style="margin:0">Precios de sección</h3><button type="button" class="btn btn-sec" onclick="closeZonePrices()">Cerrar</button></div>
-      <div class="grid-2">
-        <label>Precio por m² ($)<input id="zone-price-m2" class="field" type="number" min="0" step="0.01"></label>
-        <label>Precio por ml ($)<input id="zone-price-ml" class="field" type="number" min="0" step="0.01"></label>
-        <label>Precio por pieza ($)<input id="zone-price-piece" class="field" type="number" min="0" step="0.01"></label>
+      <div id="prices-mode-bar" class="z-controls-row zone-price-modes hidden">
+        <button type="button" class="btn btn-sec" id="btn-mode-keep">Conservar precios</button>
+        <button type="button" class="btn btn-sec" id="btn-mode-edit">Editar precios</button>
       </div>
-      <div class="module-toolbar-actions" style="margin-top:12px">
-        <button type="button" class="btn btn-sec" onclick="clearZonePrices()">Borrar precios</button>
-        <button type="button" class="btn btn-primary" onclick="saveZonePrices()">Guardar precios</button>
+      <div id="zone-price-locked" class="hidden"></div>
+      <div id="zone-price-editable-area">
+        <div class="grid-2">
+          <label>Precio por m² ($)<input id="zone-price-m2" class="field" type="number" min="0" step="0.01"></label>
+          <label>Precio por ml ($)<input id="zone-price-ml" class="field" type="number" min="0" step="0.01"></label>
+          <label>Precio por pieza ($)<input id="zone-price-piece" class="field" type="number" min="0" step="0.01"></label>
+        </div>
+        <div class="module-toolbar-actions" style="margin-top:12px">
+          <button type="button" class="btn btn-sec" onclick="clearZonePrices()">Borrar precios</button>
+          <button type="button" class="btn btn-primary" onclick="saveZonePrices()">Guardar precios</button>
+        </div>
+        <h4>Mano de obra global</h4>
+        <div class="global-price-row">
+          <input id="z-global-labor" class="field" type="number" min="0" step="0.01" placeholder="$ 0.00">
+          <button type="button" class="btn btn-sec btn-save-mini" id="btn-save-global-mo" title="Guardar mano de obra global" aria-label="Guardar mano de obra global">💾</button>
+          <button type="button" class="btn btn-sec mini-icon-btn" id="btn-clr-global-mo" title="Borrar mano de obra global" aria-label="Borrar mano de obra global">×</button>
+        </div>
+        <h4>Material global</h4>
+        <div class="global-price-row">
+          <input id="z-global-material" class="field" type="number" min="0" step="0.01" placeholder="$ 0.00">
+          <button type="button" class="btn btn-sec btn-save-mini" id="btn-save-global-mat" title="Guardar material global" aria-label="Guardar material global">💾</button>
+          <button type="button" class="btn btn-sec mini-icon-btn" id="btn-clr-global-mat" title="Borrar material global" aria-label="Borrar material global">×</button>
+        </div>
+        <h4>Trabajos por m² / ml / pza</h4>
+        <div id="zone-prices-services"></div>
+        <h4>Materiales y presentaciones</h4>
+        <div id="zone-prices-materials"></div>
+        <h4>Materiales extra</h4>
+        <div id="zone-prices-extras"></div>
+        <button type="button" class="btn btn-sec" id="btn-add-zone-material">+ Agregar material extra</button>
       </div>
+      <button type="button" class="btn btn-sec zone-reset-prices" id="btn-reset-zone-prices">Restablecer sección</button>
     </div>
   </div>
   <div id="zone-report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zone-report-title" onclick="closeZoneReport()">
@@ -211,6 +242,7 @@
       var lbl = document.getElementById('z-label');
       var srv = document.getElementById('z-srv');
       if (lbl) lbl.textContent = (g === 'Interior' ? zRoom : g) + (zRoom === 'Baño' && g === 'Interior' ? ' · Piso Antiderrapante' : '');
+      refreshZoneServices();
       document.querySelectorAll('[data-zgroup-btn]').forEach(function (btn) {
         var isActive = btn.getAttribute('data-zgroup-btn') === g;
         btn.classList.toggle('btn-primary', isActive);
@@ -235,6 +267,41 @@
       if (room === 'Baño') services.value = 'Piso Antiderrapante (Baño)';
       else if (services.value === 'Piso Antiderrapante (Baño)') services.value = 'Colocación de piso porcelanato 60×60';
       setZGroup(zGroup);
+    }
+
+    function refreshZoneServices() {
+      var select = document.getElementById('z-srv');
+      if (!select) return;
+      var section = __90gPriceSection(zGroup, zRoom);
+      var choices = ZONE_SERVICE_CATALOG[section] || ZONE_SERVICE_CATALOG.Sala;
+      var current = select.value;
+      select.innerHTML = choices.map(function (name) { return '<option value="' + __90gEscapeAttr(name) + '">' + __90gEscapeHtml(name) + '</option>'; }).join('');
+      select.value = choices.indexOf(current) >= 0 ? current : (section === 'Baño' ? 'Piso Antiderrapante (Baño)' : choices[0]);
+      renderZoneChips();
+    }
+    function renderZoneChips() {
+      var host = document.getElementById('zone-chips');
+      var select = document.getElementById('z-srv');
+      if (!host || !select) return;
+      var chips = ['Cajillo LED', 'Zoclo', 'Boquilla'];
+      host.innerHTML = chips.map(function (name) {
+        var active = select.value === name;
+        return '<button type="button" class="zone-chip' + (active ? ' is-active' : '') + '" data-zone-chip="' + __90gEscapeAttr(name) + '" aria-pressed="' + active + '">' + name + '</button>';
+      }).join('');
+    }
+    function selectZoneChip(name) {
+      var select = document.getElementById('z-srv');
+      if (select) {
+        var option = Array.prototype.find.call(select.options, function (candidate) { return candidate.value === name; });
+        if (!option) {
+          option = document.createElement('option');
+          option.value = name;
+          option.textContent = name;
+          select.appendChild(option);
+        }
+        select.value = name;
+      }
+      renderZoneChips();
     }
 
     function renderZoneDiagram() {
@@ -308,6 +375,23 @@
 
     var ZONE_PRICE_KEY = '90g_zone_prices_v1';
     var ZONE_GLOBALS_KEY = '90g_zone_globals_v1';
+    var ZONE_ITEMS_KEY = '90g_zone_items_v1';
+    var ZONE_SERVICE_CATALOG = {
+      Sala: ['Colocación de piso porcelanato 60×60', 'Falso plafón de tablaroca', 'Pintura de muros', 'Cajillo LED', 'Zoclo', 'Boquilla'],
+      'Recámara': ['Colocación de piso porcelanato 60×60', 'Falso plafón de tablaroca', 'Pintura de muros', 'Cajillo LED', 'Zoclo', 'Boquilla'],
+      Cocina: ['Colocación de piso porcelanato 60×60', 'Falso plafón de tablaroca', 'Pintura de muros', 'Cajillo LED', 'Zoclo', 'Boquilla'],
+      'Baño': ['Piso Antiderrapante (Baño)', 'Azulejo en muros', 'Falso plafón de tablaroca', 'Zoclo', 'Boquilla'],
+      Fachada: ['Repello y estuco exterior', 'Pintura exterior', 'Impermeabilizante', 'Boquilla'],
+      Cochera: ['Colocación de piso porcelanato 60×60', 'Repello y estuco exterior', 'Pintura exterior', 'Impermeabilizante', 'Zoclo']
+    };
+    var ZONE_MATERIAL_CATALOG = {
+      Sala: ['Adhesivo para piso', 'Boquilla', 'Pintura vinílica', 'Compuesto para tablaroca'],
+      'Recámara': ['Adhesivo para piso', 'Boquilla', 'Pintura vinílica', 'Compuesto para tablaroca'],
+      Cocina: ['Adhesivo para piso', 'Boquilla', 'Pintura vinílica', 'Sellador'],
+      'Baño': ['Adhesivo para piso', 'Boquilla', 'Impermeabilizante', 'Sellador'],
+      Fachada: ['Mortero', 'Estuco', 'Pintura exterior', 'Impermeabilizante'],
+      Cochera: ['Adhesivo para piso', 'Mortero', 'Pintura exterior', 'Impermeabilizante']
+    };
     function saveZoneGlobals() {
       var values = {
         labor: Math.max(0, Number(document.getElementById('z-global-labor').value) || 0),
@@ -331,7 +415,58 @@
     function __90gSectionPrice(section, unit) {
       var entry = __90gZonePriceStore()[section] || {};
       var key = unit === 'ml' ? 'ml' : unit === 'pza' ? 'piece' : 'm2';
-      return Object.prototype.hasOwnProperty.call(entry, key) ? (Number(entry[key]) || 0) : null;
+      return Object.prototype.hasOwnProperty.call(entry, key) && entry[key] !== null && entry[key] !== '' ? (Number(entry[key]) || 0) : null;
+    }
+    function __90gServicePrice(section, service) {
+      var entry = __90gZonePriceStore()[section] || {};
+      if (entry.services && Object.prototype.hasOwnProperty.call(entry.services, service) && entry.services[service] !== null && entry.services[service] !== '') return Number(entry.services[service]) || 0;
+      return null;
+    }
+    function __90gCurrentPriceSection() {
+      return document.getElementById('zone-prices-title').textContent.replace(/^Precios — /, '');
+    }
+    function __90gPriceHasValues(entry) {
+      return !!entry && Object.keys(entry).some(function (key) {
+        if (key === 'services') return Object.keys(entry.services || {}).some(function (name) { return Number(entry.services[name]) > 0; });
+        if (key === 'materials') return Object.keys(entry.materials || {}).some(function (name) { return Number(entry.materials[name] && entry.materials[name].price) > 0; });
+        if (key === 'extras') return Array.isArray(entry.extras) && entry.extras.some(function (item) { return item && item.name && Number(item.price) > 0; });
+        return Number(entry[key]) > 0;
+      });
+    }
+    function __90gSetPriceMode(editing) {
+      document.getElementById('zone-price-editable-area').classList.toggle('hidden', !editing);
+      document.getElementById('zone-price-locked').classList.toggle('hidden', editing);
+      document.getElementById('prices-mode-bar').classList.remove('hidden');
+    }
+    function __90gEscapeAttr(str) {
+      return __90gEscapeHtml(str).replace(/`/g, '&#96;');
+    }
+    function __90gRenderPriceRows() {
+      var section = __90gCurrentPriceSection();
+      var entry = __90gZonePriceStore()[section] || {};
+      var serviceList = ZONE_SERVICE_CATALOG[section] || ZONE_SERVICE_CATALOG.Sala;
+      var serviceHost = document.getElementById('zone-prices-services');
+      var materialHost = document.getElementById('zone-prices-materials');
+      var extrasHost = document.getElementById('zone-prices-extras');
+      if (serviceHost) serviceHost.innerHTML = serviceList.map(function (name) {
+        var unit = __90gTipoSuperficie(name) === 'lineal' ? 'ml' : 'm²';
+        var saved = entry.services && Object.prototype.hasOwnProperty.call(entry.services, name) ? entry.services[name] : '';
+        return '<div class="zone-price-row" data-zone-service="' + __90gEscapeAttr(name) + '" data-unit="' + unit + '"><span class="zone-price-row-label">' + __90gEscapeHtml(name) + ' · ' + unit + '</span><input class="field" data-price-input type="number" min="0" step="0.01" value="' + (saved === '' ? '' : Number(saved)) + '" placeholder="$ 0.00"><button type="button" class="btn btn-sec" data-zone-price-action="save">💾</button><button type="button" class="btn btn-sec" data-zone-price-action="clear">×</button></div>';
+      }).join('');
+      var materialList = ZONE_MATERIAL_CATALOG[section] || ZONE_MATERIAL_CATALOG.Sala;
+      if (materialHost) materialHost.innerHTML = materialList.map(function (name) {
+        var saved = entry.materials && entry.materials[name] || {};
+        return '<div class="zone-price-row" data-zone-material="' + __90gEscapeAttr(name) + '"><span class="zone-price-row-label">' + __90gEscapeHtml(name) + '</span><select class="field" data-presentation><option ' + (saved.presentation === 'saco 20 kg' ? 'selected' : '') + '>saco 20 kg</option><option ' + (saved.presentation === 'cubeta' ? 'selected' : '') + '>cubeta</option><option ' + (saved.presentation === 'litro' ? 'selected' : '') + '>litro</option><option ' + (saved.presentation === 'pieza' ? 'selected' : '') + '>pieza</option><option ' + (saved.presentation === 'caja' ? 'selected' : '') + '>caja</option></select><input class="field" data-material-price type="number" min="0" step="0.01" value="' + (saved.price ? Number(saved.price) : '') + '" placeholder="$"><button type="button" class="btn btn-sec" data-zone-price-action="save">💾</button><button type="button" class="btn btn-sec" data-zone-price-action="clear">×</button></div>';
+      }).join('');
+      var extras = Array.isArray(entry.extras) ? entry.extras : [];
+      if (extrasHost) extrasHost.innerHTML = extras.map(function (item, index) {
+        return __90gExtraMaterialRow(item, index);
+      }).join('');
+    }
+    function __90gExtraMaterialRow(item, index) {
+      item = item || {};
+      var presentations = ['saco 20 kg', 'cubeta', 'litro', 'pieza', 'caja', 'rollo'];
+      return '<div class="zone-price-row zone-extra-material" data-extra-index="' + index + '"><input class="field" data-extra-name value="' + __90gEscapeAttr(item.name || '') + '" placeholder="Material extra"><select class="field" data-extra-presentation>' + presentations.map(function (p) { return '<option ' + (item.presentation === p ? 'selected' : '') + '>' + p + '</option>'; }).join('') + '</select><input class="field" data-extra-price type="number" min="0" step="0.01" value="' + (Number(item.price) || '') + '" placeholder="$"><button type="button" class="btn btn-sec" data-zone-price-action="save-extra">💾</button><button type="button" class="btn btn-sec" data-zone-price-action="remove-extra">×</button></div>';
     }
     function __90gGetSectionPrice(section) {
       var data = __90gZonePriceStore()[section] || {};
@@ -339,6 +474,16 @@
       document.getElementById('zone-price-m2').value = data.m2 || '';
       document.getElementById('zone-price-ml').value = data.ml || '';
       document.getElementById('zone-price-piece').value = data.piece || '';
+      var globals = {};
+      try { globals = JSON.parse(localStorage.getItem(ZONE_GLOBALS_KEY) || '{}') || {}; } catch (e) {}
+      document.getElementById('z-global-labor').value = Number(globals.labor) || 0;
+      document.getElementById('z-global-material').value = Number(globals.material) || 0;
+      __90gRenderPriceRows();
+      var hasValues = __90gPriceHasValues(data);
+      document.getElementById('prices-mode-bar').classList.toggle('hidden', !hasValues);
+      document.getElementById('zone-price-editable-area').classList.toggle('hidden', hasValues);
+      document.getElementById('zone-price-locked').classList.toggle('hidden', !hasValues);
+      document.getElementById('zone-price-locked').textContent = hasValues ? 'Los precios guardados de esta sección se conservarán en este dispositivo.' : '';
     }
     function openZonePrices() {
       __90gGetSectionPrice(__90gPriceSection(zGroup, zRoom));
@@ -351,24 +496,98 @@
     }
     function saveZonePrices() {
       var store = __90gZonePriceStore();
-      var title = document.getElementById('zone-prices-title').textContent.replace(/^Precios — /, '');
-      store[title] = {
-        m2: Math.max(0, Number(document.getElementById('zone-price-m2').value) || 0),
-        ml: Math.max(0, Number(document.getElementById('zone-price-ml').value) || 0),
-        piece: Math.max(0, Number(document.getElementById('zone-price-piece').value) || 0)
-      };
+      var title = __90gCurrentPriceSection();
+      var previous = store[title] || {};
+      function optionalPrice(id) {
+        var value = document.getElementById(id).value.trim();
+        return value === '' ? null : Math.max(0, Number(value) || 0);
+      }
+      store[title] = Object.assign({}, previous, {
+        m2: optionalPrice('zone-price-m2'),
+        ml: optionalPrice('zone-price-ml'),
+        piece: optionalPrice('zone-price-piece'),
+        services: previous.services || {},
+        materials: previous.materials || {},
+        extras: previous.extras || []
+      });
       localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
-      closeZonePrices();
+      __90gGetSectionPrice(title);
       renderZ();
+    }
+    function saveZoneServicePrice(row, remove) {
+      var store = __90gZonePriceStore();
+      var section = __90gCurrentPriceSection();
+      var entry = store[section] || {};
+      entry.services = entry.services || {};
+      var name = row.getAttribute('data-zone-service');
+      if (remove) {
+        delete entry.services[name];
+        row.querySelector('[data-price-input]').value = '';
+      }
+      else {
+        var input = row.querySelector('[data-price-input]');
+        if (input.value.trim() === '') delete entry.services[name];
+        else entry.services[name] = Math.max(0, Number(input.value) || 0);
+      }
+      store[section] = entry;
+      localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
+      renderZ();
+    }
+    function saveZoneMaterialPrice(row, remove) {
+      var store = __90gZonePriceStore();
+      var section = __90gCurrentPriceSection();
+      var entry = store[section] || {};
+      entry.materials = entry.materials || {};
+      var name = row.getAttribute('data-zone-material');
+      if (remove) {
+        delete entry.materials[name];
+        row.querySelector('[data-material-price]').value = '';
+      }
+      else entry.materials[name] = { presentation: row.querySelector('[data-presentation]').value, price: Math.max(0, Number(row.querySelector('[data-material-price]').value) || 0) };
+      store[section] = entry;
+      localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
+    }
+    function saveZoneExtra(row, remove) {
+      var store = __90gZonePriceStore();
+      var section = __90gCurrentPriceSection();
+      var entry = store[section] || {};
+      entry.extras = Array.isArray(entry.extras) ? entry.extras : [];
+      var index = Number(row.getAttribute('data-extra-index'));
+      if (remove) entry.extras.splice(index, 1);
+      else entry.extras[index] = { name: row.querySelector('[data-extra-name]').value.trim(), presentation: row.querySelector('[data-extra-presentation]').value, price: Math.max(0, Number(row.querySelector('[data-extra-price]').value) || 0) };
+      entry.extras = entry.extras.filter(function (item) { return item && item.name; });
+      store[section] = entry;
+      localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
+      __90gRenderPriceRows();
+    }
+    function addZoneExtraMaterial() {
+      var store = __90gZonePriceStore();
+      var section = __90gCurrentPriceSection();
+      var entry = store[section] || {};
+      entry.extras = Array.isArray(entry.extras) ? entry.extras : [];
+      document.getElementById('zone-prices-extras').insertAdjacentHTML('beforeend', __90gExtraMaterialRow({}, entry.extras.length));
+    }
+    function saveGlobalPrice(field) {
+      saveZoneGlobals();
+      var button = document.getElementById(field === 'labor' ? 'btn-save-global-mo' : 'btn-save-global-mat');
+      if (button) {
+        button.textContent = '✓';
+        setTimeout(function () { button.textContent = '💾'; }, 900);
+      }
+    }
+    function clearGlobalPrice(field) {
+      document.getElementById(field === 'labor' ? 'z-global-labor' : 'z-global-material').value = '0';
+      saveZoneGlobals();
     }
     function clearZonePrices() {
       var store = __90gZonePriceStore();
-      var title = document.getElementById('zone-prices-title').textContent.replace(/^Precios — /, '');
+      var title = __90gCurrentPriceSection();
       delete store[title];
       localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
       __90gGetSectionPrice(title);
       renderZ();
     }
+    function resetZonePrices() { clearZonePrices(); }
 
     function __90gFlattenPrecios(obj, out) {
       out = out || {};
@@ -425,7 +644,7 @@
 
     function __90gTipoSuperficie(servicio) {
       var n = __90gNormKey(servicio);
-      if (/lineal|ml|boquilla|zoclo|angulo|chambrana|esquinero/.test(n)) return 'lineal';
+      if (/lineal|ml|boquilla|zoclo|cajillo|led|angulo|chambrana|esquinero/.test(n)) return 'lineal';
       if (/repello|estuco|aplanado|muro|fachada|pintura|lambrin|azulejo/.test(n)) return 'muro';
       return 'piso';
     }
@@ -437,10 +656,12 @@
       var tipo = __90gTipoSuperficie(item.s);
       var dim2 = (tipo === 'muro') ? h : a;
       var unidad = tipo === 'lineal' ? 'ml' : 'm2';
-      var sectionPrice = __90gSectionPrice(__90gPriceSection(item.g, item.room || zRoom), unidad);
+      var section = __90gPriceSection(item.g, item.room || zRoom);
+      var servicePrice = __90gServicePrice(section, item.s);
+      var sectionPrice = __90gSectionPrice(section, unidad);
       var precio = (item.precioManual !== null && item.precioManual !== undefined && isFinite(item.precioManual))
         ? Math.max(0, Number(item.precioManual))
-        : (sectionPrice !== null ? sectionPrice : __90gMatchPrecioForService(item.s));
+        : (servicePrice !== null ? servicePrice : (sectionPrice !== null ? sectionPrice : __90gMatchPrecioForService(item.s)));
       var calc = (typeof window.__90gCalcZonaPartida === 'function')
         ? window.__90gCalcZonaPartida(tipo, l, dim2, precio)
         : {
@@ -496,6 +717,7 @@
       item.precio = precioUnit;
       item.subtotal = calc.subtotal;
       zItems.push(item);
+      localStorage.setItem(ZONE_ITEMS_KEY, JSON.stringify(zItems));
       renderZ();
     }
 
@@ -517,6 +739,7 @@
 
     function delZ(i) {
       zItems.splice(i, 1);
+      localStorage.setItem(ZONE_ITEMS_KEY, JSON.stringify(zItems));
       renderZ();
     }
 
@@ -563,6 +786,7 @@
           '</div>' +
         '</div>';
       }).join('');
+      localStorage.setItem(ZONE_ITEMS_KEY, JSON.stringify(zItems));
 
       if (totalBar && totalQtyEl && totalAmtEl) {
         var globalLabor = Math.max(0, Number(document.getElementById('z-global-labor').value) || 0);
@@ -618,7 +842,9 @@
       return '<svg class="membrete-plan" viewBox="0 0 420 235" role="img" aria-label="Plano 3D ' + __90gEscapeHtml(roomName) + ' ' + item.l.toFixed(2) + ' por ' + item.a.toFixed(2) + ' metros"><polygon points="55,48 210,28 365,48 210,68" fill="' + accent + '" fill-opacity=".17"/><polygon points="55,48 210,68 210,152 55,176" fill="' + secondary + '" fill-opacity=".12"/><polygon points="210,68 365,48 365,176 210,152" fill="' + accent + '" fill-opacity=".1"/><polygon points="55,176 210,152 365,176 210,206" fill="' + accent + '" fill-opacity=".12"/>' + furniture + '<path d="M55,48 L210,28 L365,48 L365,176 L210,206 L55,176 Z M210,28V152 M55,48L210,68L365,48 M55,176L210,152L365,176" fill="none" stroke="' + accent + '" stroke-width="2.2"/><g fill="none" stroke="#a8b2bd" stroke-width="1">' + decor + '</g><text x="210" y="226" text-anchor="middle" fill="#334155" font-size="12">' + item.l.toFixed(2) + ' × ' + item.a.toFixed(2) + ' m · alto ' + item.h.toFixed(2) + ' m</text></svg>';
     }
     function openZoneReport() {
-      __90gZoneReportFolio = '90G-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      var now = new Date();
+      var dateKey = String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+      __90gZoneReportFolio = '90G-' + dateKey + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       document.body.classList.add('is-printing-report');
       document.getElementById('zone-report-modal').classList.remove('hidden');
       renderZoneReport();
@@ -633,7 +859,7 @@
       var host = document.getElementById('zone-report-content');
       if (!host) return;
       var profile = {};
-      try { profile = JSON.parse(localStorage.getItem('90g_profile') || '{}'); } catch (e) {}
+      try { profile = JSON.parse(localStorage.getItem('90g_profile_beta_v1') || localStorage.getItem('90g_profile') || '{}'); } catch (e) {}
       var client = document.getElementById('zone-report-client').value;
       var space = document.getElementById('zone-report-space').value;
       var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6ec1e8';
@@ -644,9 +870,20 @@
       var materials = Math.max(0, Number(document.getElementById('z-global-material').value) || 0);
       var serviceRows = zItems.map(function (item) {
         var calc = __90gCalcularZonaItem(item);
-        return '<tr><td>' + __90gEscapeHtml((item.g === 'Interior' ? item.room : item.g) + ' · ' + item.s) + '</td><td>' + calc.unidad + '</td><td>' + calc.cantidad.toFixed(2) + '</td><td>' + __90gFmtMoney(calc.precio) + '</td><td>' + __90gFmtMoney(calc.subtotal) + '</td></tr>';
+        return '<tr><td>' + __90gEscapeHtml(item.g === 'Interior' ? item.room : item.g) + '</td><td>' + __90gEscapeHtml(item.s) + '</td><td>' + calc.unidad + '</td><td>' + calc.cantidad.toFixed(2) + '</td><td>' + __90gFmtMoney(calc.precio) + '</td><td>' + __90gFmtMoney(calc.subtotal) + '</td></tr>';
       }).join('');
-      host.innerHTML = '<header class="membrete-head"><img src="icon-192.png" alt="90 Grados"><div><h2 id="zone-report-title">90 Grados — Precisión en obra</h2><div>' + __90gEscapeHtml(profile.company || '') + '</div></div></header><div class="membrete-meta"><div><b>Folio:</b> ' + folio + '</div><div><b>Fecha:</b> ' + new Date().toLocaleDateString('es-MX') + '</div><div><b>Cliente:</b> ' + __90gEscapeHtml(client) + '</div><div><b>Espacio:</b> ' + __90gEscapeHtml(space) + '</div><div><b>Nombre:</b> ' + __90gEscapeHtml(profile.name || '') + '</div><div><b>Teléfono:</b> ' + __90gEscapeHtml(profile.phone || '') + '</div></div><h3 class="membrete-section-title">Mano de Obra</h3><div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Concepto</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>' + (serviceRows || '<tr><td colspan="5">Sin partidas todavía</td></tr>') + '<tr><td>Mano de obra global</td><td>Global</td><td>1</td><td>' + __90gFmtMoney(labor) + '</td><td>' + __90gFmtMoney(labor) + '</td></tr></tbody></table></div><h3 class="membrete-section-title">Materiales</h3><div class="membrete-wrap"><table class="membrete-table"><tbody><tr><td>Material global</td><td>Global</td><td>1</td><td>' + __90gFmtMoney(materials) + '</td><td>' + __90gFmtMoney(materials) + '</td></tr></tbody></table></div><div class="membrete-total"><span>Total general</span><span>' + __90gFmtMoney(sum + labor + materials) + '</span></div>' + zItems.map(function (item, i) { return '<h3 class="membrete-section-title">Plano 3D — ' + __90gEscapeHtml(item.g === 'Interior' ? item.room : item.g) + '</h3>' + __90gZonePlan(item, i, i % 2 ? secondary : accent, i % 2 ? accent : secondary); }).join('');
+      host.innerHTML =
+        '<header class="membrete-head"><img src="icon-192.png" alt="90 Grados"><div><h2 id="zone-report-title">90 Grados — Precisión en obra</h2><div>' +
+        __90gEscapeHtml(profile.empresa || profile.company || '') + '</div><div>' + __90gEscapeHtml(profile.telEmpresa || '') + '</div></div></header>' +
+        '<div class="membrete-meta"><div><b>Folio:</b> ' + folio + '</div><div><b>Fecha:</b> ' + new Date().toLocaleDateString('es-MX') + '</div>' +
+        '<div><b>Cliente:</b> ' + __90gEscapeHtml(client) + '</div><div><b>Espacio:</b> ' + __90gEscapeHtml(space) + '</div>' +
+        '<div><b>Nombre:</b> ' + __90gEscapeHtml(profile.nombre || profile.name || '') + '</div><div><b>Teléfono:</b> ' + __90gEscapeHtml(profile.tel || profile.phone || '') + '</div></div>' +
+        '<h3 class="membrete-section-title">Mano de Obra</h3><div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Sección</th><th>Concepto</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>' +
+        (serviceRows || '<tr><td colspan="6">Sin partidas todavía</td></tr>') +
+        '<tr><td colspan="5">Mano de obra global</td><td>' + __90gFmtMoney(labor) + '</td></tr></tbody></table></div>' +
+        '<h3 class="membrete-section-title">Materiales</h3><div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Concepto</th><th>Presentación</th><th colspan="3">Importe</th></tr></thead><tbody><tr><td>Material global</td><td>Global</td><td colspan="3">' + __90gFmtMoney(materials) +
+        '</td></tr></tbody></table></div><div class="membrete-total"><span>Total general</span><span>' + __90gFmtMoney(sum + labor + materials) + '</span></div>' +
+        zItems.map(function (item, i) { return '<h3 class="membrete-section-title">Plano 3D — ' + __90gEscapeHtml(item.g === 'Interior' ? item.room : item.g) + '</h3>' + __90gZonePlan(item, i, i % 2 ? secondary : accent, i % 2 ? accent : secondary); }).join('');
       if (window.__90gNotifyHeight) window.__90gNotifyHeight();
     }
     function shareZoneReport() {
@@ -656,6 +893,37 @@
         ' | Espacio: ' + (document.getElementById('zone-report-space').value || '—') +
         ' | ' + zItems.length + ' partidas | Total: ' + __90gFmtMoney(total);
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    }
+    function shareZoneSummary() {
+      var total = zItems.reduce(function (sum, item) { return sum + __90gCalcularZonaItem(item).subtotal; }, 0) +
+        (Number(document.getElementById('z-global-labor').value) || 0) + (Number(document.getElementById('z-global-material').value) || 0);
+      var lines = zItems.map(function (item) {
+        var calc = __90gCalcularZonaItem(item);
+        return (item.g === 'Interior' ? item.room : item.g) + ': ' + item.s + ' — ' + calc.cantidad.toFixed(2) + ' ' + calc.unidad + ', ' + __90gFmtMoney(calc.subtotal);
+      });
+      window.open('https://wa.me/?text=' + encodeURIComponent('90 Grados — Cotización por zonas\n' + lines.join('\n') + '\nTotal general: ' + __90gFmtMoney(total)), '_blank', 'noopener');
+    }
+    function saveAndContinue() {
+      localStorage.setItem(ZONE_ITEMS_KEY, JSON.stringify(zItems));
+      var button = document.getElementById('btn-save-continue');
+      if (button) {
+        var original = button.textContent;
+        button.textContent = 'Guardado';
+        setTimeout(function () { button.textContent = original; }, 1000);
+      }
+    }
+    function clearAllZoneCapture() {
+      zItems.length = 0;
+      localStorage.removeItem(ZONE_ITEMS_KEY);
+      document.querySelectorAll('[data-zone-measure], .zone-largo, .zone-ancho, .zone-alto').forEach(function (input) {
+        if (input.id === 'z-l') input.value = '4.20';
+        else if (input.id === 'z-a') input.value = '3.60';
+        else if (input.id === 'z-h') input.value = '2.60';
+        else input.value = '';
+      });
+      clearZoneGlobals();
+      renderZoneDiagram();
+      renderZ();
     }
 
     window.addEventListener('storage', function (ev) {
@@ -679,11 +947,19 @@
     if (badge) badge.textContent = THEME_LABELS[t] || 'Ingeniería';
   }
   updateThemeBadge();
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin || !event.data || event.data.type !== '90g-theme') return;
+    var theme = String(event.data.theme || '');
+    if (!Object.prototype.hasOwnProperty.call(THEME_LABELS, theme)) return;
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('90g_theme', theme); } catch (e) {}
+    updateThemeBadge(theme);
+  });
   window.addEventListener('DOMContentLoaded', function () {
     updateThemeBadge();
     var srv = document.getElementById('z-srv');
     if (srv) {
-      srv.addEventListener('change', renderZoneDiagram);
+    srv.addEventListener('change', function () { renderZoneDiagram(); renderZoneChips(); });
       document.querySelectorAll('#z-tv, #z-spots, #z-lamp-type, #z-lamps, #z-shelves, #z-l, #z-a, #z-h').forEach(function (input) {
         input.addEventListener('input', function () {
           renderZoneDiagram();
@@ -697,6 +973,45 @@
         document.getElementById('z-global-labor').value = globals.labor || 0;
         document.getElementById('z-global-material').value = globals.material || 0;
       } catch (e) {}
+      try {
+        var savedItems = JSON.parse(localStorage.getItem(ZONE_ITEMS_KEY) || '[]');
+        if (Array.isArray(savedItems)) zItems = savedItems;
+      } catch (e) {}
+      document.getElementById('zone-chips').addEventListener('click', function (event) {
+        var chip = event.target.closest('[data-zone-chip]');
+        if (chip) selectZoneChip(chip.getAttribute('data-zone-chip'));
+      });
+      document.getElementById('btn-save-continue').addEventListener('click', saveAndContinue);
+      document.getElementById('btn-clear-all').addEventListener('click', clearAllZoneCapture);
+      document.getElementById('btn-share-wa').addEventListener('click', shareZoneSummary);
+      document.getElementById('z-global-labor').addEventListener('input', saveZoneGlobals);
+      document.getElementById('z-global-material').addEventListener('input', saveZoneGlobals);
+      document.getElementById('btn-save-global-mo').addEventListener('click', function () { saveGlobalPrice('labor'); });
+      document.getElementById('btn-save-global-mat').addEventListener('click', function () { saveGlobalPrice('material'); });
+      document.getElementById('btn-clr-global-mo').addEventListener('click', function (event) { event.stopPropagation(); clearGlobalPrice('labor'); });
+      document.getElementById('btn-clr-global-mat').addEventListener('click', function (event) { event.stopPropagation(); clearGlobalPrice('material'); });
+      document.getElementById('btn-mode-keep').addEventListener('click', function () { __90gSetPriceMode(false); });
+      document.getElementById('btn-mode-edit').addEventListener('click', function () { __90gSetPriceMode(true); });
+      document.getElementById('btn-reset-zone-prices').addEventListener('click', resetZonePrices);
+      document.getElementById('btn-add-zone-material').addEventListener('click', addZoneExtraMaterial);
+      document.getElementById('zone-prices-services').addEventListener('click', function (event) {
+        var button = event.target.closest('[data-zone-price-action]');
+        if (!button) return;
+        var row = button.closest('[data-zone-service]');
+        if (row) saveZoneServicePrice(row, button.getAttribute('data-zone-price-action') === 'clear');
+      });
+      document.getElementById('zone-prices-materials').addEventListener('click', function (event) {
+        var button = event.target.closest('[data-zone-price-action]');
+        if (!button) return;
+        var row = button.closest('[data-zone-material]');
+        if (row) saveZoneMaterialPrice(row, button.getAttribute('data-zone-price-action') === 'clear');
+      });
+      document.getElementById('zone-prices-extras').addEventListener('click', function (event) {
+        var button = event.target.closest('[data-zone-price-action]');
+        if (!button) return;
+        var row = button.closest('[data-extra-index]');
+        if (row) saveZoneExtra(row, button.getAttribute('data-zone-price-action') === 'remove-extra');
+      });
       renderZ();
     }
   });
@@ -894,34 +1209,31 @@ function __90gLimpiarSoloMedidasZona() {
 /* 90G_PATCH_HEIGHT_START */
 (function () {
   var __90gLastSentH = 0;
-  var __90gLastSentAt = 0;
   var __90gRaf = null;
   var __90gMinDiff = 4;
-  var __90gMinInterval = 120;
 
   function __90gMeasureHeight() {
     var main = document.getElementById('main-ui');
     var mainHeight = main ? main.offsetTop + main.scrollHeight : 0;
     var modal = document.querySelector('#zone-prices-modal:not(.hidden), #zone-report-modal:not(.hidden)');
     var modalHeight = modal ? Math.min(window.innerHeight, modal.scrollHeight || window.innerHeight) : 0;
-    return Math.ceil(Math.max(mainHeight, modalHeight, document.body ? document.body.scrollHeight : 0));
+    var header = document.querySelector('.app-header');
+    var contentHeight = main ? mainHeight : (document.body ? document.body.scrollHeight : 0);
+    return Math.ceil(Math.max(contentHeight, header ? header.offsetHeight : 0, modalHeight));
   }
 
   function __90gSendHeight(fromRequest) {
     if (__90gRaf) cancelAnimationFrame(__90gRaf);
     __90gRaf = requestAnimationFrame(function () {
-      var now = Date.now();
       var h = __90gMeasureHeight();
       var diff = Math.abs(h - __90gLastSentH);
       if (!h) return;
-      if (__90gLastSentH > 0 && diff < __90gMinDiff) return;
-      if (fromRequest && (now - __90gLastSentAt) < __90gMinInterval && __90gLastSentH > 0) return;
+      if (!fromRequest && __90gLastSentH > 0 && diff < __90gMinDiff) return;
 
       __90gLastSentH = h;
-      __90gLastSentAt = now;
       try {
         if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: '90g-cotizador-height', height: h }, '*');
+          window.parent.postMessage({ type: '90g-cotizador-height', height: h }, window.location.origin);
         }
       } catch (e) {}
     });
@@ -931,6 +1243,7 @@ function __90gLimpiarSoloMedidasZona() {
 
   window.addEventListener('message', function (ev) {
     var data = ev && ev.data;
+    if (ev.origin !== window.location.origin) return;
     if (data && (data === '90g-request-height' || data.type === '90g-request-height' || data.type === '90g-cotizador-height-request')) {
       __90gSendHeight(true);
     }
