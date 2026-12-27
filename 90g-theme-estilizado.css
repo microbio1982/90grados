@@ -1,5 +1,52 @@
-/* Estilos añadidos para el botón "Precios" superior y el modal con guardado/borrado rápido */
-​.module-header {
+/* ============================================================================
+90 Grados — Fix de capa de fondo, SVG gigante que bloqueaba lo táctil arriba,
+botón "Precios" superior y modal con guardado/borrado rápido
+============================================================================ */
+​/* 1. Capa de fondo siempre detrás y sin capturar toques (fix táctil arriba) */
+.theme-bg-layer,
+#theme-bg-layer,
+.bg-scrim {
+position: fixed !important;
+inset: 0 !important;
+z-index: 0 !important;
+pointer-events: none !important;
+overflow: hidden !important;
+}
+​.theme-bg-layer svg,
+#theme-bg-layer svg {
+width: 100% !important;
+height: 100% !important;
+object-fit: cover !important;
+display: block !important;
+pointer-events: none !important;
+}
+​/* 2. Encabezado y controles siempre por encima y táctiles */
+.app-shell {
+position: relative !important;
+z-index: 1 !important;
+}
+​.app-header {
+position: sticky !important;
+top: 0 !important;
+z-index: 40 !important;
+pointer-events: auto !important;
+}
+​.app-header svg,
+.header-brand svg,
+.icon-btn svg {
+max-width: 24px !important;
+max-height: 24px !important;
+pointer-events: none !important;
+}
+​.module-topbar,
+.module-header,
+.btn-back {
+position: relative;
+z-index: 2;
+pointer-events: auto !important;
+}
+​/* 3. Botón "Precios" superior alineado al encabezado */
+.module-header {
 display: flex;
 align-items: center;
 justify-content: space-between;
@@ -21,7 +68,8 @@ transition: transform 0.12s ease, filter 0.15s ease;
 ​.precios-90g-open-btn:active {
 transform: scale(0.96);
 }
-​.precios-90g-modal-overlay {
+​/* 4. Modal de precios unificado */
+.precios-90g-modal-overlay {
 position: fixed;
 inset: 0;
 z-index: 9999;
