@@ -89,3 +89,79 @@ window.addEventListener('DOMContentLoaded', function () {
   calcTablarocaUI();
   calcMurosUI();
 });
+
+/* 90G_PATCH_PISO_START */
+function __90gHeron(a, b, c) {
+  const s = (a + b + c) / 2;
+  const v = s * (s - a) * (s - b) * (s - c);
+  return v > 0 && isFinite(v) ? Math.sqrt(v) : 0;
+}
+
+function __90gCalcPisoPreciso(L1, L2, A1, A2, d1, d2, formato) {
+  const areaD1 = __90gHeron(L1, A1, d1) + __90gHeron(L2, A2, d1);
+  const areaD2 = __90gHeron(L1, A2, d2) + __90gHeron(L2, A1, d2);
+  const areaPromedio = areaD1 > 0 && areaD2 > 0
+    ? (areaD1 + areaD2) / 2
+    : (areaD1 || areaD2 || ((L1 + L2) / 2) * ((A1 + A2) / 2));
+  const diffCm = Math.abs(d1 - d2) * 100;
+  const mermaPct = diffCm <= 1.5 ? 8 : diffCm <= 4 ? 10 : diffCm <= 8 ? 13 : 16;
+  const areaConMerma = areaPromedio * (1 + mermaPct / 100);
+  const rendMap = { '33x33': 4.5, '45x45': 3.5, '60x60': 2.7, 'duela': 2.7 };
+  const rendimiento = rendMap[formato] || 3.5;
+  const bultos = Math.ceil(areaConMerma / rendimiento);
+  const ladoL = (L1 + L2) / 2;
+  const ladoA = (A1 + A2) / 2;
+  const cosA = Math.max(-1, Math.min(1, (ladoL * ladoL + ladoA * ladoA - d1 * d1) / (2 * ladoL * ladoA)));
+  const angRad = Math.acos(cosA);
+  const desfaseCmPorMetro = Math.abs(Math.sin(angRad - Math.PI / 2) * 100);
+  const direccion = diffCm <= 0.5 ? 'A escuadra' : (angRad * 180 / Math.PI) > 90 ? 'Abre' : 'Cierra';
+  return { areaD1, areaD2, areaPromedio, diffCm, mermaPct, areaConMerma, rendimiento, bultos, desfaseCmPorMetro, direccion };
+}
+/* 90G_PATCH_PISO_END */
+
+/* 90G_PATCH_TABLAROCA_START */
+function __90gCalcTablarocaPreciso(sistema, largo, anchoOAltura, spots, lamparas) {
+  const area = Math.max(0, Number(largo) || 0) * Math.max(0, Number(anchoOAltura) || 0);
+  const nSpots = Math.max(0, parseInt(spots, 10) || 0);
+  const nLamparas = Math.max(0, parseInt(lamparas, 10) || 0);
+  const totalLum = nSpots + nLamparas;
+  const sys = String(sistema || '').toLowerCase();
+  if (sys.includes('retic') || sys.includes('61')) {
+    const placas = Math.ceil((area * 1.08) / 0.372);
+    const perimetro = 2 * ((Number(largo) || 0) + (Number(anchoOAltura) || 0));
+    const anguloPerimetralMl = Math.ceil(perimetro * 1.05);
+    const teePrincipal = Math.ceil((area * 0.85) / 3.66);
+    const teeSecundaria = Math.ceil((area * 1.45) / 1.22);
+    return { tipo: 'reticular', area, placas, anguloPerimetralMl, teePrincipal, teeSecundaria, spots: nSpots, lamparas: nLamparas, totalLum };
+  }
+  const esMuro = sys.includes('muro');
+  const caras = esMuro ? 2 : 1;
+  const hojas = Math.ceil((area * caras * 1.10) / (1.22 * 2.44));
+  const redimix = Math.max(area > 0 ? 1 : 0, Math.ceil((area * caras) / (esMuro ? 60 : 55)));
+  const cinta = Math.max(area > 0 ? 1 : 0, Math.ceil((area * caras * 1.5) / 76));
+  const tornillos = Math.ceil(hojas * 38);
+  return { tipo: esMuro ? 'placa_muro' : 'placa_plafon', area, hojas, redimix, cinta, tornillos, spots: nSpots, lamparas: nLamparas, totalLum };
+}
+/* 90G_PATCH_TABLAROCA_END */
+
+/* 90G_PATCH_MUROS_START */
+function __90gCalcMurosPreciso(areaBruta, descuentoVanos, manos, tipoMaterial) {
+  const areaNeta = Math.max(0, (Number(areaBruta) || 0) - Math.max(0, Number(descuentoVanos) || 0));
+  const nManos = Math.max(1, parseInt(manos, 10) || 1);
+  if (tipoMaterial === 'yeso') return { areaNeta, cantidad: Math.ceil(areaNeta / 10), unidad: 'bultos' };
+  if (tipoMaterial === 'mortero') return { areaNeta, cantidad: Math.ceil(areaNeta / 6.5), unidad: 'bultos' };
+  if (tipoMaterial === 'estuco') return { areaNeta, cantidad: Math.ceil(areaNeta / 8), unidad: 'sacos' };
+  if (tipoMaterial === 'pintura') return { areaNeta, cantidad: Number(((areaNeta * nManos) / 9).toFixed(2)), unidad: 'L' };
+  if (String(tipoMaterial).startsWith('imperm')) {
+    const litros = Number(((areaNeta * nManos) / 6).toFixed(2));
+    const cubetas19L = Math.ceil(litros / 19);
+    if (tipoMaterial === 'imperm_malla') {
+      const mallaM2 = Number((areaNeta * 1.10).toFixed(2));
+      const rollos100 = Math.ceil(mallaM2 / 100);
+      return { areaNeta, cantidad: litros, unidad: 'L', cubetas19L, mallaM2, rollos100 };
+    }
+    return { areaNeta, cantidad: litros, unidad: 'L', cubetas19L };
+  }
+  return { areaNeta, cantidad: areaNeta, unidad: 'm²' };
+}
+/* 90G_PATCH_MUROS_END */

@@ -1,3 +1,15 @@
+
+/* 90G_PATCH_BTN_GUARD */
+function __90gExisteBotonPrecios(headerEl) {
+  if (!headerEl) return false;
+  if (headerEl.querySelector('[data-90g-precios-btn], .btn-precios-90g, #btn-precios-90g')) return true;
+  var btns = headerEl.querySelectorAll('button, a');
+  for (var i = 0; i < btns.length; i++) {
+    if (/^\s*precios\s*$/i.test((btns[i].textContent || '').trim())) return true;
+  }
+  return false;
+}
+
 (function () {
   var UNIT_KEY = '90g_prices_unit_v1';
   var MAT_KEY = '90g_prices_materials_v1';

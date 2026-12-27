@@ -1,4 +1,4 @@
-const CACHE_NAME = '90-grados-v2';
+const CACHE_NAME = '90-grados-v14';
 const ASSETS = [
   './',
   'index.html',

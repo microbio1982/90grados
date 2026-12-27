@@ -183,5 +183,80 @@
   });
 })();
 </script>
+
+<script>
+/* 90G_PATCH_ZONA_CALC */
+function __90gCalcZonaPartida(tipo, largo, dim2, precio) {
+  var l = Math.max(0, parseFloat(largo) || 0);
+  var b = Math.max(0, parseFloat(dim2) || 0);
+  var p = Math.max(0, parseFloat(precio) || 0);
+  var esLineal = /lineal|ml|boquilla|zoclo|angulo/i.test(String(tipo || ''));
+  var qty = esLineal ? l : l * b;
+  return { cantidad: Number(qty.toFixed(2)), unidad: esLineal ? 'ml' : 'm²', subtotal: Number((qty * p).toFixed(2)) };
+}
+function __90gLimpiarSoloMedidasZona() {
+  document.querySelectorAll('[data-zone-measure], .zone-largo, .zone-ancho, .zone-alto, .zone-qty').forEach(function (el) {
+    if ('value' in el) el.value = '';
+  });
+}
+</script>
+
+<script>
+/* 90G_PATCH_CLR_PERSIST */
+(function () {
+  function savePricesNow() {
+    if (typeof window.guardarPrecios === 'function') {
+      try { window.guardarPrecios(); } catch (e) {}
+    } else if (typeof window.savePrices === 'function') {
+      try { window.savePrices(); } catch (e) {}
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#btn-clr-global-mo, #btn-clr-global-mat, [data-clr-precio]') : null;
+    if (!btn) return;
+    setTimeout(savePricesNow, 0);
+  });
+})();
+</script>
+
+<script>
+/* 90G_PATCH_AFTERPRINT */
+window.addEventListener('afterprint', function () {
+  if (typeof window.__90gLimpiarSoloMedidasZona === 'function') {
+    window.__90gLimpiarSoloMedidasZona();
+  }
+});
+</script>
+<script>
+/* 90G_PATCH_HEIGHT_START */
+(function () {
+  var __90gLastH = 0;
+  var __90gRaf = null;
+  function __90gSendHeight() {
+    if (__90gRaf) cancelAnimationFrame(__90gRaf);
+    __90gRaf = requestAnimationFrame(function () {
+      var h = Math.max(
+        document.documentElement ? document.documentElement.scrollHeight : 0,
+        document.body ? document.body.scrollHeight : 0
+      );
+      if (Math.abs(h - __90gLastH) > 2) {
+        __90gLastH = h;
+        try {
+          window.parent.postMessage({ type: '90g-iframe-height', height: h }, '*');
+        } catch (e) {}
+      }
+    });
+  }
+  window.addEventListener('message', function (ev) {
+    if (ev && ev.data && (ev.data === '90g-request-height' || ev.data.type === '90g-request-height')) {
+      __90gLastH = 0;
+      __90gSendHeight();
+    }
+  });
+  window.addEventListener('load', __90gSendHeight);
+  window.addEventListener('resize', __90gSendHeight);
+})();
+/* 90G_PATCH_HEIGHT_END */
+</script>
 </body>
 </html>
