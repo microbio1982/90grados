@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cotizador por Zonas — 90 Grados</title>
+  <title>Trabajos Especiales — 90 Grados</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <script src="90g-theme-init.js"></script>
-  <link rel="stylesheet" href="90g-theme-estilizado.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="90g-theme-estilizado.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=16">
 
 <style id="zone-svg-depth-90g">
   #zone-svg polygon,
@@ -36,35 +39,50 @@
   <div class="bg-fixed"></div>
   <div class="bg-scrim"></div>
   <header class="app-header">
-    <div class="brand" onclick="showView('home')" style="cursor:pointer">
+    <a class="brand" href="index.html" aria-label="Ir al inicio">
       <img src="icon-192.png" alt="90 Grados">
-      <div>
-        <div class="brand-title">90 Grados</div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <div class="brand-title">90 Grados</div>
+          <span id="active-theme-badge" class="theme-pill-90g">Ingeniería</span>
+        </div>
         <div class="brand-sub">Precisión en obra</div>
       </div>
-    </div>
+    </a>
     <div class="header-actions">
-      <button class="icon-btn" title="Chat de obra (IA)" onclick="window.abrirAsistenteIA && window.abrirAsistenteIA()"><img src="assets/icons/1797818175892.png" alt="Chat"></button>
-      <button class="icon-btn" title="Consejos" onclick="showView('consejos')"><img src="assets/icons/1797819148850.png" alt="Consejos"></button>
-      <button class="icon-btn" title="Configuración" onclick="showView('config')"><img src="assets/icons/1797818066644_2.png" alt="Config"></button>
+      <button type="button" class="icon-btn" title="Chat en obra" aria-label="Chat en obra" onclick="window.abrirAsistenteIA && window.abrirAsistenteIA()">
+        <img src="assets/icons/1797818175892.png" alt="Chat en obra">
+        <span class="btn-label-90g">Chat en obra</span>
+      </button>
+      <a class="icon-btn" title="Consejos" aria-label="Consejos" href="index.html#consejos">
+        <img src="assets/icons/1797819148850.png" alt="Consejos">
+        <span class="btn-label-90g">Consejos</span>
+      </a>
+      <a class="icon-btn" title="Configuración" aria-label="Configuración" href="index.html#config">
+        <img src="assets/icons/1797818066644_2.png" alt="Configuración">
+        <span class="btn-label-90g">Configuración</span>
+      </a>
     </div>
-    <nav class="header-nav-90g"><a href="index.html" class="header-nav-link">← Inicio</a>
-      <a href="index.html#precios" class="header-nav-link">Precios</a></nav>
-</header>
+  </header>
   <main class="app-container">
     <div class="card">
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <button class="btn btn-primary" onclick="setZGroup('Interior')">Interior</button>
-        <button class="btn btn-sec" onclick="setZGroup('Fachada')">Fachada</button>
-        <button class="btn btn-sec" onclick="setZGroup('Cochera')">Cochera</button>
+      <div class="module-toolbar">
+        <a href="index.html" class="btn btn-sec">← Inicio</a>
+        <a href="index.html#precios" class="btn btn-primary">Precios</a>
       </div>
-      <div style="margin-bottom:10px;display:flex;gap:6px;align-items:center">
-        <span style="font-size:12px;font-weight:700">LÍNEAS</span>
-        <button class="btn btn-sec" onclick="setLine('#2dd4bf')">Turquesa</button>
-        <button class="btn btn-sec" onclick="setLine('#eab308')">Dorado</button>
-        <button class="btn btn-sec" onclick="setLine('#f8fafc')">Blanco</button>
+      <h2>Trabajos Especiales</h2>
+      <div class="z-controls-row">
+        <button type="button" class="btn btn-primary" data-zgroup-btn="Interior" onclick="setZGroup('Interior')">Interior</button>
+        <button type="button" class="btn btn-sec" data-zgroup-btn="Fachada" onclick="setZGroup('Fachada')">Fachada</button>
+        <button type="button" class="btn btn-sec" data-zgroup-btn="Cochera" onclick="setZGroup('Cochera')">Cochera</button>
       </div>
-      <svg id="zone-svg" viewBox="0 0 420 220" style="width:100%;max-width:540px;background:#0b1623;border-radius:12px">
+      <div class="z-controls-row" style="gap:6px">
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">LÍNEAS</span>
+        <button type="button" class="btn btn-sec" onclick="setLine('#2dd4bf')">Turquesa</button>
+        <button type="button" class="btn btn-sec" onclick="setLine('#eab308')">Dorado</button>
+        <button type="button" class="btn btn-sec" onclick="setLine('#f8fafc')">Blanco</button>
+      </div>
+      <svg id="zone-svg" viewBox="0 0 420 220" style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto;background:#0b1623;border-radius:12px;border:1px solid var(--border);position:relative;z-index:1">
   <defs>
     <linearGradient id="zone-grad-ceiling" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#1b2634" stop-opacity="0.92" />
@@ -96,12 +114,12 @@
         </g>
         <text id="z-label" x="210" y="18" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Interior · Piso Antiderrapante en Baño</text>
       </svg>
-      <div class="grid-3" style="margin-top:12px">
+      <div class="grid-3" style="margin-top:14px">
         <label>Largo (m)<input id="z-l" class="field zone-largo" data-zone-measure type="number" step="0.01" min="0" value="4.20"></label>
         <label>Ancho (m)<input id="z-a" class="field zone-ancho" data-zone-measure type="number" step="0.01" min="0" value="3.60"></label>
         <label>Alto (m)<input id="z-h" class="field zone-alto" data-zone-measure type="number" step="0.01" min="0" value="2.60"></label>
       </div>
-      <label style="display:block;margin-top:10px">Servicio / Acabado a aplicar
+      <label style="display:block;margin-top:12px">Servicio / Acabado a aplicar
         <select id="z-srv" class="field">
           <option value="Colocación de piso porcelanato 60×60">Colocación de piso porcelanato 60×60</option>
           <option value="Falso plafón de tablaroca">Falso plafón de tablaroca</option>
@@ -109,9 +127,9 @@
           <option value="Repello y estuco exterior">Repello y estuco exterior</option>
         </select>
       </label>
-      <button class="btn btn-sec" style="width:100%;margin-top:10px" onclick="addZoneRow()">+ Agregar medidas</button>
-      <div id="z-list" style="margin-top:12px"></div>
-      <div id="z-total-bar" style="display:none;justify-content:space-between;align-items:center;border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-weight:700">
+      <button type="button" class="btn btn-sec" style="width:100%;margin-top:12px" onclick="addZoneRow()">+ Agregar medidas</button>
+      <div id="z-list" style="margin-top:14px"></div>
+      <div id="z-total-bar" style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);margin-top:12px;padding-top:12px;font-weight:700">
         <span id="z-total-qty"></span>
         <span id="z-total-amount">$0.00 MXN</span>
       </div>
@@ -127,6 +145,11 @@
       var lbl = document.getElementById('z-label');
       var srv = document.getElementById('z-srv');
       if (lbl) lbl.textContent = g + (srv && srv.value ? ' · ' + srv.value : '');
+      document.querySelectorAll('[data-zgroup-btn]').forEach(function (btn) {
+        var isActive = btn.getAttribute('data-zgroup-btn') === g;
+        btn.classList.toggle('btn-primary', isActive);
+        btn.classList.toggle('btn-sec', !isActive);
+      });
     }
 
     function setLine(c) {
@@ -337,7 +360,7 @@
             '</div>' +
             '<button class="btn btn-sec" type="button" title="Eliminar partida" onclick="delZ(' + i + ')">×</button>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' +
+          '<div class="z-item-grid">' +
             '<label style="font-size:11px">L (m)<input class="field zone-largo" data-zone-measure type="number" step="0.01" min="0" value="' + it.l + '" onchange="updateZ(' + i + ',\'l\',this.value)"></label>' +
             '<label style="font-size:11px">A (m)<input class="field zone-ancho" data-zone-measure type="number" step="0.01" min="0" value="' + it.a + '" onchange="updateZ(' + i + ',\'a\',this.value)"></label>' +
             '<label style="font-size:11px">H (m)<input class="field zone-alto" data-zone-measure type="number" step="0.01" min="0" value="' + it.h + '" onchange="updateZ(' + i + ',\'h\',this.value)"></label>' +
@@ -372,6 +395,33 @@
       }
     });
   </script>
+
+<script>
+(function () {
+  var THEME_LABELS = {
+    ingenieria: 'Ingeniería',
+    albanileria: 'Albañilería',
+    tablaroca: 'Tablaroca',
+    piso: 'Piso'
+  };
+  function updateThemeBadge(theme) {
+    var t = theme || document.documentElement.getAttribute('data-theme') || 'ingenieria';
+    var badge = document.getElementById('active-theme-badge');
+    if (badge) badge.textContent = THEME_LABELS[t] || 'Ingeniería';
+  }
+  updateThemeBadge();
+  window.addEventListener('DOMContentLoaded', function () {
+    updateThemeBadge();
+    var srv = document.getElementById('z-srv');
+    if (srv) {
+      srv.addEventListener('change', function () {
+        if (typeof window.setZGroup === 'function') window.setZGroup(zGroup);
+      });
+      if (typeof window.setZGroup === 'function') window.setZGroup(zGroup);
+    }
+  });
+})();
+</script>
 
 <!-- Modal integrado: Asistente IA en obra (90 Grados) -->
 <div id="ai-assistant-modal-90g" class="modal-90g-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-modal-90g-title" hidden>

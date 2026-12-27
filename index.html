@@ -8,58 +8,93 @@
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <script src="90g-theme-init.js"></script>
-  <link rel="stylesheet" href="90g-theme-estilizado.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="90g-theme-estilizado.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <div class="bg-fixed"></div>
   <div class="bg-scrim"></div>
 
   <header class="app-header">
-    <div class="brand" onclick="showView('home')" style="cursor:pointer">
+    <div class="brand" onclick="showView('home')" role="button" tabindex="0" aria-label="Ir al inicio" onkeydown="if(event.key==='Enter'||event.key===' ')showView('home')">
       <img src="icon-192.png" alt="90 Grados">
-      <div>
-        <div class="brand-title">90 Grados</div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <div class="brand-title">90 Grados</div>
+          <span id="active-theme-badge" class="theme-pill-90g">Ingeniería</span>
+        </div>
         <div class="brand-sub">Precisión en obra</div>
       </div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" title="Chat de obra (IA)" onclick="window.abrirAsistenteIA && window.abrirAsistenteIA()"><img src="assets/icons/1797818175892.png" alt="Chat"></button>
-      <button class="icon-btn" title="Consejos" onclick="showView('consejos')"><img src="assets/icons/1797819148850.png" alt="Consejos"></button>
-      <button class="icon-btn" title="Configuración" onclick="showView('config')"><img src="assets/icons/1797818066644_2.png" alt="Config"></button>
+      <button type="button" class="icon-btn" title="Chat en obra" aria-label="Chat en obra" onclick="window.abrirAsistenteIA && window.abrirAsistenteIA()">
+        <img src="assets/icons/1797818175892.png" alt="Chat en obra">
+        <span class="btn-label-90g">Chat en obra</span>
+      </button>
+      <button type="button" class="icon-btn" title="Consejos" aria-label="Consejos" onclick="showView('consejos')">
+        <img src="assets/icons/1797819148850.png" alt="Consejos">
+        <span class="btn-label-90g">Consejos</span>
+      </button>
+      <button type="button" class="icon-btn" title="Configuración" aria-label="Configuración" onclick="showView('config')">
+        <img src="assets/icons/1797818066644_2.png" alt="Configuración">
+        <span class="btn-label-90g">Configuración</span>
+      </button>
     </div>
   </header>
 
   <main class="app-container">
     <section data-view="home">
       <div class="grid-home">
-        <button class="card module-card" onclick="showView('piso')">
+        <button type="button" class="card module-card" onclick="showView('piso')">
           <img src="assets/icons/1797816965377.png" alt="">
-          <div><strong>Descuadre y Colocación de Piso</strong><div style="font-size:12px;color:var(--muted)">Fórmula de Herón e Hilo Maestro 90°</div></div>
+          <div class="module-card-body">
+            <strong class="module-card-title">Descuadre y Colocación de Piso</strong>
+            <div class="module-card-desc">Fórmula de Herón e Hilo Maestro 90°</div>
+          </div>
         </button>
-        <button class="card module-card" onclick="showView('tablaroca')">
+        <button type="button" class="card module-card" onclick="showView('tablaroca')">
           <img src="assets/icons/1797816973587.png" alt="">
-          <div><strong>Falso Plafón y Tablaroca</strong><div style="font-size:12px;color:var(--muted)">Reticular 61×61, placa corrida y Redimix</div></div>
+          <div class="module-card-body">
+            <strong class="module-card-title">Falso Plafón y Tablaroca</strong>
+            <div class="module-card-desc">Reticular 61×61, placa corrida y Redimix</div>
+          </div>
         </button>
-        <button class="card module-card" onclick="showView('muros')">
+        <button type="button" class="card module-card" onclick="showView('muros')">
           <img src="assets/icons/1797816978772.png" alt="">
-          <div><strong>m² de Techos, Muros, Boquillas y Columnas</strong><div style="font-size:12px;color:var(--muted)">Yeso, mortero, estuco, pintura e imperm.</div></div>
+          <div class="module-card-body">
+            <strong class="module-card-title">m² de Techos, Muros, Boquillas y Columnas</strong>
+            <div class="module-card-desc">Yeso, mortero, estuco, pintura e imperm.</div>
+          </div>
         </button>
-        <a class="card module-card" style="text-decoration:none" href="cotizador-zonas.html">
+        <a class="card module-card" href="cotizador-zonas.html">
           <img src="assets/icons/1797816999504.png" alt="">
-          <div><strong>Trabajos Especiales</strong><div style="font-size:12px;color:var(--muted)">Cotizador por zonas (Interior: Sala/Recámara/Cocina/Baño, Fachada y Cochera)</div></div>
+          <div class="module-card-body">
+            <strong class="module-card-title">Trabajos Especiales</strong>
+            <div class="module-card-desc">Cotizador por zonas: interior, fachada y cochera</div>
+          </div>
         </a>
-        <button class="card module-card" onclick="showView('historial')">
+        <button type="button" class="card module-card" onclick="showView('historial')">
           <img src="assets/icons/1797816989801.png" alt="">
-          <div><strong>Historial y Reportes Membretados</strong><div style="font-size:12px;color:var(--muted)">Consulta, duplica y reimprime tus presupuestos</div></div>
+          <div class="module-card-body">
+            <strong class="module-card-title">Historial y Reportes Membretados</strong>
+            <div class="module-card-desc">Mediciones guardadas en este teléfono e informes PDF</div>
+          </div>
+        </button>
+        <button type="button" class="card module-card module-card--disabled" disabled aria-disabled="true">
+          <img src="assets/icons/1797818641585.png" alt="">
+          <div class="module-card-body">
+            <strong class="module-card-title">Imagina Cómo se Vería</strong>
+            <div class="module-card-desc">Visualiza acabados en tu espacio antes de ejecutar</div>
+            <span class="badge-soon-90g">Próximamente</span>
+          </div>
         </button>
       </div>
     </section>
 
     <section data-view="piso" class="hidden card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-        <button class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+      <div class="module-toolbar">
+        <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
       </div>
       <h2>Descuadre y Colocación de Piso</h2>
       <div class="grid-3">
@@ -78,13 +113,13 @@
           </select>
         </label>
       </div>
-      <div id="p-result" class="card" style="margin-top:12px"></div>
+      <div id="p-result" class="result-box"></div>
     </section>
 
     <section data-view="tablaroca" class="hidden card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-        <button class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+      <div class="module-toolbar">
+        <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
       </div>
       <h2>Falso Plafón y Tablaroca</h2>
       <div class="grid-2">
@@ -97,18 +132,18 @@
         <label>Largo (m)<input id="t-largo" class="field" type="number" step="0.01" value="4.50" oninput="calcTablarocaUI()"></label>
         <label>Ancho (m)<input id="t-ancho" class="field" type="number" step="0.01" value="3.60" oninput="calcTablarocaUI()"></label>
       </div>
-      <h3 style="margin-top:14px">Spots y Lámparas</h3>
+      <h3>Spots y Lámparas</h3>
       <div class="grid-2">
         <label>Spots<input id="t-spots" class="field" type="number" min="0" value="4" oninput="calcTablarocaUI()"></label>
         <label>Lámparas<input id="t-lamparas" class="field" type="number" min="0" value="1" oninput="calcTablarocaUI()"></label>
       </div>
-      <div id="t-result" class="card" style="margin-top:12px"></div>
+      <div id="t-result" class="result-box"></div>
     </section>
 
     <section data-view="muros" class="hidden card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-        <button class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+      <div class="module-toolbar">
+        <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
       </div>
       <h2>m² de Techos, Muros, Boquillas y Columnas</h2>
       <div class="grid-2">
@@ -137,19 +172,27 @@
         <label>Alto (m)<input id="m-alto" class="field" type="number" step="0.01" value="2.60" oninput="calcMurosUI()"></label>
         <label>Descuento de vanos (m², opcional)<input id="m-vanos" class="field" type="number" step="0.01" min="0" value="0" oninput="calcMurosUI()"></label>
       </div>
-      <div id="m-result" class="card" style="margin-top:12px"></div>
+      <div id="m-result" class="result-box"></div>
     </section>
 
     <section data-view="historial" class="hidden card">
-      <button class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+      <div class="module-toolbar">
+        <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+      </div>
       <h2>Historial y Reportes Membretados</h2>
-      <p style="color:var(--muted);font-size:13px">Las Consulta, duplica y reimprime tus presupuestos se muestran aquí.</p>
+      <p style="color:var(--muted);font-size:13.5px;margin:0">Mediciones guardadas en este teléfono e informes PDF.</p>
+      <div class="empty-state-90g">
+        Aún no hay presupuestos guardados.<br>
+        Aquí podrás consultar, duplicar y reimprimir tus reportes membretados.
+      </div>
     </section>
 
     <section data-view="consejos" class="hidden card">
-      <button class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+      <div class="module-toolbar">
+        <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+      </div>
       <h2>Consejos de Precisión en Obra</h2>
-      <ul>
+      <ul class="tips-list-90g">
         <li>Traza siempre el Hilo Maestro con triángulo 3-4-5 antes de colocar la primera pieza.</li>
         <li>Para gran formato (60×60 o duela 20×120) usa llana de 10×10 o 12×12 mm con doble untado.</li>
         <li>Redimix 28 kg: 60 m²/cubeta en muros y 55 m²/cubeta en falso plafón.</li>
@@ -157,22 +200,25 @@
     </section>
 
     <section data-view="config" class="hidden card">
-      <button class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+      <div class="module-toolbar">
+        <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
+      </div>
       <h2>Tema Visual</h2>
-      <div class="grid-2" style="margin-top:10px">
-        <button class="btn btn-sec theme-btn" data-theme-btn="ingenieria" onclick="set90gTheme('ingenieria')">Ingeniería</button>
-        <button class="btn btn-sec theme-btn" data-theme-btn="albanileria" onclick="set90gTheme('albanileria')">Albañilería</button>
-        <button class="btn btn-sec theme-btn" data-theme-btn="tablaroca" onclick="set90gTheme('tablaroca')">Tablaroca</button>
-        <button class="btn btn-sec theme-btn" data-theme-btn="piso" onclick="set90gTheme('piso')">Piso</button>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 12px">Selecciona la apariencia visual de la aplicación.</p>
+      <div class="grid-2">
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="ingenieria" onclick="set90gTheme('ingenieria')">Ingeniería</button>
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="albanileria" onclick="set90gTheme('albanileria')">Albañilería</button>
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="tablaroca" onclick="set90gTheme('tablaroca')">Tablaroca</button>
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="piso" onclick="set90gTheme('piso')">Piso</button>
       </div>
     </section>
   </main>
 
-  <div id="precios-modal" class="modal-backdrop hidden" onclick="Precios90G.close()">
+  <div id="precios-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Precios" onclick="Precios90G.close()">
     <div class="modal-box" onclick="event.stopPropagation()">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 style="margin:0">Precios</h3>
-        <button class="btn btn-sec" onclick="Precios90G.close()">×</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <h3 style="margin:0;color:var(--text);font-size:18px">Precios</h3>
+        <button type="button" class="btn btn-sec" onclick="Precios90G.close()" aria-label="Cerrar">×</button>
       </div>
       <h4>1. Precios Globales (temporales)</h4>
       <div class="grid-2">
@@ -183,20 +229,62 @@
       <div id="precios-unit-list"></div>
       <h4>3. Precios por Material</h4>
       <div id="precios-mat-list"></div>
-      <div style="display:flex;gap:6px;margin-top:8px">
-        <input id="extra-mat-name" class="field" style="margin:0;flex:1" placeholder="Material extra">
-        <input id="extra-mat-unit" class="field" style="margin:0;width:72px" value="pza">
-        <input id="extra-mat-price" class="field" style="margin:0;width:90px" type="number" placeholder="Precio">
-        <button class="btn btn-sec" onclick="Precios90G.addExtra()">+ Agregar material extra</button>
+      <div class="precios-extra-row">
+        <input id="extra-mat-name" class="field extra-name" placeholder="Material extra">
+        <input id="extra-mat-unit" class="field extra-unit" value="pza">
+        <input id="extra-mat-price" class="field extra-price" type="number" placeholder="Precio">
+        <button type="button" class="btn btn-sec" onclick="Precios90G.addExtra()">+ Agregar material extra</button>
       </div>
-      <div style="text-align:right;margin-top:12px">
-        <button class="btn btn-primary" onclick="Precios90G.close()">Listo</button>
+      <div style="text-align:right;margin-top:14px">
+        <button type="button" class="btn btn-primary" onclick="Precios90G.close()">Listo</button>
       </div>
     </div>
   </div>
 
   <script src="precios-90g.js?v=14"></script>
   <script src="app.js?v=14"></script>
+
+<script>
+(function () {
+  var THEME_LABELS = {
+    ingenieria: 'Ingeniería',
+    albanileria: 'Albañilería',
+    tablaroca: 'Tablaroca',
+    piso: 'Piso'
+  };
+  function updateThemeBadge(theme) {
+    var t = theme || document.documentElement.getAttribute('data-theme') || 'ingenieria';
+    var badge = document.getElementById('active-theme-badge');
+    if (badge) badge.textContent = THEME_LABELS[t] || 'Ingeniería';
+  }
+  var origSet = window.set90gTheme;
+  if (typeof origSet === 'function') {
+    window.set90gTheme = function (theme) {
+      origSet(theme);
+      updateThemeBadge(theme);
+    };
+  }
+  function applyHashRoute() {
+    var h = (window.location.hash || '').replace('#', '').toLowerCase();
+    if (!h) return;
+    if (h === 'precios') {
+      if (window.Precios90G && typeof window.Precios90G.open === 'function') {
+        window.Precios90G.open();
+      }
+      return;
+    }
+    if (['home', 'piso', 'tablaroca', 'muros', 'historial', 'consejos', 'config'].indexOf(h) !== -1) {
+      if (typeof window.showView === 'function') window.showView(h);
+    }
+  }
+  updateThemeBadge();
+  window.addEventListener('DOMContentLoaded', function () {
+    updateThemeBadge();
+    applyHashRoute();
+  });
+  window.addEventListener('hashchange', applyHashRoute);
+})();
+</script>
 
 <!-- Modal integrado: Asistente IA en obra (90 Grados) -->
 <div id="ai-assistant-modal-90g" class="modal-90g-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-modal-90g-title" hidden>
