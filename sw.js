@@ -1,4 +1,4 @@
-const CACHE_NAME = '90-grados-v1';
+const CACHE_NAME = '90-grados-v2';
 const ASSETS = [
   './',
   'index.html',
@@ -14,7 +14,16 @@ const ASSETS = [
   'assets/bg/bg-ingenieria.jpg',
   'assets/bg/bg-albanileria.jpg',
   'assets/bg/bg-tablaroca.jpg',
-  'assets/bg/bg-piso.jpg'
+  'assets/bg/bg-piso.jpg',
+  './assets/icons/1797816965377.png',
+  './assets/icons/1797816973587.png',
+  './assets/icons/1797816978772.png',
+  './assets/icons/1797816989801.png',
+  './assets/icons/1797816999504.png',
+  './assets/icons/1797818066644_2.png',
+  './assets/icons/1797818175892.png',
+  './assets/icons/1797818641585.png',
+  './assets/icons/1797819148850.png',
 ];
 
 self.addEventListener('install', (e) => {

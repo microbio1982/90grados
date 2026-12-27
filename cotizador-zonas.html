@@ -7,19 +7,50 @@
   <script src="90g-theme-init.js"></script>
   <link rel="stylesheet" href="90g-theme-estilizado.css">
   <link rel="stylesheet" href="styles.css">
+
+<style id="zone-svg-depth-90g">
+  #zone-svg polygon,
+  #zone-svg path.zone-face,
+  #zone-svg rect.zone-face {
+    transition: opacity 180ms ease;
+  }
+  /* El selector de color (Turquesa, Dorado, Blanco) solo colorea las aristas principales */
+  #zone-svg line.zone-edge,
+  #zone-svg polyline.zone-edge,
+  #zone-svg .room-edge {
+    fill: none;
+  }
+  #zone-svg [data-face="ceiling"],
+  #zone-svg .face-ceiling { fill: url(#zone-grad-ceiling) !important; }
+  #zone-svg [data-face="wall-left"],
+  #zone-svg .face-wall-left { fill: url(#zone-grad-wall-left) !important; }
+  #zone-svg [data-face="wall-right"],
+  #zone-svg .face-wall-right { fill: url(#zone-grad-wall-right) !important; }
+  #zone-svg [data-face="wall-back"],
+  #zone-svg .face-wall-back { fill: url(#zone-grad-wall-back) !important; }
+  #zone-svg [data-face="floor"],
+  #zone-svg .face-floor { fill: url(#zone-grad-floor) !important; }
+</style>
 </head>
 <body>
   <div class="bg-fixed"></div>
   <div class="bg-scrim"></div>
   <header class="app-header">
-    <div class="brand">
-      <a href="index.html" class="btn btn-sec" style="text-decoration:none;padding:6px 12px">← Inicio</a>
+    <div class="brand" onclick="showView('home')" style="cursor:pointer">
+      <img src="icon-192.png" alt="90 Grados">
       <div>
-        <div class="brand-title">Trabajos Especiales</div>
-        <div class="brand-sub">Cotizador por zonas (Interior: Sala/Recámara/Cocina/Baño, Fachada y Cochera)</div>
+        <div class="brand-title">90 Grados</div>
+        <div class="brand-sub">Precisión en obra</div>
       </div>
     </div>
-  </header>
+    <div class="header-actions">
+      <button class="icon-btn" title="Chat de obra (IA)" onclick="window.abrirAsistenteIA && window.abrirAsistenteIA()"><img src="assets/icons/1797818175892.png" alt="Chat"></button>
+      <button class="icon-btn" title="Consejos" onclick="showView('consejos')"><img src="assets/icons/1797819148850.png" alt="Consejos"></button>
+      <button class="icon-btn" title="Configuración" onclick="showView('config')"><img src="assets/icons/1797818066644_2.png" alt="Config"></button>
+    </div>
+    <nav class="header-nav-90g"><a href="index.html" class="header-nav-link">← Inicio</a>
+      <a href="index.html#precios" class="header-nav-link">Precios</a></nav>
+</header>
   <main class="app-container">
     <div class="card">
       <div style="display:flex;gap:8px;margin-bottom:12px">
@@ -34,6 +65,28 @@
         <button class="btn btn-sec" onclick="setLine('#f8fafc')">Blanco</button>
       </div>
       <svg id="zone-svg" viewBox="0 0 420 220" style="width:100%;max-width:540px;background:#0b1623;border-radius:12px">
+  <defs>
+    <linearGradient id="zone-grad-ceiling" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1b2634" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#101822" stop-opacity="0.84" />
+    </linearGradient>
+    <linearGradient id="zone-grad-wall-left" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e2b3b" stop-opacity="0.90" />
+      <stop offset="100%" stop-color="#111a26" stop-opacity="0.86" />
+    </linearGradient>
+    <linearGradient id="zone-grad-wall-right" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#1a2533" stop-opacity="0.90" />
+      <stop offset="100%" stop-color="#0f1722" stop-opacity="0.86" />
+    </linearGradient>
+    <linearGradient id="zone-grad-wall-back" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#162230" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#0c141e" stop-opacity="0.96" />
+    </linearGradient>
+    <linearGradient id="zone-grad-floor" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#222e3d" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#101720" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
         <g id="edges" fill="none" stroke="#2dd4bf" stroke-width="2.5">
           <polyline points="55,48 210,28 365,48" />
           <line x1="55" y1="48" x2="55" y2="176" />
@@ -82,5 +135,53 @@
       }).join('');
     }
   </script>
+
+<!-- Modal integrado: Asistente IA en obra (90 Grados) -->
+<div id="ai-assistant-modal-90g" class="modal-90g-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-modal-90g-title" hidden>
+  <div class="modal-90g-panel">
+    <div class="modal-90g-eyebrow">90 Grados · Asistente</div>
+    <h3 id="ai-assistant-modal-90g-title" class="modal-90g-title">Asistente IA en obra</h3>
+    <p class="modal-90g-text">Próximamente disponible. Podrás resolver dudas de cuantificación, rendimientos y acabados directamente desde tu obra.</p>
+    <div class="modal-90g-actions">
+      <button type="button" class="modal-90g-btn" data-close-ai-modal>Entendido</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  if (window.__90gAiModalBound) return;
+  window.__90gAiModalBound = true;
+  function getModal() { return document.getElementById('ai-assistant-modal-90g'); }
+  window.abrirAsistenteIA = function () {
+    var modal = getModal();
+    if (!modal) return;
+    modal.hidden = false;
+    modal.classList.add('is-open');
+    var btn = modal.querySelector('[data-close-ai-modal]');
+    if (btn) btn.focus();
+  };
+  window.cerrarAsistenteIA = function () {
+    var modal = getModal();
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.hidden = true;
+  };
+  document.addEventListener('click', function (ev) {
+    var target = ev.target;
+    if (!target || !target.closest) return;
+    if (target.closest('[data-close-ai-modal]')) {
+      window.cerrarAsistenteIA();
+      return;
+    }
+    var modal = getModal();
+    if (modal && ev.target === modal) {
+      window.cerrarAsistenteIA();
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') window.cerrarAsistenteIA();
+  });
+})();
+</script>
 </body>
 </html>

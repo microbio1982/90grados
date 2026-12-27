@@ -2,8 +2,8 @@
 html[data-theme="ingenieria"] {
   --bg-img: url('assets/bg/bg-ingenieria.jpg');
   --bg-base: #0a1420;
-  --scrim: rgba(7, 15, 25, 0.72);
-  --card: rgba(19, 34, 52, 0.90);
+  --scrim: rgba(7, 15, 25, 0.38);
+  --card: rgba(19, 34, 52, 0.72);
   --card-solid: #132234;
   --accent: #6ec1e8;
   --accent-2: #c9b06e;
@@ -15,8 +15,8 @@ html[data-theme="ingenieria"] {
 html[data-theme="albanileria"] {
   --bg-img: url('assets/bg/bg-albanileria.jpg');
   --bg-base: #161311;
-  --scrim: rgba(18, 14, 12, 0.72);
-  --card: rgba(38, 34, 31, 0.90);
+  --scrim: rgba(18, 14, 12, 0.38);
+  --card: rgba(38, 34, 31, 0.72);
   --card-solid: #26221f;
   --accent: #e0914f;
   --accent-2: #facc15;
@@ -28,8 +28,8 @@ html[data-theme="albanileria"] {
 html[data-theme="tablaroca"] {
   --bg-img: url('assets/bg/bg-tablaroca.jpg');
   --bg-base: #0e1824;
-  --scrim: rgba(11, 20, 31, 0.72);
-  --card: rgba(24, 38, 54, 0.90);
+  --scrim: rgba(11, 20, 31, 0.38);
+  --card: rgba(24, 38, 54, 0.72);
   --card-solid: #182636;
   --accent: #d6bc75;
   --accent-2: #38bdf8;
@@ -41,8 +41,8 @@ html[data-theme="tablaroca"] {
 html[data-theme="piso"] {
   --bg-img: url('assets/bg/bg-piso.jpg');
   --bg-base: #081b16;
-  --scrim: rgba(7, 23, 19, 0.72);
-  --card: rgba(16, 46, 39, 0.90);
+  --scrim: rgba(7, 23, 19, 0.38);
+  --card: rgba(16, 46, 39, 0.72);
   --card-solid: #102e27;
   --accent: #10b981;
   --accent-2: #d4b86a;
@@ -59,6 +59,7 @@ html[data-theme="piso"] {
   background-position: center;
   z-index: 0;
   pointer-events: none;
+  filter: brightness(1.18) contrast(1.08);
 }
 
 .bg-scrim {
@@ -72,4 +73,13 @@ html[data-theme="piso"] {
 .theme-btn.active {
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 2px rgba(110, 193, 232, 0.25);
+}
+
+/* 90 Grados — Desenfoque sutil sobre el fondo arquitectónico */
+.card,
+.result-card,
+.panel,
+.section-card {
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }

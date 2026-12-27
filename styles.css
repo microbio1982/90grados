@@ -14,6 +14,7 @@ html, body {
   max-width: 1080px;
   margin: 0 auto;
   padding: 16px;
+  padding-bottom: 24px;
 }
 .app-header {
   position: sticky;
@@ -81,4 +82,120 @@ html, body {
 @media print {
   .no-print, .bg-fixed, .bg-scrim, .app-header { display: none !important; }
   body { background: #fff !important; color: #0f172a !important; }
+}
+
+/* 90g-header-icons-fix */
+.header-icon-btn,
+header .icon-btn,
+.header-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.header-icon-btn img,
+.header-icon-btn svg,
+header .icon-btn img,
+header .icon-btn svg,
+.header-actions button img,
+.header-actions button svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.header-90g .header-nav-90g {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-90g .header-nav-link {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: inherit;
+}
+
+/* 90g-ai-modal-styles */
+.modal-90g-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(7, 11, 17, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal-90g-backdrop[hidden] {
+  display: none;
+}
+
+.modal-90g-panel {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px;
+  border-radius: 12px;
+  background: #131b24;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #eef2f6;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.modal-90g-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #2dd4bf;
+  margin-bottom: 6px;
+}
+
+.modal-90g-title {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.modal-90g-text {
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.modal-90g-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.modal-90g-btn {
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: none;
+  background: #2dd4bf;
+  color: #06211e;
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.modal-90g-btn:hover {
+  background: #5eead4;
 }
