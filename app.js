@@ -4,6 +4,7 @@
  - Rendimiento real de Pasta Redimix en Plafón (/55 m²) y Muro Tablaroca (/60 m²)
  - Botón "Precios" superior que abre Modal igual que Trabajos Especiales
  - Botones de guardado rápido (disquete) y borrado rápido (×) en cada precio
+ - Fix: sincronización del selector de temas (.theme-card active) con el tema activo
  ============================================================================ */
 (() => {
  'use strict';
@@ -12,6 +13,7 @@
   PROFILE: '90g_profile_beta_v1',
   ONBOARDED: '90g_onboarded_beta_v1',
   THEME: '90g_theme_beta_v1',
+  THEME_GLOBAL: '90g_theme',
   UNITS: '90g_units_beta_v1',
   SECURITY: '90g_security_beta_v1',
   HISTORY: '90g_history_beta_v1',
@@ -227,11 +229,22 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
   if (layer) layer.innerHTML = getThemeSceneSVG(state.theme, resolveSceneSlot());
  }
 
+ function syncThemeSelectorUI(theme) {
+  document.querySelectorAll('#theme-selector .theme-card, .theme-card[data-theme], [data-90g-set-theme]').forEach((b) => {
+   const t = b.dataset.theme || b.getAttribute('data-90g-set-theme');
+   b.classList.toggle('active', t === theme);
+   b.setAttribute('aria-pressed', t === theme ? 'true' : 'false');
+  });
+ }
+
  function applyTheme(t) {
-  state.theme = ['ingenieria', 'albanileria', 'tablaroca', 'piso'].includes(t) ? t : 'ingenieria';
+  const valid = ['ingenieria', 'albanileria', 'tablaroca', 'piso'];
+  state.theme = valid.includes(t) ? t : 'ingenieria';
   document.body.className = `theme-${state.theme}`;
-  document.querySelectorAll('#theme-selector .theme-card').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.theme));
+  document.documentElement.setAttribute('data-90g-theme', state.theme);
+  syncThemeSelectorUI(state.theme);
   writeLS(KEYS.THEME, state.theme);
+  try { localStorage.setItem(KEYS.THEME_GLOBAL, state.theme); } catch {}
   refreshSceneBackground();
  }
 
@@ -474,7 +487,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
   const canalesListon = Math.ceil((aw * (Math.floor(al / bast) + 1)) / 3.05);
   const postesColgantes = Math.ceil(geom.perimetro / 2.44) + Math.ceil((aw / 1.22) * (al / 1.22));
   const cintaRollos = Math.max(1, Math.ceil((geom.area * 1.4) / 75));
-  // CORRECCIÓN REAL: 1 cubeta de Pasta Redimix (28 kg) rinde ~55 m² en plafón para juntas y cabezas de pijas
   const pastaCubetas = Math.max(1, Math.ceil(geom.area / 55));
   const tornillosPlaca = hojas * 34;
   const tornillosEst = Math.ceil(geom.area * 16);
@@ -544,8 +556,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
   const canales = Math.ceil((largo * 2) / 3.05) + 1;
   const postes = Math.ceil(largo / sepPoste) + 2;
   const cintaRollos = Math.max(1, Math.ceil((areaCara * caras * 1.25) / 75));
-  // CORRECCIÓN REAL: 1 cubeta de Pasta Redimix (28 kg) rinde ~60 m² de placa para uniones/encintado
-  // En un muro de 12 m² a 2 caras (24 m² totales) → 1 cubeta (antes marcaba 2 cubetas innecesariamente)
   const pastaCubetas = Math.max(1, Math.ceil((areaCara * caras) / 60));
   const tornillosTablaroca = hojas * 34;
   const tornillosMetal = postes * 12;
@@ -607,7 +617,7 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
  }
 
  /* =========================================================================
-  * MÓDULO 3: MUROS, BOQUILLAS Y COLUMNAS (Stubs compatibles)
+  * MÓDULO 3: MUROS, BOQUILLAS Y COLUMNAS
   * ========================================================================= */
  function updateMuroCuartoPreview() {
   const prev = $('muro-preview-cuarto');
@@ -645,7 +655,6 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
 
  /* =========================================================================
   * SISTEMA UNIFICADO DE BOTÓN "PRECIOS" Y MODAL EMERGENTE
-  * (Igual a Trabajos Especiales, con guardado rápido y borrado rápido)
   * ========================================================================= */
  const SAVE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
  const CHECK_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
@@ -968,6 +977,28 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
   if ($('btn-go-settings')) $('btn-go-settings').onclick = () => navTo('view-ajustes');
   if ($('btn-open-ai')) $('btn-open-ai').onclick = () => { renderChatLog(); $('ai-modal')?.classList.remove('hidden'); };
   document.querySelectorAll('.unit-btn').forEach((b) => { b.onclick = () => setUnitSystem(b.dataset.unit); });
+
+  // Selector de temas: actualizar tema Y borde .active de la tarjeta seleccionada
+  document.querySelectorAll('#theme-selector .theme-card, .theme-card[data-theme], [data-90g-set-theme]').forEach((b) => {
+   b.addEventListener('click', () => {
+    const t = b.dataset.theme || b.getAttribute('data-90g-set-theme');
+    if (t) applyTheme(t);
+   });
+  });
+
+  // Si otro script (ej. 90g-theme-init.js) cambia data-90g-theme en <html>, sincronizar selector
+  if (typeof MutationObserver !== 'undefined') {
+   const mo = new MutationObserver(() => {
+    const attrTheme = document.documentElement.getAttribute('data-90g-theme');
+    if (attrTheme && attrTheme !== state.theme) {
+     state.theme = attrTheme;
+     syncThemeSelectorUI(attrTheme);
+     refreshSceneBackground();
+    }
+   });
+   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-90g-theme'] });
+  }
+
   document.querySelectorAll('.subtab-bar .subtab-btn').forEach((b) => {
    b.onclick = () => switchSubtab(b.closest('.subtab-bar').dataset.group, b.dataset.subtab);
   });
@@ -981,7 +1012,9 @@ Si el usuario pregunta CUALQUIER tema ajeno a la construcción o a esta app, ni�
 
  function init() {
   state.profile = readLS(KEYS.PROFILE, state.profile);
-  state.theme = readLS(KEYS.THEME, 'ingenieria');
+  const globalTheme = (() => { try { return localStorage.getItem(KEYS.THEME_GLOBAL); } catch { return null; } })();
+  const attrTheme = document.documentElement.getAttribute('data-90g-theme');
+  state.theme = attrTheme || globalTheme || readLS(KEYS.THEME, 'ingenieria');
   state.units = readLS(KEYS.UNITS, 'metric');
   state.modulePrices = readLS(KEYS.MODULE_PRICES, {}) || {};
   initIcons();
