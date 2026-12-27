@@ -8,8 +8,8 @@
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <script src="90g-theme-init.js"></script>
-  <link rel="stylesheet" href="90g-theme-estilizado.css?v=16">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="90g-theme-estilizado.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
   <div class="bg-fixed"></div>
@@ -44,49 +44,66 @@
 
   <main class="app-container">
     <section data-view="home">
+      <div class="home-status-row">
+        <span class="offline-status"><span aria-hidden="true">●</span> En línea (Listo Offline)</span>
+        <div class="unit-selector" role="group" aria-label="Unidades">
+          <button type="button" class="unit-option is-active" data-unit="m" aria-pressed="true">Metros (m)</button>
+          <button type="button" class="unit-option" data-unit="in" aria-pressed="false">Pulgadas (in)</button>
+        </div>
+      </div>
+      <div class="home-heading">
+        <h1>Herramientas de Obra</h1>
+        <p>Elige un módulo para calcular o visualizar con la precisión de 90 Grados.</p>
+      </div>
       <div class="grid-home">
         <button type="button" class="card module-card" onclick="showView('piso')">
           <img src="assets/icons/1797816965377.png" alt="">
           <div class="module-card-body">
-            <strong class="module-card-title">Descuadre y Colocación de Piso</strong>
-            <div class="module-card-desc">Fórmula de Herón e Hilo Maestro 90°</div>
+            <strong class="module-card-title">Descuadre de Piso</strong>
+            <div class="module-card-desc">Herón, línea maestra, entortado y zoclo</div>
           </div>
+          <span class="module-arrow" aria-hidden="true">&gt;</span>
         </button>
         <button type="button" class="card module-card" onclick="showView('tablaroca')">
           <img src="assets/icons/1797816973587.png" alt="">
           <div class="module-card-body">
-            <strong class="module-card-title">Falso Plafón y Tablaroca</strong>
-            <div class="module-card-desc">Reticular 61×61, placa corrida y Redimix</div>
+            <strong class="module-card-title">Plafón y Tablaroca</strong>
+            <div class="module-card-desc">Anti-cuchillas, modulación 61×61, spots/luminarias y muros</div>
           </div>
+          <span class="module-arrow" aria-hidden="true">&gt;</span>
         </button>
         <button type="button" class="card module-card" onclick="showView('muros')">
           <img src="assets/icons/1797816978772.png" alt="">
           <div class="module-card-body">
-            <strong class="module-card-title">m² de Techos, Muros, Boquillas y Columnas</strong>
-            <div class="module-card-desc">Yeso, mortero, estuco, pintura e imperm.</div>
+            <strong class="module-card-title">m² Muros, Techos, Columnas y Boquillas</strong>
+            <div class="module-card-desc">Yeso, mortero, estuco, pintura e impermeabilizante</div>
           </div>
+          <span class="module-arrow" aria-hidden="true">&gt;</span>
         </button>
         <a class="card module-card" href="cotizador-zonas.html">
           <img src="assets/icons/1797816999504.png" alt="">
           <div class="module-card-body">
             <strong class="module-card-title">Trabajos Especiales</strong>
-            <div class="module-card-desc">Cotizador por zonas: interior, fachada y cochera</div>
+            <div class="module-card-desc">Cotizador por zonas: sala, recámara, cocina, baño, fachada y cochera</div>
           </div>
+          <span class="module-arrow" aria-hidden="true">&gt;</span>
         </a>
-        <button type="button" class="card module-card" onclick="showView('historial')">
-          <img src="assets/icons/1797816989801.png" alt="">
-          <div class="module-card-body">
-            <strong class="module-card-title">Historial y Reportes Membretados</strong>
-            <div class="module-card-desc">Mediciones guardadas en este teléfono e informes PDF</div>
-          </div>
-        </button>
         <button type="button" class="card module-card module-card--disabled" disabled aria-disabled="true">
           <img src="assets/icons/1797818641585.png" alt="">
           <div class="module-card-body">
             <strong class="module-card-title">Imagina Cómo se Vería</strong>
-            <div class="module-card-desc">Visualiza acabados en tu espacio antes de ejecutar</div>
+            <div class="module-card-desc">Fotomontaje realista de plafones, muros, clósets, pisos y pintura en fotos</div>
             <span class="badge-soon-90g">Próximamente</span>
           </div>
+          <span class="module-arrow" aria-hidden="true">&gt;</span>
+        </button>
+        <button type="button" class="card module-card" onclick="showView('historial')">
+          <img src="assets/icons/1797816989801.png" alt="">
+          <div class="module-card-body">
+            <strong class="module-card-title">Historial de Obra</strong>
+            <div class="module-card-desc">Mediciones guardadas en este teléfono e informes PDF</div>
+          </div>
+          <span class="module-arrow" aria-hidden="true">&gt;</span>
         </button>
       </div>
     </section>
@@ -94,7 +111,10 @@
     <section data-view="piso" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        <div class="module-toolbar-actions">
+          <button type="button" class="btn btn-sec" onclick="open90gReport('piso')">Hoja Membretada</button>
+          <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        </div>
       </div>
       <h2>Descuadre y Colocación de Piso</h2>
       <div class="grid-3">
@@ -119,7 +139,10 @@
     <section data-view="tablaroca" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        <div class="module-toolbar-actions">
+          <button type="button" class="btn btn-sec" onclick="open90gReport('tablaroca')">Hoja Membretada</button>
+          <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        </div>
       </div>
       <h2>Falso Plafón y Tablaroca</h2>
       <div class="grid-2">
@@ -136,6 +159,15 @@
       <div class="grid-2">
         <label>Spots<input id="t-spots" class="field" type="number" min="0" value="4" oninput="calcTablarocaUI()"></label>
         <label>Lámparas<input id="t-lamparas" class="field" type="number" min="0" value="1" oninput="calcTablarocaUI()"></label>
+        <label>Tipo de lámpara
+          <select id="t-lamp-type" class="field">
+            <option value="colgante">Colgante</option>
+            <option value="sobreponer">De sobreponer</option>
+            <option value="cubo">Cubo decorativo</option>
+            <option value="lineal">Lineal</option>
+            <option value="candelabro">Candelabro</option>
+          </select>
+        </label>
       </div>
       <div id="t-result" class="result-box"></div>
     </section>
@@ -143,7 +175,10 @@
     <section data-view="muros" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        <div class="module-toolbar-actions">
+          <button type="button" class="btn btn-sec" onclick="open90gReport('muros')">Hoja Membretada</button>
+          <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        </div>
       </div>
       <h2>m² de Techos, Muros, Boquillas y Columnas</h2>
       <div class="grid-2">
@@ -206,13 +241,30 @@
       <h2>Tema Visual</h2>
       <p style="color:var(--muted);font-size:13.5px;margin:0 0 12px">Selecciona la apariencia visual de la aplicación.</p>
       <div class="grid-2">
-        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="ingenieria" onclick="set90gTheme('ingenieria')">Ingeniería</button>
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="ingenieria" onclick="set90gTheme('ingenieria')">Ingeniería y Trazo</button>
         <button type="button" class="btn btn-sec theme-btn" data-theme-btn="albanileria" onclick="set90gTheme('albanileria')">Albañilería</button>
-        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="tablaroca" onclick="set90gTheme('tablaroca')">Tablaroca</button>
-        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="piso" onclick="set90gTheme('piso')">Piso</button>
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="tablaroca" onclick="set90gTheme('tablaroca')">Tablaroca y Plafón</button>
+        <button type="button" class="btn btn-sec theme-btn" data-theme-btn="piso" onclick="set90gTheme('piso')">Colocación de Piso</button>
+      </div>
+      <h3>Datos del perfil para tus informes</h3>
+      <div class="grid-2 profile-fields">
+        <label>Nombre<input id="profile-name" class="field" autocomplete="name"></label>
+        <label>Teléfono<input id="profile-phone" class="field" type="tel" autocomplete="tel"></label>
+        <label>Empresa<input id="profile-company" class="field" autocomplete="organization"></label>
       </div>
     </section>
   </main>
+
+  <div id="membrete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="membrete-title" onclick="close90gReport()">
+    <article class="modal-box membrete-sheet" onclick="event.stopPropagation()">
+      <div class="membrete-controls no-print">
+        <button type="button" class="btn btn-sec" onclick="close90gReport()">Cerrar</button>
+        <button type="button" class="btn btn-sec" onclick="share90gReport()">Compartir por WhatsApp</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+      <div id="membrete-content"></div>
+    </article>
+  </div>
 
   <div id="precios-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Precios" onclick="Precios90G.close()">
     <div class="modal-box" onclick="event.stopPropagation()">
@@ -241,16 +293,16 @@
     </div>
   </div>
 
-  <script src="precios-90g.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="precios-90g.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 
 <script>
 (function () {
   var THEME_LABELS = {
-    ingenieria: 'Ingeniería',
+    ingenieria: 'Ingeniería y Trazo',
     albanileria: 'Albañilería',
-    tablaroca: 'Tablaroca',
-    piso: 'Piso'
+    tablaroca: 'Tablaroca y Plafón',
+    piso: 'Colocación de Piso'
   };
   function updateThemeBadge(theme) {
     var t = theme || document.documentElement.getAttribute('data-theme') || 'ingenieria';
@@ -290,7 +342,7 @@
 <div id="ai-assistant-modal-90g" class="modal-90g-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-modal-90g-title" hidden>
   <div class="modal-90g-panel">
     <div class="modal-90g-eyebrow">90 Grados · Asistente</div>
-    <h3 id="ai-assistant-modal-90g-title" class="modal-90g-title">Asistente IA en obra</h3>
+    <h3 id="ai-assistant-modal-90g-title" class="modal-90g-title">Asistente IA en obra — Próximamente disponible</h3>
     <p class="modal-90g-text">Próximamente disponible. Podrás resolver dudas de cuantificación, rendimientos y acabados directamente desde tu obra.</p>
     <div class="modal-90g-actions">
       <button type="button" class="modal-90g-btn" data-close-ai-modal>Entendido</button>

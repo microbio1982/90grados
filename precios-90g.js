@@ -128,6 +128,14 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
     getMats: function () {
       return migrateAndLoadStore().mats;
     },
+    getMatPrice: function (key) {
+      var matchKey = String(key == null ? '' : key).trim().toLowerCase();
+      var item = this.getMats().find(function (row) {
+        return String(row.id || '').toLowerCase() === matchKey ||
+          String(row.material || '').trim().toLowerCase() === matchKey;
+      });
+      return item ? Math.max(0, Number(item.precio) || 0) : 0;
+    },
     saveUnits: function (arr) {
       var store = migrateAndLoadStore();
       store.units = Array.isArray(arr) ? arr : [];

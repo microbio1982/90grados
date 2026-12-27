@@ -1,4 +1,4 @@
-const CACHE_NAME = '90-grados-v16';
+const CACHE_NAME = '90-grados-v18';
 const ASSETS = [
   './',
   'index.html',
@@ -7,7 +7,7 @@ const ASSETS = [
   '90g-theme-init.js',
   'app.js',
   'precios-90g.js',
-  'cotizador-zonas.html',
+  './cotizador-zonas.html',
   'manifest.json',
   'icon-192.png',
   'icon-512.png',

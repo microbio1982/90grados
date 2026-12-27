@@ -225,3 +225,231 @@ function __90gCalcMurosPreciso(areaBruta, descuentoVanos, manos, tipoMaterial) {
   return { areaNeta, cantidad: areaNeta, unidad: 'm²' };
 }
 /* 90G_PATCH_MUROS_END */
+
+var __90gReportModule = 'piso';
+var __90gReportClient = '';
+var __90gReportSpace = '';
+var __90gReportFolio = '';
+var __90gReportGeneratedAt = '';
+
+function __90gMaterialRow(name, unit, quantity, priceKey) {
+  var qty = Math.max(0, Number(quantity) || 0);
+  var price = window.Precios90G && Precios90G.getMatPrice ? Precios90G.getMatPrice(priceKey || name) : 0;
+  return { name: name, unit: unit, quantity: qty, price: price, subtotal: qty * price };
+}
+
+function __90gReportEscape(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function __90gReportMoney(value) {
+  return '$' + (Number(value) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function drawLuminaire3DSVG(type, count, color) {
+  var symbols = {
+    spot: '<circle cx="0" cy="0" r="5" fill="none" stroke="COLOR" stroke-width="2"/>',
+    colgante: '<path d="M0 -10V-3M-7 -3H7L4 5H-4Z" fill="none" stroke="COLOR" stroke-width="2"/>',
+    sobreponer: '<rect x="-7" y="-5" width="14" height="10" rx="2" fill="none" stroke="COLOR" stroke-width="2"/>',
+    cubo: '<path d="M-5 -5H4L7 -2V6H-2L-5 3Z M4 -5V3M-5 3H-2" fill="none" stroke="COLOR" stroke-width="2"/>',
+    lineal: '<path d="M-11 0H11" stroke="COLOR" stroke-width="3" stroke-linecap="round"/>',
+    candelabro: '<path d="M0 -8V-2M0 -2L-8 4M0 -2L8 4M-8 4V8M8 4V8" fill="none" stroke="COLOR" stroke-width="2"/>'
+  };
+  var symbol = symbols[type] || symbols.spot;
+  var n = Math.min(12, Math.max(0, parseInt(count, 10) || 0));
+  var marks = '';
+  for (var i = 0; i < n; i++) {
+    var x = 40 + (i % 4) * 70;
+    var y = 35 + Math.floor(i / 4) * 38;
+    marks += '<g transform="translate(' + x + ' ' + y + ')">' + symbol.replace(/COLOR/g, color || '#6ec1e8') + '</g>';
+  }
+  return marks;
+}
+window.drawLuminaire3DSVG = drawLuminaire3DSVG;
+
+function __90gReportSnapshot() {
+  var title = 'Descuadre de Piso';
+  var width = 4.2, depth = 3.6, height = 2.6, quantity = 0, materials = '';
+  var materialRows = [];
+  var result = '';
+  if (__90gReportModule === 'piso') {
+    title = 'Descuadre de Piso';
+    width = Number(document.getElementById('p-frente').value) || 0;
+    depth = Number(document.getElementById('p-fondo').value) || 0;
+    result = document.getElementById('p-result').innerText;
+    var pisoResult = __90gCalcPisoPreciso(
+      width, depth,
+      Number(document.getElementById('p-izq').value) || 0,
+      Number(document.getElementById('p-der').value) || 0,
+      Number(document.getElementById('p-d1').value) || 0,
+      Number(document.getElementById('p-d2').value) || 0,
+      document.getElementById('p-formato').value
+    );
+    quantity = pisoResult.areaPromedio;
+    var boxes = pisoResult.areaConMerma > 0
+      ? Math.ceil(pisoResult.areaConMerma / (Number(document.getElementById('p-m2caja').value) || 1.44))
+      : 0;
+    materialRows.push(__90gMaterialRow('Adhesivo', 'bulto', pisoResult.bultos, 'm-adhesivo'));
+    materialRows.push(__90gMaterialRow('Boquilla', 'bolsa', Math.max(0, Math.ceil(quantity / 12)), 'm-boquilla'));
+    materialRows.push(__90gMaterialRow('Loseta', 'caja', boxes, 'loseta'));
+    materials = result;
+  } else if (__90gReportModule === 'tablaroca') {
+    title = 'Plafón y Tablaroca';
+    width = Number(document.getElementById('t-largo').value) || 0;
+    depth = Number(document.getElementById('t-ancho').value) || 0;
+    quantity = width * depth;
+    result = document.getElementById('t-result').innerText;
+    materials = result;
+    var plafRes = __90gCalcTablarocaPreciso(
+      document.getElementById('plaf-sistema').value,
+      width,
+      depth,
+      Number(document.getElementById('t-spots').value) || 0,
+      Number(document.getElementById('t-lamparas').value) || 0
+    );
+    if (plafRes.tipo === 'reticular') {
+      materialRows.push(__90gMaterialRow('Placa reticular 61×61', 'pza', plafRes.placas, 'placa reticular 61x61'));
+    } else {
+      materialRows.push(__90gMaterialRow('Hoja Tablaroca', 'hoja', plafRes.hojas, 'm-hoja'));
+      materialRows.push(__90gMaterialRow('Pasta Redimix 28 kg', 'cubeta', plafRes.redimix, 'm-redimix'));
+      materialRows.push(__90gMaterialRow('Cinta para juntas', 'rollo', plafRes.cinta, 'cinta'));
+      materialRows.push(__90gMaterialRow('Tornillos', 'pza', plafRes.tornillos, 'tornillos'));
+    }
+  } else {
+    title = 'Muros, Techos, Columnas y Boquillas';
+    width = Number(document.getElementById('m-largo').value) || 0;
+    depth = Number(document.getElementById('m-ancho').value) || 0;
+    height = Number(document.getElementById('m-alto').value) || 0;
+    result = document.getElementById('m-result').innerText;
+    var areaMode = document.getElementById('m-area-mode').value;
+    quantity = areaMode === 'cuarto' ? (2 * (width + depth) * height + width * depth) :
+      areaMode === 'techo' ? width * depth : width * height;
+    quantity = Math.max(0, quantity - (Number(document.getElementById('m-vanos').value) || 0));
+    materials = result;
+    var mat = document.getElementById('m-material').value;
+    var matResult = __90gCalcMurosPreciso(
+      areaMode === 'muro' ? width * height : areaMode === 'cuarto' ? 2 * (width + depth) * height + width * depth : width * depth,
+      Number(document.getElementById('m-vanos').value) || 0,
+      mat === 'pintura2' || mat === 'imperm2' || mat === 'imperm_malla' ? 2 : 1,
+      mat.indexOf('pintura') === 0 ? 'pintura' : mat.indexOf('imperm') === 0 ? mat : mat
+    );
+    if (mat === 'yeso') materialRows.push(__90gMaterialRow('Yeso 40 kg', 'bulto', matResult.cantidad, 'm-yeso'));
+    else if (mat === 'mortero') materialRows.push(__90gMaterialRow('Mortero 50 kg', 'bulto', matResult.cantidad, 'm-mortero'));
+    else if (mat === 'estuco') materialRows.push(__90gMaterialRow('Estuco 25 kg', 'saco', matResult.cantidad, 'm-estuco'));
+    else if (mat.indexOf('pintura') === 0) materialRows.push(__90gMaterialRow('Pintura vinílica', 'galón', Math.ceil(matResult.cantidad / 3.785), 'm-pintura'));
+    else if (mat.indexOf('imperm') === 0) materialRows.push(__90gMaterialRow('Impermeabilizante 19 L', 'cubeta', matResult.cubetas19L, 'm-imperm'));
+    else materialRows.push(__90gMaterialRow('Cemento plástico', 'pza', Math.max(1, Math.ceil(quantity / 12)), 'cemento plastico'));
+  }
+  var units = window.Precios90G && Precios90G.getUnits ? Precios90G.getUnits() : [];
+  var laborPattern = __90gReportModule === 'piso' ? /colocaci[oó]n de piso/i :
+    __90gReportModule === 'tablaroca' ? /falso plaf[oó]n/i : /acabado en muros/i;
+  var laborItem = units.find(function (item) { return laborPattern.test(item.concepto || ''); });
+  var laborRate = laborItem ? Number(laborItem.precio) || 0 : 0;
+  var laborTotal = quantity * laborRate;
+  var materialTotal = materialRows.reduce(function (total, row) { return total + row.subtotal; }, 0);
+  return { title: title, width: width, depth: depth, height: height, quantity: quantity, result: result, materials: materials, materialRows: materialRows, materialTotal: materialTotal, laborRate: laborRate, laborTotal: laborTotal };
+}
+
+function __90gRenderReport() {
+  var host = document.getElementById('membrete-generated');
+  if (!host) return;
+  var data = __90gReportSnapshot();
+  var profile = {};
+  try { profile = JSON.parse(localStorage.getItem('90g_profile') || '{}'); } catch (e) {}
+  var company = document.getElementById('profile-company');
+  var phone = document.getElementById('profile-phone');
+  var name = document.getElementById('profile-name');
+  var client = document.getElementById('report-client');
+  var space = document.getElementById('report-space');
+  var profileName = name ? name.value : (profile.name || '');
+  var profilePhone = phone ? phone.value : (profile.phone || '');
+  var profileCompany = company ? company.value : (profile.company || '');
+  var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6ec1e8';
+  var secondary = getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim() || '#c9b06e';
+  var folioDate = __90gReportGeneratedAt.toISOString().slice(0, 10).replace(/-/g, '');
+  var points = '40,34 260,18 350,58 130,76 40,34';
+  host.innerHTML =
+    '<header class="membrete-head"><img src="icon-192.png" alt="90 Grados"><div><h2 id="membrete-title">90 Grados — Precisión en obra</h2><div>' + __90gReportEscape(profileCompany) + '</div></div></header>' +
+    '<div class="membrete-meta"><div><b>Folio:</b> 90G-' + folioDate + '-' + __90gReportFolio + '</div><div><b>Fecha:</b> ' + __90gReportGeneratedAt.toLocaleDateString('es-MX') + '</div><div><b>Cliente:</b> ' + __90gReportEscape(client && client.value) + '</div><div><b>Espacio:</b> ' + __90gReportEscape(space && space.value) + '</div><div><b>Nombre:</b> ' + __90gReportEscape(profileName) + '</div><div><b>Teléfono:</b> ' + __90gReportEscape(profilePhone) + '</div></div>' +
+    '<h3 class="membrete-section-title">Materiales</h3>' +
+    '<div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Concepto</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>' + data.materialRows.map(function (row) {
+      return '<tr><td>' + __90gReportEscape(row.name) + '</td><td>' + __90gReportEscape(row.unit) + '</td><td>' + row.quantity.toFixed(2) + '</td><td>' + __90gReportMoney(row.price) + '</td><td>' + __90gReportMoney(row.subtotal) + '</td></tr>';
+    }).join('') + '<tr><th colspan="4">Total materiales</th><th>' + __90gReportMoney(data.materialTotal) + '</th></tr></tbody></table></div>' +
+    '<h3 class="membrete-section-title">Mano de Obra</h3><div class="membrete-wrap"><table class="membrete-table"><tbody><tr><td>' + __90gReportEscape(data.title) + '</td><td>m²</td><td>' + data.quantity.toFixed(2) + '</td><td>' + __90gReportMoney(data.laborRate) + '</td><td>' + __90gReportMoney(data.laborTotal) + '</td></tr></tbody></table></div>' +
+    '<div class="membrete-total"><span>Total general</span><span>' + __90gReportMoney(data.materialTotal + data.laborTotal) + '</span></div>' +
+    '<h3 class="membrete-section-title">Plano 3D con medidas capturadas</h3><svg class="membrete-plan" viewBox="0 0 390 235" role="img" aria-label="Plano 3D del espacio ' + data.width.toFixed(2) + ' por ' + data.depth.toFixed(2) + ' metros"><polygon points="40,34 260,18 350,58 130,76" fill="' + accent + '" fill-opacity=".16"/><polygon points="40,34 130,76 130,214 40,184" fill="' + secondary + '" fill-opacity=".13"/><polygon points="130,76 350,58 350,190 130,214" fill="' + accent + '" fill-opacity=".1"/><polyline points="' + points + '" fill="none" stroke="' + accent + '" stroke-width="2.5"/>' + drawLuminaire3DSVG('spot', Number(document.getElementById('t-spots') && document.getElementById('t-spots').value) || 0, secondary) + drawLuminaire3DSVG(document.getElementById('t-lamp-type').value, Number(document.getElementById('t-lamparas').value) || 0, accent) + '<text x="195" y="230" text-anchor="middle" fill="#334155" font-size="12">' + data.width.toFixed(2) + ' × ' + data.depth.toFixed(2) + ' m · altura ' + data.height.toFixed(2) + ' m</text></svg>';
+}
+
+function open90gReport(moduleName) {
+  __90gReportModule = moduleName;
+  __90gReportFolio = Math.random().toString(36).slice(2, 7).toUpperCase();
+  __90gReportGeneratedAt = new Date();
+  var profile = {};
+  try { profile = JSON.parse(localStorage.getItem('90g_profile') || '{}'); } catch (e) {}
+  ['name', 'phone', 'company'].forEach(function (key) {
+    var input = document.getElementById('profile-' + key);
+    if (input && !input.value) input.value = profile[key] || '';
+  });
+  var content = document.getElementById('membrete-content');
+  content.innerHTML = '<div class="report-inputs no-print"><label>Cliente<input id="report-client" class="field" autocomplete="off"></label><label>Espacio<input id="report-space" class="field" autocomplete="off"></label></div><div id="membrete-generated"></div>';
+  content.querySelectorAll('.field').forEach(function (input) { input.addEventListener('input', __90gRenderReport); });
+  document.body.classList.add('is-printing-report');
+  document.getElementById('membrete-modal').classList.remove('hidden');
+  __90gRenderReport();
+}
+
+function close90gReport() {
+  var modal = document.getElementById('membrete-modal');
+  if (modal) modal.classList.add('hidden');
+  document.body.classList.remove('is-printing-report');
+}
+
+function share90gReport() {
+  __90gRenderReport();
+  var data = __90gReportSnapshot();
+  var text = '90 Grados — ' + data.title + ' | Cliente: ' + (document.getElementById('report-client').value || '—') +
+    ' | Espacio: ' + (document.getElementById('report-space').value || '—') +
+    ' | Medida: ' + data.quantity.toFixed(2) + ' m² | Total: ' + __90gReportMoney(data.laborTotal);
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+
+window.addEventListener('DOMContentLoaded', function () {
+  var profile;
+  try { profile = JSON.parse(localStorage.getItem('90g_profile') || '{}'); } catch (e) { profile = {}; }
+  ['name', 'phone', 'company'].forEach(function (key) {
+    var input = document.getElementById('profile-' + key);
+    if (!input) return;
+    input.value = profile[key] || '';
+    input.addEventListener('input', function () {
+      var next = {};
+      ['name', 'phone', 'company'].forEach(function (field) {
+        next[field] = document.getElementById('profile-' + field).value;
+      });
+      localStorage.setItem('90g_profile', JSON.stringify(next));
+      if (document.getElementById('membrete-modal') && !document.getElementById('membrete-modal').classList.contains('hidden')) __90gRenderReport();
+    });
+  });
+  document.querySelectorAll('[data-unit]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      document.querySelectorAll('[data-unit]').forEach(function (other) {
+        var active = other === button;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      localStorage.setItem('90g_unit', button.getAttribute('data-unit'));
+    });
+  });
+  var selectedUnit = localStorage.getItem('90g_unit') || 'm';
+  var unitButton = document.querySelector('[data-unit="' + selectedUnit + '"]');
+  if (unitButton) unitButton.click();
+  document.addEventListener('input', function () {
+    var modal = document.getElementById('membrete-modal');
+    if (modal && !modal.classList.contains('hidden')) __90gRenderReport();
+  });
+  document.addEventListener('change', function () {
+    var modal = document.getElementById('membrete-modal');
+    if (modal && !modal.classList.contains('hidden')) __90gRenderReport();
+  });
+});

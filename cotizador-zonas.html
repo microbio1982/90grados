@@ -8,8 +8,8 @@
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <script src="90g-theme-init.js"></script>
-  <link rel="stylesheet" href="90g-theme-estilizado.css?v=16">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="90g-theme-estilizado.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=18">
 
 <style id="zone-svg-depth-90g">
   #zone-svg polygon,
@@ -23,6 +23,7 @@
   #zone-svg .room-edge {
     fill: none;
   }
+  #zone-svg .zone-edge { stroke: #2dd4bf; }
   #zone-svg [data-face="ceiling"],
   #zone-svg .face-ceiling { fill: url(#zone-grad-ceiling) !important; }
   #zone-svg [data-face="wall-left"],
@@ -64,11 +65,11 @@
       </a>
     </div>
   </header>
-  <main class="app-container">
+  <main id="main-ui" class="app-container">
     <div class="card">
       <div class="module-toolbar">
         <a href="index.html" class="btn btn-sec">← Inicio</a>
-        <a href="index.html#precios" class="btn btn-primary">Precios</a>
+        <button type="button" class="btn btn-primary" onclick="openZonePrices()">Precios de esta sección</button>
       </div>
       <h2>Trabajos Especiales</h2>
       <div class="z-controls-row">
@@ -81,6 +82,12 @@
         <button type="button" class="btn btn-sec" onclick="setLine('#2dd4bf')">Turquesa</button>
         <button type="button" class="btn btn-sec" onclick="setLine('#eab308')">Dorado</button>
         <button type="button" class="btn btn-sec" onclick="setLine('#f8fafc')">Blanco</button>
+      </div>
+      <div id="interior-room-tabs" class="z-controls-row" aria-label="Espacio interior">
+        <button type="button" class="btn btn-primary" data-room-btn="Sala" onclick="setRoom('Sala')">Sala</button>
+        <button type="button" class="btn btn-sec" data-room-btn="Recámara" onclick="setRoom('Recámara')">Recámara</button>
+        <button type="button" class="btn btn-sec" data-room-btn="Cocina" onclick="setRoom('Cocina')">Cocina</button>
+        <button type="button" class="btn btn-sec" data-room-btn="Baño" onclick="setRoom('Baño')">Baño</button>
       </div>
       <svg id="zone-svg" viewBox="0 0 420 220" style="display:block;width:100%;max-width:540px;height:auto;margin:0 auto;background:#0b1623;border-radius:12px;border:1px solid var(--border);position:relative;z-index:1">
   <defs>
@@ -105,14 +112,16 @@
       <stop offset="100%" stop-color="#101720" stop-opacity="0.92" />
     </linearGradient>
   </defs>
-        <g id="edges" fill="none" stroke="#2dd4bf" stroke-width="2.5">
-          <polyline points="55,48 210,28 365,48" />
-          <line x1="55" y1="48" x2="55" y2="176" />
-          <line x1="210" y1="28" x2="210" y2="152" />
-          <line x1="365" y1="48" x2="365" y2="176" />
-          <polygon points="55,176 210,152 365,176 210,206" />
+        <g id="edges" fill="none" stroke-width="2.5">
+          <polyline class="zone-edge" points="55,48 210,28 365,48" />
+          <line class="zone-edge" x1="55" y1="48" x2="55" y2="176" />
+          <line class="zone-inner-edge" x1="210" y1="28" x2="210" y2="152" />
+          <line class="zone-edge" x1="365" y1="48" x2="365" y2="176" />
+          <polygon class="zone-edge" points="55,176 210,152 365,176 210,206" />
         </g>
-        <text id="z-label" x="210" y="18" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Interior · Piso Antiderrapante en Baño</text>
+        <g id="zone-furniture" fill="#314255" stroke="#9fb0c0" stroke-width="1.5"></g>
+        <text id="z-label" x="210" y="18" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Sala</text>
+        <text id="zone-dim-label" x="210" y="218" text-anchor="middle" fill="#d7e0ea" font-size="10">4.20 × 3.60 × 2.60 m</text>
       </svg>
       <div class="grid-3" style="margin-top:14px">
         <label>Largo (m)<input id="z-l" class="field zone-largo" data-zone-measure type="number" step="0.01" min="0" value="4.20"></label>
@@ -127,34 +136,145 @@
           <option value="Repello y estuco exterior">Repello y estuco exterior</option>
         </select>
       </label>
+      <div class="grid-2 zone-extras">
+        <label>Ubicación de TV
+          <select id="z-tv" class="field"><option value="Ninguna">Ninguna</option><option value="Sala">Sala</option><option value="Recámara">Recámara</option></select>
+        </label>
+        <label>Spots
+          <input id="z-spots" class="field" type="number" min="0" step="1" value="0">
+        </label>
+        <label>Tipo de lámpara
+          <select id="z-lamp-type" class="field"><option value="Ninguna">Ninguna</option><option>Colgante</option><option>Sobreponer</option><option>Cubo decorativo</option><option>Lineal</option><option>Candelabro</option></select>
+        </label>
+        <label>Lámparas
+          <input id="z-lamps" class="field" type="number" min="0" step="1" value="0">
+        </label>
+        <label>Repisas decorativas (pza)
+          <input id="z-shelves" class="field" type="number" min="0" step="1" value="0">
+        </label>
+      </div>
       <button type="button" class="btn btn-sec" style="width:100%;margin-top:12px" onclick="addZoneRow()">+ Agregar medidas</button>
       <div id="z-list" style="margin-top:14px"></div>
+      <div class="grid-2 zone-global-prices">
+        <label>Mano de obra global ($)<input id="z-global-labor" class="field" type="number" min="0" step="0.01" value="0" oninput="saveZoneGlobals()"></label>
+        <label>Material global ($)<input id="z-global-material" class="field" type="number" min="0" step="0.01" value="0" oninput="saveZoneGlobals()"></label>
+      </div>
+      <button type="button" class="btn btn-sec" style="margin-top:8px" onclick="clearZoneGlobals()">Borrar totales globales</button>
       <div id="z-total-bar" style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);margin-top:12px;padding-top:12px;font-weight:700">
         <span id="z-total-qty"></span>
         <span id="z-total-amount">$0.00 MXN</span>
       </div>
+      <div class="module-toolbar-actions zone-report-actions">
+        <button type="button" class="btn btn-sec" onclick="openZoneReport()">Hoja Membretada</button>
+      </div>
     </div>
   </main>
+  <div id="zone-prices-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zone-prices-title" onclick="closeZonePrices()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="module-toolbar"><h3 id="zone-prices-title" style="margin:0">Precios de sección</h3><button type="button" class="btn btn-sec" onclick="closeZonePrices()">Cerrar</button></div>
+      <div class="grid-2">
+        <label>Precio por m² ($)<input id="zone-price-m2" class="field" type="number" min="0" step="0.01"></label>
+        <label>Precio por ml ($)<input id="zone-price-ml" class="field" type="number" min="0" step="0.01"></label>
+        <label>Precio por pieza ($)<input id="zone-price-piece" class="field" type="number" min="0" step="0.01"></label>
+      </div>
+      <div class="module-toolbar-actions" style="margin-top:12px">
+        <button type="button" class="btn btn-sec" onclick="clearZonePrices()">Borrar precios</button>
+        <button type="button" class="btn btn-primary" onclick="saveZonePrices()">Guardar precios</button>
+      </div>
+    </div>
+  </div>
+  <div id="zone-report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zone-report-title" onclick="closeZoneReport()">
+    <article class="modal-box membrete-sheet" onclick="event.stopPropagation()">
+      <div class="membrete-controls no-print">
+        <button type="button" class="btn btn-sec" onclick="closeZoneReport()">Cerrar</button>
+        <button type="button" class="btn btn-sec" onclick="shareZoneReport()">Compartir por WhatsApp</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+      <div class="report-inputs no-print">
+        <label>Cliente<input id="zone-report-client" class="field" autocomplete="off"></label>
+        <label>Espacio<input id="zone-report-space" class="field" autocomplete="off"></label>
+      </div>
+      <div id="zone-report-content"></div>
+    </article>
+  </div>
   <script>
     var PRECIOS_STORAGE_KEY = '90g_precios_v1';
     var zGroup = 'Interior';
+    var zRoom = 'Sala';
     var zItems = [];
+    var __90gZoneReportFolio = '';
 
     function setZGroup(g) {
       zGroup = g;
+      var roomTabs = document.getElementById('interior-room-tabs');
+      if (roomTabs) roomTabs.style.display = g === 'Interior' ? 'flex' : 'none';
       var lbl = document.getElementById('z-label');
       var srv = document.getElementById('z-srv');
-      if (lbl) lbl.textContent = g + (srv && srv.value ? ' · ' + srv.value : '');
+      if (lbl) lbl.textContent = (g === 'Interior' ? zRoom : g) + (zRoom === 'Baño' && g === 'Interior' ? ' · Piso Antiderrapante' : '');
       document.querySelectorAll('[data-zgroup-btn]').forEach(function (btn) {
         var isActive = btn.getAttribute('data-zgroup-btn') === g;
         btn.classList.toggle('btn-primary', isActive);
         btn.classList.toggle('btn-sec', !isActive);
       });
+      renderZoneDiagram();
+      renderZ();
     }
 
     function setLine(c) {
-      var edges = document.getElementById('edges');
-      if (edges) edges.setAttribute('stroke', c);
+      document.querySelectorAll('#zone-svg .zone-edge').forEach(function (edge) { edge.style.stroke = c; });
+    }
+
+    function setRoom(room) {
+      zRoom = room;
+      document.querySelectorAll('[data-room-btn]').forEach(function (btn) {
+        var active = btn.getAttribute('data-room-btn') === room;
+        btn.classList.toggle('btn-primary', active);
+        btn.classList.toggle('btn-sec', !active);
+      });
+      var services = document.getElementById('z-srv');
+      if (room === 'Baño') services.value = 'Piso Antiderrapante (Baño)';
+      else if (services.value === 'Piso Antiderrapante (Baño)') services.value = 'Colocación de piso porcelanato 60×60';
+      setZGroup(zGroup);
+    }
+
+    function renderZoneDiagram() {
+      var furniture = document.getElementById('zone-furniture');
+      if (!furniture) return;
+      if (zGroup === 'Fachada') {
+        furniture.innerHTML = '<polygon points="70,90 220,70 340,92 190,112" fill="url(#zone-grad-wall-back)"/><polygon points="70,90 190,112 190,156 70,136" fill="#283b4c"/><polygon points="190,112 340,92 340,138 190,156" fill="#1b2a39"/><polygon points="70,136 190,156 340,138 220,120" fill="url(#zone-grad-floor)"/><polyline class="zone-edge" points="70,90 220,70 340,92 190,112 70,90" fill="none"/><line class="zone-edge" x1="70" y1="136" x2="190" y2="156"/><text x="210" y="83" text-anchor="middle" fill="#d7e0ea" font-size="9">Pretil</text><text x="207" y="172" text-anchor="middle" fill="#d7e0ea" font-size="9">Piso exterior / banqueta</text>';
+      } else if (zGroup === 'Cochera') {
+        furniture.innerHTML = '<polygon points="55,48 210,28 365,48 210,68" fill="url(#zone-grad-ceiling)"/><polygon points="55,48 210,68 210,152 55,176" fill="url(#zone-grad-wall-left)"/><polygon points="210,68 365,48 365,176 210,152" fill="url(#zone-grad-wall-right)"/><polygon points="55,176 210,152 365,176 210,206" fill="url(#zone-grad-floor)"/>';
+      } else if (zRoom === 'Sala') {
+        furniture.innerHTML = '<g><rect x="95" y="125" width="92" height="28" rx="5"/><rect x="105" y="112" width="72" height="20" rx="5"/></g>';
+      } else if (zRoom === 'Recámara') {
+        furniture.innerHTML = '<g><polygon points="114,112 236,98 272,112 149,128"/><polygon points="114,112 149,128 149,157 114,144"/><polygon points="149,128 272,112 272,141 149,157"/><polygon points="124,108 154,104 168,110 138,114"/><rect x="287" y="119" width="24" height="22" rx="2"/><rect x="84" y="137" width="24" height="22" rx="2"/></g>';
+      } else if (zRoom === 'Cocina') {
+        furniture.innerHTML = '<g><polygon points="88,118 210,104 210,126 88,141"/><polygon points="210,104 264,112 264,137 210,126"/><rect x="277" y="110" width="42" height="32" rx="2"/><circle cx="288" cy="120" r="3"/><circle cx="307" cy="120" r="3"/><rect x="98" y="88" width="84" height="17" rx="2"/></g>';
+      } else {
+        furniture.innerHTML = '<g><rect x="75" y="83" width="60" height="54" fill="url(#zone-grad-wall-left)"/><path d="M75 83h60v54H75z" fill="none"/><ellipse cx="244" cy="139" rx="18" ry="12"/><rect x="215" y="98" width="48" height="25" rx="4"/><path d="M292 119h24v22h-24z M297 119v-8h14v8"/></g><text x="210" y="201" text-anchor="middle" fill="#f1f5f9" font-size="10">Piso Antiderrapante</text>';
+      }
+      var spotCount = Math.min(8, Math.max(0, Number(document.getElementById('z-spots').value) || 0));
+      var lampCount = Math.min(4, Math.max(0, Number(document.getElementById('z-lamps').value) || 0));
+      var lights = '';
+      for (var i = 0; i < spotCount; i++) {
+        lights += '<circle cx="' + (145 + (i % 4) * 38) + '" cy="' + (51 + Math.floor(i / 4) * 12) + '" r="3" fill="#f4d988" stroke="#f4d988"/>';
+      }
+      for (var j = 0; j < lampCount; j++) {
+        var lx = 165 + j * 40;
+        lights += '<path d="M' + lx + ' 32v9m-6 0h12l-3 7h-6z" fill="none" stroke="#d7e0ea" stroke-width="1.5"/>';
+      }
+      var tvRoom = document.getElementById('z-tv').value;
+      if (zGroup === 'Interior' && tvRoom === 'Sala') furniture.innerHTML += '<rect x="290" y="95" width="38" height="23" rx="2" fill="#162230" stroke="#b3c4d6"/><text x="309" y="108" text-anchor="middle" fill="#f1f5f9" font-size="7">TV</text>';
+      if (zGroup === 'Interior' && tvRoom === 'Recámara') furniture.innerHTML += '<rect x="148" y="84" width="38" height="20" rx="2" fill="#162230" stroke="#b3c4d6"/><text x="167" y="97" text-anchor="middle" fill="#f1f5f9" font-size="7">TV</text>';
+      var shelves = Math.min(3, Math.max(0, Number(document.getElementById('z-shelves').value) || 0));
+      for (var shelf = 0; shelf < shelves; shelf++) {
+        furniture.innerHTML += '<path d="M' + (270 + shelf * 12) + ' ' + (78 + shelf * 8) + 'l30 -4" stroke="#c9b06e" stroke-width="2"/>';
+      }
+      if (lights) furniture.innerHTML += '<g>' + lights + '</g>';
+      var label = document.getElementById('z-label');
+      if (label) label.textContent = zGroup === 'Interior' ? (zRoom + (zRoom === 'Baño' ? ' · Piso Antiderrapante' : '')) : zGroup;
+      var dimensions = document.getElementById('zone-dim-label');
+      if (dimensions) dimensions.textContent = [document.getElementById('z-l').value, document.getElementById('z-a').value, document.getElementById('z-h').value].map(function (value) { return (Number(value) || 0).toFixed(2); }).join(' × ') + ' m';
     }
 
     function __90gNormKey(str) {
@@ -184,6 +304,70 @@
       } catch (e) {
         return false;
       }
+    }
+
+    var ZONE_PRICE_KEY = '90g_zone_prices_v1';
+    var ZONE_GLOBALS_KEY = '90g_zone_globals_v1';
+    function saveZoneGlobals() {
+      var values = {
+        labor: Math.max(0, Number(document.getElementById('z-global-labor').value) || 0),
+        material: Math.max(0, Number(document.getElementById('z-global-material').value) || 0)
+      };
+      localStorage.setItem(ZONE_GLOBALS_KEY, JSON.stringify(values));
+      renderZ();
+    }
+    function clearZoneGlobals() {
+      document.getElementById('z-global-labor').value = '0';
+      document.getElementById('z-global-material').value = '0';
+      saveZoneGlobals();
+    }
+    function __90gZonePriceStore() {
+      try { return JSON.parse(localStorage.getItem(ZONE_PRICE_KEY) || '{}') || {}; }
+      catch (e) { return {}; }
+    }
+    function __90gPriceSection(group, room) {
+      return group === 'Interior' ? room : group;
+    }
+    function __90gSectionPrice(section, unit) {
+      var entry = __90gZonePriceStore()[section] || {};
+      var key = unit === 'ml' ? 'ml' : unit === 'pza' ? 'piece' : 'm2';
+      return Object.prototype.hasOwnProperty.call(entry, key) ? (Number(entry[key]) || 0) : null;
+    }
+    function __90gGetSectionPrice(section) {
+      var data = __90gZonePriceStore()[section] || {};
+      document.getElementById('zone-prices-title').textContent = 'Precios — ' + section;
+      document.getElementById('zone-price-m2').value = data.m2 || '';
+      document.getElementById('zone-price-ml').value = data.ml || '';
+      document.getElementById('zone-price-piece').value = data.piece || '';
+    }
+    function openZonePrices() {
+      __90gGetSectionPrice(__90gPriceSection(zGroup, zRoom));
+      document.getElementById('zone-prices-modal').classList.remove('hidden');
+      if (window.__90gNotifyHeight) window.__90gNotifyHeight();
+    }
+    function closeZonePrices() {
+      document.getElementById('zone-prices-modal').classList.add('hidden');
+      if (window.__90gNotifyHeight) window.__90gNotifyHeight();
+    }
+    function saveZonePrices() {
+      var store = __90gZonePriceStore();
+      var title = document.getElementById('zone-prices-title').textContent.replace(/^Precios — /, '');
+      store[title] = {
+        m2: Math.max(0, Number(document.getElementById('zone-price-m2').value) || 0),
+        ml: Math.max(0, Number(document.getElementById('zone-price-ml').value) || 0),
+        piece: Math.max(0, Number(document.getElementById('zone-price-piece').value) || 0)
+      };
+      localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
+      closeZonePrices();
+      renderZ();
+    }
+    function clearZonePrices() {
+      var store = __90gZonePriceStore();
+      var title = document.getElementById('zone-prices-title').textContent.replace(/^Precios — /, '');
+      delete store[title];
+      localStorage.setItem(ZONE_PRICE_KEY, JSON.stringify(store));
+      __90gGetSectionPrice(title);
+      renderZ();
     }
 
     function __90gFlattenPrecios(obj, out) {
@@ -252,9 +436,11 @@
       var h = Math.max(0, parseFloat(item.h) || 0);
       var tipo = __90gTipoSuperficie(item.s);
       var dim2 = (tipo === 'muro') ? h : a;
+      var unidad = tipo === 'lineal' ? 'ml' : 'm2';
+      var sectionPrice = __90gSectionPrice(__90gPriceSection(item.g, item.room || zRoom), unidad);
       var precio = (item.precioManual !== null && item.precioManual !== undefined && isFinite(item.precioManual))
         ? Math.max(0, Number(item.precioManual))
-        : __90gMatchPrecioForService(item.s);
+        : (sectionPrice !== null ? sectionPrice : __90gMatchPrecioForService(item.s));
       var calc = (typeof window.__90gCalcZonaPartida === 'function')
         ? window.__90gCalcZonaPartida(tipo, l, dim2, precio)
         : {
@@ -262,12 +448,15 @@
             unidad: (tipo === 'lineal') ? 'ml' : 'm²',
             subtotal: Number((((tipo === 'lineal') ? l : (l * dim2)) * precio).toFixed(2))
           };
+      var extrasCount = (Number(item.shelves) || 0) + (Number(item.spots) || 0) + (Number(item.lamps) || 0) + (item.tv && item.tv !== 'Ninguna' ? 1 : 0);
+      var accessories = extrasCount * (__90gSectionPrice(__90gPriceSection(item.g, item.room || zRoom), 'pza') || 0);
       return {
         tipo: tipo,
         cantidad: calc.cantidad,
         unidad: calc.unidad,
         precio: precio,
-        subtotal: calc.subtotal
+        extras: accessories,
+        subtotal: calc.subtotal + accessories
       };
     }
 
@@ -295,7 +484,12 @@
       var h = Math.max(0, parseFloat(document.getElementById('z-h').value) || 0);
       var s = document.getElementById('z-srv').value;
       var precioUnit = __90gMatchPrecioForService(s);
-      var item = { g: zGroup, l: l, a: a, h: h, s: s, precioManual: null };
+      var tv = document.getElementById('z-tv').value;
+      var spots = Math.max(0, parseInt(document.getElementById('z-spots').value, 10) || 0);
+      var lampType = document.getElementById('z-lamp-type').value;
+      var lamps = Math.max(0, parseInt(document.getElementById('z-lamps').value, 10) || 0);
+      var shelves = Math.max(0, parseInt(document.getElementById('z-shelves').value, 10) || 0);
+      var item = { g: zGroup, room: zRoom, l: l, a: a, h: h, s: s, tv: tv, spots: spots, lampType: lampType, lamps: lamps, shelves: shelves, precioManual: null };
       var calc = __90gCalcularZonaItem(item);
       item.cantidad = calc.cantidad;
       item.unidad = calc.unidad;
@@ -355,8 +549,9 @@
         return '<div class="z-item-row" data-zone-index="' + i + '" style="display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--border);padding:8px 0">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
             '<div style="min-width:0;flex:1">' +
-              '<div style="font-weight:700;font-size:13px">' + __90gEscapeHtml(it.g) + ' · ' + __90gEscapeHtml(it.s) + '</div>' +
-              '<div style="font-size:12px;opacity:.85">' + dimText + ' → <strong>' + calc.cantidad.toFixed(2) + ' ' + calc.unidad + '</strong> × ' + __90gFmtMoney(calc.precio) + ' = <strong>' + __90gFmtMoney(calc.subtotal) + '</strong></div>' +
+              '<div style="font-weight:700;font-size:13px">' + __90gEscapeHtml(it.g === 'Interior' ? it.room : it.g) + ' · ' + __90gEscapeHtml(it.s) + '</div>' +
+              '<div style="font-size:12px;opacity:.85">' + dimText + ' → <strong>' + calc.cantidad.toFixed(2) + ' ' + calc.unidad + '</strong> × ' + __90gFmtMoney(calc.precio) + (calc.extras ? ' · Accesorios ' + __90gFmtMoney(calc.extras) : '') + ' = <strong>' + __90gFmtMoney(calc.subtotal) + '</strong></div>' +
+              '<div style="font-size:11px;opacity:.8">TV: ' + __90gEscapeHtml(it.tv || 'Ninguna') + ' · Spots: ' + (it.spots || 0) + ' · ' + (it.lampType && it.lampType !== 'Ninguna' ? __90gEscapeHtml(it.lampType) + ': ' + (it.lamps || 0) : 'Sin lámparas') + ' · Repisas: ' + (it.shelves || 0) + '</div>' +
             '</div>' +
             '<button class="btn btn-sec" type="button" title="Eliminar partida" onclick="delZ(' + i + ')">×</button>' +
           '</div>' +
@@ -370,7 +565,10 @@
       }).join('');
 
       if (totalBar && totalQtyEl && totalAmtEl) {
-        if (zItems.length === 0) {
+        var globalLabor = Math.max(0, Number(document.getElementById('z-global-labor').value) || 0);
+        var globalMaterial = Math.max(0, Number(document.getElementById('z-global-material').value) || 0);
+        totalGeneral += globalLabor + globalMaterial;
+        if (zItems.length === 0 && globalLabor === 0 && globalMaterial === 0) {
           totalBar.style.display = 'none';
           totalQtyEl.textContent = '';
           totalAmtEl.textContent = '$0.00 MXN';
@@ -379,7 +577,7 @@
           if (totalM2 > 0) parts.push(totalM2.toFixed(2) + ' m²');
           if (totalMl > 0) parts.push(totalMl.toFixed(2) + ' ml');
           totalQtyEl.textContent = 'Total acumulado (' + zItems.length + ' ' + (zItems.length === 1 ? 'partida' : 'partidas') + (parts.length ? ' · ' + parts.join(' + ') : '') + ')';
-          totalAmtEl.textContent = __90gFmtMoney(totalGeneral) + ' MXN';
+          totalAmtEl.textContent = __90gFmtMoney(totalGeneral) + ' MXN (partidas + mano de obra + materiales globales)';
           totalBar.style.display = 'flex';
         }
       }
@@ -387,6 +585,77 @@
       if (typeof window.__90gNotifyHeight === 'function') {
         window.__90gNotifyHeight();
       }
+      if (document.getElementById('zone-report-modal') && !document.getElementById('zone-report-modal').classList.contains('hidden')) renderZoneReport();
+    }
+
+    function drawLuminaire3DSVG(type, count, color, offset) {
+      var marks = '', total = Math.min(8, Math.max(0, Number(count) || 0));
+      var symbols = {
+        spot: '<circle r="5" fill="none" stroke="COLOR" stroke-width="2"/>',
+        colgante: '<path d="M0 -10V-3M-7 -3H7L4 5H-4Z" fill="none" stroke="COLOR" stroke-width="2"/>',
+        sobreponer: '<rect x="-7" y="-5" width="14" height="10" rx="2" fill="none" stroke="COLOR" stroke-width="2"/>',
+        'cubo decorativo': '<path d="M-5 -5H4L7 -2V6H-2L-5 3Z" fill="none" stroke="COLOR" stroke-width="2"/>',
+        lineal: '<path d="M-11 0H11" stroke="COLOR" stroke-width="3" stroke-linecap="round"/>',
+        candelabro: '<path d="M0 -8V-2M0 -2L-8 4M0 -2L8 4M-8 4V8M8 4V8" fill="none" stroke="COLOR" stroke-width="2"/>'
+      };
+      for (var i = 0; i < total; i++) {
+        var x = 170 + (i % 4) * 26 + (Number(offset) || 0);
+        var y = 72 + Math.floor(i / 4) * 20;
+        marks += '<g transform="translate(' + x + ' ' + y + ')">' + (symbols[String(type || 'spot').toLowerCase()] || symbols.spot).replace(/COLOR/g, color) + '</g>';
+      }
+      return marks;
+    }
+    function __90gZonePlan(item, index, accent, secondary) {
+      var roomName = item.g === 'Interior' ? item.room : item.g;
+      var furniture = roomName === 'Sala' ? '<rect x="95" y="128" width="76" height="20" rx="4" fill="#314255"/><rect x="270" y="112" width="38" height="24" rx="2" fill="#314255"/>' :
+        roomName === 'Recámara' ? '<polygon points="120,115 230,100 270,115 155,132 120,115" fill="#314255"/><rect x="280" y="120" width="22" height="20" fill="#314255"/>' :
+        roomName === 'Cocina' ? '<polygon points="90,125 220,105 220,128 90,148" fill="#314255"/><rect x="270" y="108" width="42" height="32" fill="#314255"/>' :
+        roomName === 'Baño' ? '<rect x="75" y="88" width="50" height="52" fill="#314255"/><ellipse cx="240" cy="140" rx="16" ry="10" fill="#314255"/><rect x="280" y="118" width="30" height="25" fill="#314255"/>' :
+        item.g === 'Fachada' ? '<polygon points="75,94 220,72 330,94 185,116" fill="' + secondary + '" fill-opacity=".35"/><polygon points="75,94 185,116 185,155 75,134" fill="' + accent + '" fill-opacity=".24"/><polygon points="185,116 330,94 330,138 185,155" fill="' + secondary + '" fill-opacity=".2"/><polyline points="75,94 220,72 330,94 185,116 75,94" fill="none" stroke="' + accent + '" stroke-width="2"/><line x1="75" y1="134" x2="185" y2="155" stroke="' + accent + '" stroke-width="2"/>' :
+        '<polygon points="55,48 210,28 365,48 210,68" fill="url(#zone-grad-ceiling)"/><polygon points="55,48 210,68 210,152 55,176" fill="url(#zone-grad-wall-left)"/><polygon points="210,68 365,48 365,176 210,152" fill="url(#zone-grad-wall-right)"/>';
+      var decor = drawLuminaire3DSVG('spot', item.spots, secondary, index * 2) +
+        (item.lampType && item.lampType !== 'Ninguna' ? drawLuminaire3DSVG(item.lampType, item.lamps, accent, index * 2) : '');
+      return '<svg class="membrete-plan" viewBox="0 0 420 235" role="img" aria-label="Plano 3D ' + __90gEscapeHtml(roomName) + ' ' + item.l.toFixed(2) + ' por ' + item.a.toFixed(2) + ' metros"><polygon points="55,48 210,28 365,48 210,68" fill="' + accent + '" fill-opacity=".17"/><polygon points="55,48 210,68 210,152 55,176" fill="' + secondary + '" fill-opacity=".12"/><polygon points="210,68 365,48 365,176 210,152" fill="' + accent + '" fill-opacity=".1"/><polygon points="55,176 210,152 365,176 210,206" fill="' + accent + '" fill-opacity=".12"/>' + furniture + '<path d="M55,48 L210,28 L365,48 L365,176 L210,206 L55,176 Z M210,28V152 M55,48L210,68L365,48 M55,176L210,152L365,176" fill="none" stroke="' + accent + '" stroke-width="2.2"/><g fill="none" stroke="#a8b2bd" stroke-width="1">' + decor + '</g><text x="210" y="226" text-anchor="middle" fill="#334155" font-size="12">' + item.l.toFixed(2) + ' × ' + item.a.toFixed(2) + ' m · alto ' + item.h.toFixed(2) + ' m</text></svg>';
+    }
+    function openZoneReport() {
+      __90gZoneReportFolio = '90G-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      document.body.classList.add('is-printing-report');
+      document.getElementById('zone-report-modal').classList.remove('hidden');
+      renderZoneReport();
+      document.querySelectorAll('#zone-report-client, #zone-report-space').forEach(function (input) { input.oninput = renderZoneReport; });
+    }
+    function closeZoneReport() {
+      document.getElementById('zone-report-modal').classList.add('hidden');
+      document.body.classList.remove('is-printing-report');
+      if (window.__90gNotifyHeight) window.__90gNotifyHeight();
+    }
+    function renderZoneReport() {
+      var host = document.getElementById('zone-report-content');
+      if (!host) return;
+      var profile = {};
+      try { profile = JSON.parse(localStorage.getItem('90g_profile') || '{}'); } catch (e) {}
+      var client = document.getElementById('zone-report-client').value;
+      var space = document.getElementById('zone-report-space').value;
+      var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6ec1e8';
+      var secondary = getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim() || '#c9b06e';
+      var folio = __90gZoneReportFolio;
+      var sum = zItems.reduce(function (total, item) { return total + __90gCalcularZonaItem(item).subtotal; }, 0);
+      var labor = Math.max(0, Number(document.getElementById('z-global-labor').value) || 0);
+      var materials = Math.max(0, Number(document.getElementById('z-global-material').value) || 0);
+      var serviceRows = zItems.map(function (item) {
+        var calc = __90gCalcularZonaItem(item);
+        return '<tr><td>' + __90gEscapeHtml((item.g === 'Interior' ? item.room : item.g) + ' · ' + item.s) + '</td><td>' + calc.unidad + '</td><td>' + calc.cantidad.toFixed(2) + '</td><td>' + __90gFmtMoney(calc.precio) + '</td><td>' + __90gFmtMoney(calc.subtotal) + '</td></tr>';
+      }).join('');
+      host.innerHTML = '<header class="membrete-head"><img src="icon-192.png" alt="90 Grados"><div><h2 id="zone-report-title">90 Grados — Precisión en obra</h2><div>' + __90gEscapeHtml(profile.company || '') + '</div></div></header><div class="membrete-meta"><div><b>Folio:</b> ' + folio + '</div><div><b>Fecha:</b> ' + new Date().toLocaleDateString('es-MX') + '</div><div><b>Cliente:</b> ' + __90gEscapeHtml(client) + '</div><div><b>Espacio:</b> ' + __90gEscapeHtml(space) + '</div><div><b>Nombre:</b> ' + __90gEscapeHtml(profile.name || '') + '</div><div><b>Teléfono:</b> ' + __90gEscapeHtml(profile.phone || '') + '</div></div><h3 class="membrete-section-title">Mano de Obra</h3><div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Concepto</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>' + (serviceRows || '<tr><td colspan="5">Sin partidas todavía</td></tr>') + '<tr><td>Mano de obra global</td><td>Global</td><td>1</td><td>' + __90gFmtMoney(labor) + '</td><td>' + __90gFmtMoney(labor) + '</td></tr></tbody></table></div><h3 class="membrete-section-title">Materiales</h3><div class="membrete-wrap"><table class="membrete-table"><tbody><tr><td>Material global</td><td>Global</td><td>1</td><td>' + __90gFmtMoney(materials) + '</td><td>' + __90gFmtMoney(materials) + '</td></tr></tbody></table></div><div class="membrete-total"><span>Total general</span><span>' + __90gFmtMoney(sum + labor + materials) + '</span></div>' + zItems.map(function (item, i) { return '<h3 class="membrete-section-title">Plano 3D — ' + __90gEscapeHtml(item.g === 'Interior' ? item.room : item.g) + '</h3>' + __90gZonePlan(item, i, i % 2 ? secondary : accent, i % 2 ? accent : secondary); }).join('');
+      if (window.__90gNotifyHeight) window.__90gNotifyHeight();
+    }
+    function shareZoneReport() {
+      var total = zItems.reduce(function (sum, item) { return sum + __90gCalcularZonaItem(item).subtotal; }, 0) +
+        (Number(document.getElementById('z-global-labor').value) || 0) + (Number(document.getElementById('z-global-material').value) || 0);
+      var text = '90 Grados — Cotización por zonas | Cliente: ' + (document.getElementById('zone-report-client').value || '—') +
+        ' | Espacio: ' + (document.getElementById('zone-report-space').value || '—') +
+        ' | ' + zItems.length + ' partidas | Total: ' + __90gFmtMoney(total);
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     }
 
     window.addEventListener('storage', function (ev) {
@@ -399,10 +668,10 @@
 <script>
 (function () {
   var THEME_LABELS = {
-    ingenieria: 'Ingeniería',
+    ingenieria: 'Ingeniería y Trazo',
     albanileria: 'Albañilería',
-    tablaroca: 'Tablaroca',
-    piso: 'Piso'
+    tablaroca: 'Tablaroca y Plafón',
+    piso: 'Colocación de Piso'
   };
   function updateThemeBadge(theme) {
     var t = theme || document.documentElement.getAttribute('data-theme') || 'ingenieria';
@@ -414,10 +683,21 @@
     updateThemeBadge();
     var srv = document.getElementById('z-srv');
     if (srv) {
-      srv.addEventListener('change', function () {
-        if (typeof window.setZGroup === 'function') window.setZGroup(zGroup);
+      srv.addEventListener('change', renderZoneDiagram);
+      document.querySelectorAll('#z-tv, #z-spots, #z-lamp-type, #z-lamps, #z-shelves, #z-l, #z-a, #z-h').forEach(function (input) {
+        input.addEventListener('input', function () {
+          renderZoneDiagram();
+          if (typeof window.__90gNotifyHeight === 'function') window.__90gNotifyHeight();
+        });
       });
-      if (typeof window.setZGroup === 'function') window.setZGroup(zGroup);
+      setRoom('Sala');
+      setZGroup('Interior');
+      try {
+        var globals = JSON.parse(localStorage.getItem(ZONE_GLOBALS_KEY) || '{}');
+        document.getElementById('z-global-labor').value = globals.labor || 0;
+        document.getElementById('z-global-material').value = globals.material || 0;
+      } catch (e) {}
+      renderZ();
     }
   });
 })();
@@ -620,10 +900,11 @@ function __90gLimpiarSoloMedidasZona() {
   var __90gMinInterval = 120;
 
   function __90gMeasureHeight() {
-    return Math.max(
-      document.documentElement ? document.documentElement.scrollHeight : 0,
-      document.body ? document.body.scrollHeight : 0
-    );
+    var main = document.getElementById('main-ui');
+    var mainHeight = main ? main.offsetTop + main.scrollHeight : 0;
+    var modal = document.querySelector('#zone-prices-modal:not(.hidden), #zone-report-modal:not(.hidden)');
+    var modalHeight = modal ? Math.min(window.innerHeight, modal.scrollHeight || window.innerHeight) : 0;
+    return Math.ceil(Math.max(mainHeight, modalHeight, document.body ? document.body.scrollHeight : 0));
   }
 
   function __90gSendHeight(fromRequest) {
@@ -640,7 +921,7 @@ function __90gLimpiarSoloMedidasZona() {
       __90gLastSentAt = now;
       try {
         if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: '90g-iframe-height', height: h }, '*');
+          window.parent.postMessage({ type: '90g-cotizador-height', height: h }, '*');
         }
       } catch (e) {}
     });
@@ -650,7 +931,7 @@ function __90gLimpiarSoloMedidasZona() {
 
   window.addEventListener('message', function (ev) {
     var data = ev && ev.data;
-    if (data && (data === '90g-request-height' || data.type === '90g-request-height')) {
+    if (data && (data === '90g-request-height' || data.type === '90g-request-height' || data.type === '90g-cotizador-height-request')) {
       __90gSendHeight(true);
     }
   });
