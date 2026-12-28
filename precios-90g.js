@@ -182,7 +182,6 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
             var i = Number(btn.getAttribute('data-u-save'));
             var arr = self.getUnits();
             if (!arr[i]) return;
-            arr[i].concepto = uWrap.querySelector('[data-u-name="' + i + '"]').value;
             arr[i].precio = Number(uWrap.querySelector('[data-u-price="' + i + '"]').value) || 0;
             self.saveUnits(arr);
             btn.classList.remove('flash-ok'); void btn.offsetWidth; btn.classList.add('flash-ok');
@@ -192,9 +191,11 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-u-del'));
             var arr = self.getUnits();
-            arr.splice(i, 1);
+            if (!arr[i]) return;
+            arr[i].precio = 0;
+            var priceInput = uWrap.querySelector('[data-u-price="' + i + '"]');
+            if (priceInput) priceInput.value = '';
             self.saveUnits(arr);
-            self.render();
           };
         });
       }
@@ -212,7 +213,6 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
             var i = Number(btn.getAttribute('data-m-save'));
             var arr = self.getMats();
             if (!arr[i]) return;
-            arr[i].material = mWrap.querySelector('[data-m-name="' + i + '"]').value;
             arr[i].precio = Number(mWrap.querySelector('[data-m-price="' + i + '"]').value) || 0;
             self.saveMats(arr);
             btn.classList.remove('flash-ok'); void btn.offsetWidth; btn.classList.add('flash-ok');
@@ -222,9 +222,11 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-m-del'));
             var arr = self.getMats();
-            arr.splice(i, 1);
+            if (!arr[i]) return;
+            arr[i].precio = 0;
+            var priceInput = mWrap.querySelector('[data-m-price="' + i + '"]');
+            if (priceInput) priceInput.value = '';
             self.saveMats(arr);
-            self.render();
           };
         });
       }

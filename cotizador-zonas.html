@@ -1908,6 +1908,14 @@
       });
     }
 
+    window.addEventListener('message', function (ev) {
+      var isLocalFileMessage = window.location.protocol === 'file:' && ev.origin === 'null';
+      if (ev.source !== window.parent || (!isLocalFileMessage && ev.origin !== window.location.origin)) return;
+      if (ev.data && (ev.data === '90g-request-height' || ev.data.type === '90g-request-height')) {
+        postHeight(true);
+      }
+    });
+
     window.addEventListener('load', function () { setTimeout(function () { postHeight(true); }, 100); });
     window.addEventListener('resize', function () { postHeight(false); });
     document.addEventListener('click', function () { setTimeout(function () { postHeight(false); }, 60); });
