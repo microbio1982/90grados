@@ -25,23 +25,29 @@ function syncCotizadorTheme(theme) {
   var frame = document.getElementById('cotizador-zonas-frame');
   if (!frame || !frame.contentWindow) return;
   var activeTheme = theme || document.documentElement.getAttribute('data-theme') || 'ingenieria';
-  frame.contentWindow.postMessage({ type: '90g-theme', theme: activeTheme }, window.location.origin);
+  var targetOrigin = window.location.protocol === 'file:' || window.location.origin === 'null' ? '*' : window.location.origin;
+  frame.contentWindow.postMessage({ type: '90g-theme', theme: activeTheme }, targetOrigin);
 }
 
 function requestCotizadorHeight() {
   var frame = document.getElementById('cotizador-zonas-frame');
   if (frame && frame.contentWindow) {
-    frame.contentWindow.postMessage({ type: '90g-request-height' }, window.location.origin);
+    var targetOrigin = window.location.protocol === 'file:' || window.location.origin === 'null' ? '*' : window.location.origin;
+    frame.contentWindow.postMessage({ type: '90g-request-height' }, targetOrigin);
   }
 }
 
 window.__90gSyncCotizadorTheme = syncCotizadorTheme;
 
 window.addEventListener('message', function (event) {
-  if (event.origin !== window.location.origin || !event.data || event.data.type !== '90g-cotizador-height') return;
   var frame = document.getElementById('cotizador-zonas-frame');
+  var isLocalFileMessage = window.location.protocol === 'file:' && event.origin === 'null' &&
+    frame && frame.contentWindow === event.source;
+  if ((!isLocalFileMessage && event.origin !== window.location.origin) ||
+      !frame || frame.contentWindow !== event.source || !event.data ||
+      event.data.type !== '90g-cotizador-height') return;
   var height = Number(event.data.height);
-  if (!frame || !Number.isFinite(height) || height < 200) return;
+  if (!Number.isFinite(height) || height < 200) return;
   var nextHeight = Math.max(320, Math.min(7000, Math.ceil(height)));
   if (Math.abs(frame.clientHeight - nextHeight) >= 4) frame.style.height = nextHeight + 'px';
 });
