@@ -317,22 +317,7 @@ label {
   .card h2 { font-size: 17px; }
   .grid-home { grid-template-columns: 1fr; gap: 10px; }
   .z-item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #precios-unit-list > div,
-  #precios-mat-list > div {
-    flex-wrap: wrap;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 8px !important;
-  }
-  #precios-unit-list > div input[data-u-name],
-  #precios-mat-list > div input[data-m-name] {
-    flex: 1 1 100% !important;
-  }
-  #precios-unit-list > div input[data-u-price],
-  #precios-mat-list > div input[data-m-price] {
-    flex: 1 1 auto !important;
-    width: auto !important;
-  }
+  .precios-globals { grid-template-columns: 1fr; }
   .precios-extra-row .extra-name { flex: 1 1 100%; }
   .precios-extra-row .extra-unit,
   .precios-extra-row .extra-price { flex: 1 1 42%; width: auto; }
@@ -595,3 +580,15 @@ html.is-embedded body { overflow-y:hidden; }
   .zone-price-row button { justify-self:start; }
   .membrete-wrap { overflow-x:hidden; }
 }
+
+/* Modal de Precios: filas en dos niveles */
+.pr-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.pr-name { font-size: 13.5px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.pr-unit { display: block; font-size: 11px; opacity: .75; margin-bottom: 6px; }
+.pr-line { display: flex; gap: 6px; align-items: stretch; }
+.pr-line .field { flex: 1; min-width: 0; width: 100%; margin: 0; }
+.pr-line .btn { flex: 0 0 44px; width: 44px; min-height: 42px; padding: 0; }
+.pr-pres-btn { margin-top: 6px; padding: 5px 10px; font-size: 11.5px; }
+.pr-pres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pr-pres .btn { padding: 7px 10px; font-size: 12px; }
+.pr-pres .btn.is-active { border-color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); }

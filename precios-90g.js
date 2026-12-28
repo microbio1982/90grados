@@ -84,6 +84,40 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
   };
   var activeSection = 'piso';
 
+  var PRESENTACIONES = {
+    'm-loseta': ['caja', 'm²'],
+    'm-adhesivo': ['bulto 20 kg', 'bulto 25 kg'],
+    'm-boquilla': ['bolsa', 'caja'],
+    'm-crucetas': ['bolsa', 'paquete'],
+    'm-cunas': ['bolsa', 'cubeta'],
+    'm-cemento-entortado': ['bulto 50 kg', 'bulto 25 kg'],
+    'm-arena-cribada': ['bulto', 'm³'],
+    'm-zoclo': ['pza', 'ml'],
+    'm-hoja': ['hoja 1/2"', 'hoja 5/8"'],
+    'm-hoja-rh': ['hoja 1/2"', 'hoja 5/8"'],
+    'm-poste': ['tramo 3.05 m', 'tramo 2.44 m'],
+    'm-canal-amarre': ['tramo 3.05 m', 'paquete'],
+    'm-canaleta-carga': ['tramo 3.05 m', 'paquete'],
+    'm-canal-liston': ['tramo 3.05 m', 'paquete'],
+    'm-angulo-amarre': ['tramo 3.05 m', 'paquete'],
+    'm-alambre': ['kg', 'rollo'],
+    'm-redimix': ['cubeta 28 kg', 'caja 21.8 kg'],
+    'm-cinta-juntas': ['rollo papel', 'rollo fibra de vidrio'],
+    'm-pija-broca': ['caja', 'millar', 'ciento'],
+    'm-pija-fina': ['caja', 'millar', 'ciento'],
+    'm-taquetes': ['caja', 'ciento'],
+    'm-yeso': ['bulto 40 kg', 'bulto 20 kg'],
+    'm-mortero': ['bulto 50 kg', 'bulto 25 kg'],
+    'm-estuco': ['saco', 'cubeta'],
+    'm-pintura': ['cubeta 19 L', 'galón 4 L'],
+    'm-imperm': ['cubeta 19 L', 'galón 4 L'],
+    'm-malla-refuerzo': ['rollo 100 m²', 'm²'],
+    'm-cemento-plastico': ['cubeta 4 L', 'cubeta 19 L']
+  };
+  function presList(r) {
+    return PRESENTACIONES[r.id] || [r.unidad, 'pza', 'caja', 'bulto'].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  }
+
   function defaultSection(sectionKey) {
     var config = SECTIONS[sectionKey];
     return {
@@ -280,23 +314,29 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
       var globales = self.getGlobales(activeSection);
       var globalMo = document.getElementById('precios-global-mo');
       var globalMat = document.getElementById('precios-global-mat');
-      if (globalMo) {
-        globalMo.value = globales.mo || '';
-        globalMo.oninput = function () { self.saveGlobal('mo', globalMo.value); };
-      }
-      if (globalMat) {
-        globalMat.value = globales.mat || '';
-        globalMat.oninput = function () { self.saveGlobal('mat', globalMat.value); };
-      }
+      [['mo', globalMo], ['mat', globalMat]].forEach(function (pair) {
+        var key = pair[0], input = pair[1];
+        if (!input) return;
+        input.value = globales[key] || '';
+        input.oninput = function () { self.saveGlobal(key, input.value); };
+        var save = document.getElementById('precios-save-' + key);
+        var clr = document.getElementById('precios-clr-' + key);
+        if (save) save.onclick = function () {
+          self.saveGlobal(key, input.value);
+          save.classList.remove('flash-ok'); void save.offsetWidth; save.classList.add('flash-ok');
+        };
+        if (clr) clr.onclick = function () { input.value = ''; self.saveGlobal(key, 0); };
+      });
       if (uWrap) {
         var units = self.getUnits(activeSection);
         uWrap.innerHTML = units.map(function (r, idx) {
-          return '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">' +
-            '<div style="flex:1;min-width:0"><input class="field" style="width:100%;margin:0" value="' + escAttr(r.concepto) + '" data-u-name="' + idx + '">' +
-            '<small style="display:block;font-size:10px;opacity:.75">' + escAttr(r.unidad) + '</small></div>' +
-            '<input class="field" style="width:90px;margin:0" type="number" value="' + (r.precio || '') + '" placeholder="0" data-u-price="' + idx + '">' +
-            '<button class="btn btn-sec" data-u-save="' + idx + '" title="Guardar">💾</button>' +
-            '<button class="btn btn-sec" data-u-del="' + idx + '" title="Eliminar">×</button></div>';
+          return '<div class="pr-row">' +
+            '<div class="pr-name" data-u-name="' + idx + '">' + escAttr(r.concepto) + '</div>' +
+            '<small class="pr-unit">' + 'Precio por ' + escAttr(r.unidad) + ' · ' + escAttr(SECTIONS[activeSection].label) + '</small>' +
+            '<div class="pr-line"><input class="field" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Precio de ' + escAttr(r.concepto) + '" value="' + (r.precio || '') + '" placeholder="$ 0" data-u-price="' + idx + '">' +
+            '<button type="button" class="btn btn-sec" data-u-save="' + idx + '" title="Guardar precio">💾</button>' +
+            '<button type="button" class="btn btn-sec" data-u-del="' + idx + '" title="Borrar precio">×</button></div>' +
+            '</div>';
         }).join('');
         uWrap.querySelectorAll('[data-u-save]').forEach(function (btn) {
           btn.onclick = function () {
@@ -323,19 +363,57 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
       if (mWrap) {
         var mats = self.getMats(activeSection);
         mWrap.innerHTML = mats.map(function (r, idx) {
-          return '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">' +
-            '<div style="flex:1;min-width:0"><input class="field" style="width:100%;margin:0" value="' + escAttr(r.material) + '" data-m-name="' + idx + '">' +
-            '<small style="display:block;font-size:10px;opacity:.75">' + escAttr(r.unidad) + '</small></div>' +
-            '<input class="field" style="width:90px;margin:0" type="number" value="' + (r.precio || '') + '" placeholder="0" data-m-price="' + idx + '">' +
-            '<button class="btn btn-sec" data-m-save="' + idx + '" title="Guardar">💾</button>' +
-            '<button class="btn btn-sec" data-m-del="' + idx + '" title="Eliminar">×</button></div>';
+          return '<div class="pr-row">' +
+            '<div class="pr-name" data-m-name="' + idx + '">' + escAttr(r.material) + '</div>' +
+            '<small class="pr-unit">' + 'Presentación: ' + escAttr(r.pres || r.unidad) + '</small>' +
+            '<div class="pr-line"><input class="field" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Precio de ' + escAttr(r.material) + '" value="' + (r.precio || '') + '" placeholder="$ 0" data-m-price="' + idx + '">' +
+            '<button type="button" class="btn btn-sec" data-m-save="' + idx + '" title="Guardar precio">💾</button>' +
+            '<button type="button" class="btn btn-sec" data-m-del="' + idx + '" title="Borrar precio">×</button></div>' +
+            '<button type="button" class="btn btn-sec pr-pres-btn" data-m-toggle="' + idx + '" aria-expanded="false">Presentaciones ▾</button>' +
+            '<div class="pr-pres hidden">' + presList(r).map(function (name, j) {
+              var active = name === (r.pres || presList(r)[0]);
+              var saved = active ? r.precio : (r.presPrecios || {})[name];
+              return '<button type="button" class="btn btn-sec' + (active ? ' is-active' : '') + '" data-m-pres="' + idx + '" data-j="' + j + '">' +
+                escAttr(name) + (saved ? ' $' + Number(saved) : '') + '</button>';
+            }).join('') + '</div>' +
+            '</div>';
         }).join('');
+        var openPres = function (btn, open) {
+          btn.nextElementSibling.classList.toggle('hidden', !open);
+          btn.setAttribute('aria-expanded', String(open));
+        };
+        mWrap.querySelectorAll('[data-m-toggle]').forEach(function (btn) {
+          btn.onclick = function () { openPres(btn, btn.getAttribute('aria-expanded') !== 'true'); };
+        });
+        mWrap.querySelectorAll('[data-m-pres]').forEach(function (btn) {
+          btn.onclick = function () {
+            var i = Number(btn.getAttribute('data-m-pres'));
+            var arr = self.getMats();
+            var r = arr[i];
+            if (!r) return;
+            var list = presList(r);
+            var current = r.pres || list[0];
+            var next = list[Number(btn.getAttribute('data-j'))];
+            if (next === current) return;
+            r.presPrecios = r.presPrecios || {};
+            r.presPrecios[current] = r.precio;
+            r.pres = next;
+            r.precio = Number(r.presPrecios[next]) || 0;
+            self.saveMats(arr, activeSection);
+            var box = btn.closest('.modal-box');
+            var top = box ? box.scrollTop : 0;
+            self.render();
+            openPres(mWrap.querySelector('[data-m-toggle="' + i + '"]'), true);
+            if (box) box.scrollTop = top;
+          };
+        });
         mWrap.querySelectorAll('[data-m-save]').forEach(function (btn) {
           btn.onclick = function () {
             var i = Number(btn.getAttribute('data-m-save'));
             var arr = self.getMats();
             if (!arr[i]) return;
             arr[i].precio = Number(mWrap.querySelector('[data-m-price="' + i + '"]').value) || 0;
+            if (arr[i].pres) (arr[i].presPrecios = arr[i].presPrecios || {})[arr[i].pres] = arr[i].precio;
             self.saveMats(arr, activeSection);
             btn.classList.remove('flash-ok'); void btn.offsetWidth; btn.classList.add('flash-ok');
           };
@@ -346,6 +424,7 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
             var arr = self.getMats();
             if (!arr[i]) return;
             arr[i].precio = 0;
+            if (arr[i].pres) (arr[i].presPrecios = arr[i].presPrecios || {})[arr[i].pres] = 0;
             var priceInput = mWrap.querySelector('[data-m-price="' + i + '"]');
             if (priceInput) priceInput.value = '';
             self.saveMats(arr, activeSection);

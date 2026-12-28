@@ -14,10 +14,21 @@ function showView(id) {
   document.querySelectorAll('[data-view]').forEach(function (el) {
     el.classList.toggle('hidden', el.getAttribute('data-view') !== id);
   });
+  if (id === 'home' && window.location.hash) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
   if (id === 'historial') renderModuleHistory();
   if (id === 'trabajos') {
+    if (window.Precios90G) window.Precios90G.close();
+    var membrete = document.getElementById('membrete-modal');
+    if (membrete) membrete.classList.add('hidden');
+    if (window.cerrarAsistenteIA) window.cerrarAsistenteIA();
     syncCotizadorTheme();
-    window.setTimeout(requestCotizadorHeight, 80);
+    requestCotizadorHeight();
+    window.setTimeout(function () {
+      syncCotizadorTheme();
+      requestCotizadorHeight();
+    }, 120);
   }
 }
 

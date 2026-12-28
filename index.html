@@ -80,14 +80,14 @@
           </div>
           <span class="module-arrow" aria-hidden="true">&gt;</span>
         </button>
-        <a class="card module-card" href="#trabajos">
+        <button type="button" class="card module-card" onclick="showView('trabajos')">
           <img src="assets/icons/1797816999504.png" alt="">
           <div class="module-card-body">
             <strong class="module-card-title">Trabajos Especiales</strong>
             <div class="module-card-desc">Cotizador por zonas: sala, recámara, cocina, baño, fachada y cochera</div>
           </div>
           <span class="module-arrow" aria-hidden="true">&gt;</span>
-        </a>
+        </button>
         <button type="button" class="card module-card module-card--disabled" disabled aria-disabled="true">
           <img src="assets/icons/1797818641585.png" alt="">
           <div class="module-card-body">
@@ -324,9 +324,9 @@
       </div>
       <h4 id="precios-section-title"></h4>
       <h4>1. Precios Globales</h4>
-      <div class="grid-2">
-        <label>Mano de obra global<input id="precios-global-mo" class="field" type="number" placeholder="0.00"></label>
-        <label>Material global<input id="precios-global-mat" class="field" type="number" placeholder="0.00"></label>
+      <div class="grid-2 precios-globals">
+        <div><label for="precios-global-mo">Mano de obra global</label><div class="pr-line"><input id="precios-global-mo" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"><button type="button" class="btn btn-sec" id="precios-save-mo" title="Guardar" aria-label="Guardar mano de obra global">💾</button><button type="button" class="btn btn-sec" id="precios-clr-mo" title="Borrar" aria-label="Borrar mano de obra global">×</button></div></div>
+        <div><label for="precios-global-mat">Material global</label><div class="pr-line"><input id="precios-global-mat" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"><button type="button" class="btn btn-sec" id="precios-save-mat" title="Guardar" aria-label="Guardar material global">💾</button><button type="button" class="btn btn-sec" id="precios-clr-mat" title="Borrar" aria-label="Borrar material global">×</button></div></div>
       </div>
       <h4>2. Precio por m² / ml</h4>
       <div id="precios-unit-list"></div>
@@ -344,8 +344,8 @@
     </div>
   </div>
 
-  <script src="precios-90g.js?v=19"></script>
-  <script src="app.js?v=22"></script>
+  <script src="precios-90g.js?v=23"></script>
+  <script src="app.js?v=23"></script>
 
 <script>
 (function () {
