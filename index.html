@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <script src="90g-theme-init.js"></script>
   <link rel="stylesheet" href="90g-theme-estilizado.css?v=18">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <div class="bg-fixed"></div>
@@ -113,19 +113,16 @@
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
         <strong>Trabajos Especiales</strong>
       </div>
-      <iframe id="cotizador-zonas-frame" title="Cotizador por zonas de 90 Grados" src="./cotizador-zonas.html" loading="lazy"></iframe>
+      <iframe id="cotizador-zonas-frame" title="Cotizador por zonas de 90 Grados" src="./cotizador-zonas.html?v=21" loading="lazy"></iframe>
     </section>
 
     <section data-view="piso" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <div class="module-toolbar-actions">
-          <button type="button" class="btn btn-sec" onclick="open90gReport('piso')">Hoja Membretada</button>
-          <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
-        </div>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
       </div>
       <h2>Descuadre y Colocación de Piso</h2>
-      <div class="grid-3">
+      <div class="grid-2 module-input-grid">
         <label>Frente (m)<input id="p-frente" class="field" type="number" step="0.01" value="4.20" oninput="calcPisoUI()"></label>
         <label>Fondo (m)<input id="p-fondo" class="field" type="number" step="0.01" value="4.20" oninput="calcPisoUI()"></label>
         <label>Izquierda (m)<input id="p-izq" class="field" type="number" step="0.01" value="3.80" oninput="calcPisoUI()"></label>
@@ -141,20 +138,34 @@
           </select>
         </label>
       </div>
-      <div id="p-result" class="result-box"></div>
+      <div class="module-live-summary"><span>Área calculada</span><strong id="p-live-area" class="module-live-value">0.00 m²</strong></div>
+      <div class="module-actions">
+        <button type="button" class="btn btn-primary" onclick="addModuleMeasurement('piso')">+ Agregar medidas</button>
+        <div class="module-action-row">
+          <button type="button" class="btn btn-sec" onclick="saveModuleAndContinue('piso')">Guardar y seguir cotizando</button>
+          <button type="button" class="btn btn-sec" onclick="open90gReport('piso')">Hoja Membretada</button>
+        </div>
+      </div>
+      <section class="module-breakdown" aria-labelledby="piso-breakdown-title">
+        <div class="module-breakdown-head">
+          <h3 id="piso-breakdown-title">Resultados y Desglose</h3>
+          <button type="button" class="btn btn-sec" onclick="clearModuleMeasurements('piso')">Limpiar todo</button>
+        </div>
+        <div id="p-result" class="result-box"></div>
+        <div id="p-items-list" class="module-items-list"></div>
+        <div id="p-total" class="module-total"></div>
+        <button type="button" class="btn btn-sec module-whatsapp" onclick="shareModuleSummary('piso')">Enviar resumen por WhatsApp</button>
+      </section>
     </section>
 
     <section data-view="tablaroca" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <div class="module-toolbar-actions">
-          <button type="button" class="btn btn-sec" onclick="open90gReport('tablaroca')">Hoja Membretada</button>
-          <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
-        </div>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
       </div>
       <h2>Falso Plafón y Tablaroca</h2>
-      <div class="grid-2">
-        <label>Sistema
+      <div class="grid-2 module-input-grid">
+        <label class="module-span-2">Sistema
           <select id="plaf-sistema" class="field" onchange="calcTablarocaUI()">
             <option value="Tablaroca Placa Corrida 1.22×2.44 m">Tablaroca Placa Corrida 1.22×2.44 m</option>
             <option value="Plafón Reticular 61×61 cm">Plafón Reticular 61×61 cm</option>
@@ -164,10 +175,10 @@
         <label>Ancho (m)<input id="t-ancho" class="field" type="number" step="0.01" value="3.60" oninput="calcTablarocaUI()"></label>
       </div>
       <h3>Spots y Lámparas</h3>
-      <div class="grid-2">
+      <div class="grid-2 module-input-grid">
         <label>Spots<input id="t-spots" class="field" type="number" min="0" value="4" oninput="calcTablarocaUI()"></label>
         <label>Lámparas<input id="t-lamparas" class="field" type="number" min="0" value="1" oninput="calcTablarocaUI()"></label>
-        <label>Tipo de lámpara
+        <label class="module-span-2">Tipo de lámpara
           <select id="t-lamp-type" class="field">
             <option value="colgante">Colgante</option>
             <option value="sobreponer">De sobreponer</option>
@@ -177,20 +188,34 @@
           </select>
         </label>
       </div>
-      <div id="t-result" class="result-box"></div>
+      <div class="module-live-summary"><span>Área calculada</span><strong id="t-live-area" class="module-live-value">0.00 m²</strong></div>
+      <div class="module-actions">
+        <button type="button" class="btn btn-primary" onclick="addModuleMeasurement('tablaroca')">+ Agregar medidas</button>
+        <div class="module-action-row">
+          <button type="button" class="btn btn-sec" onclick="saveModuleAndContinue('tablaroca')">Guardar y seguir cotizando</button>
+          <button type="button" class="btn btn-sec" onclick="open90gReport('tablaroca')">Hoja Membretada</button>
+        </div>
+      </div>
+      <section class="module-breakdown" aria-labelledby="tablaroca-breakdown-title">
+        <div class="module-breakdown-head">
+          <h3 id="tablaroca-breakdown-title">Resultados y Desglose</h3>
+          <button type="button" class="btn btn-sec" onclick="clearModuleMeasurements('tablaroca')">Limpiar todo</button>
+        </div>
+        <div id="t-result" class="result-box"></div>
+        <div id="t-items-list" class="module-items-list"></div>
+        <div id="t-total" class="module-total"></div>
+        <button type="button" class="btn btn-sec module-whatsapp" onclick="shareModuleSummary('tablaroca')">Enviar resumen por WhatsApp</button>
+      </section>
     </section>
 
     <section data-view="muros" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <div class="module-toolbar-actions">
-          <button type="button" class="btn btn-sec" onclick="open90gReport('muros')">Hoja Membretada</button>
-          <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
-        </div>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
       </div>
       <h2>m² de Techos, Muros, Boquillas y Columnas</h2>
-      <div class="grid-2">
-        <label>Material / Acabado a calcular
+      <div class="grid-2 module-input-grid">
+        <label class="module-span-2">Material / Acabado a calcular
           <select id="m-material" class="field" onchange="onMatChange()">
             <option value="yeso">Yeso (bultos 40 kg)</option>
             <option value="mortero">Mortero / Repello (bultos 50 kg)</option>
@@ -203,7 +228,7 @@
             <option value="cemento_plastico">Cemento plástico (sellado de grietas)</option>
           </select>
         </label>
-        <label>Área a medir
+        <label class="module-span-2">Área a medir
           <select id="m-area-mode" class="field" onchange="calcMurosUI()">
             <option value="muro">Muro individual</option>
             <option value="cuarto">Cuarto (4 muros + techo)</option>
@@ -215,7 +240,24 @@
         <label>Alto (m)<input id="m-alto" class="field" type="number" step="0.01" value="2.60" oninput="calcMurosUI()"></label>
         <label>Descuento de vanos (m², opcional)<input id="m-vanos" class="field" type="number" step="0.01" min="0" value="0" oninput="calcMurosUI()"></label>
       </div>
-      <div id="m-result" class="result-box"></div>
+      <div class="module-live-summary"><span>Área calculada</span><strong id="m-live-area" class="module-live-value">0.00 m²</strong></div>
+      <div class="module-actions">
+        <button type="button" class="btn btn-primary" onclick="addModuleMeasurement('muros')">+ Agregar medidas</button>
+        <div class="module-action-row">
+          <button type="button" class="btn btn-sec" onclick="saveModuleAndContinue('muros')">Guardar y seguir cotizando</button>
+          <button type="button" class="btn btn-sec" onclick="open90gReport('muros')">Hoja Membretada</button>
+        </div>
+      </div>
+      <section class="module-breakdown" aria-labelledby="muros-breakdown-title">
+        <div class="module-breakdown-head">
+          <h3 id="muros-breakdown-title">Resultados y Desglose</h3>
+          <button type="button" class="btn btn-sec" onclick="clearModuleMeasurements('muros')">Limpiar todo</button>
+        </div>
+        <div id="m-result" class="result-box"></div>
+        <div id="m-items-list" class="module-items-list"></div>
+        <div id="m-total" class="module-total"></div>
+        <button type="button" class="btn btn-sec module-whatsapp" onclick="shareModuleSummary('muros')">Enviar resumen por WhatsApp</button>
+      </section>
     </section>
 
     <section data-view="historial" class="hidden card">
@@ -224,7 +266,7 @@
       </div>
       <h2>Historial y Reportes Membretados</h2>
       <p style="color:var(--muted);font-size:13.5px;margin:0">Mediciones guardadas en este teléfono e informes PDF.</p>
-      <div class="empty-state-90g">
+      <div id="module-history-list" class="module-history-list">
         Aún no hay presupuestos guardados.<br>
         Aquí podrás consultar, duplicar y reimprimir tus reportes membretados.
       </div>
@@ -263,6 +305,7 @@
     </section>
   </main>
 
+  <div id="module-toast" class="module-toast hidden" role="status" aria-live="polite"></div>
   <div id="membrete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="membrete-title" onclick="close90gReport()">
     <article class="modal-box membrete-sheet" onclick="event.stopPropagation()">
       <div class="membrete-controls no-print">
@@ -302,7 +345,7 @@
   </div>
 
   <script src="precios-90g.js?v=18"></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 
 <script>
 (function () {

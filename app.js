@@ -14,6 +14,7 @@ function showView(id) {
   document.querySelectorAll('[data-view]').forEach(function (el) {
     el.classList.toggle('hidden', el.getAttribute('data-view') !== id);
   });
+  if (id === 'historial') renderModuleHistory();
   if (id === 'trabajos') {
     syncCotizadorTheme();
     window.setTimeout(requestCotizadorHeight, 80);
@@ -91,6 +92,7 @@ function calcPisoUI() {
     ' · <strong>Adhesivo 20 kg:</strong> ' + res.bultos + ' bultos (' + res.rendimiento.toFixed(1) + ' m²/bulto)' +
     ' · <strong>Boquilla:</strong> ' + boq + ' bolsas<br>' +
     '<strong>Hilo Maestro (3-4-5):</strong> ' + hiloTexto;
+  __90gUpdateModulePreview('piso');
 }
 
 function calcTablarocaUI() {
@@ -131,6 +133,7 @@ function calcTablarocaUI() {
   if (printEl) {
     printEl.innerHTML = outHtml;
   }
+  __90gUpdateModulePreview('tablaroca');
 }
 
 function onMatChange() {
@@ -186,6 +189,7 @@ function calcMurosUI() {
   var vanosInfo = vanos > 0 ? ' (bruta ' + m2Bruta.toFixed(2) + ' − vanos ' + vanos.toFixed(2) + ' m²)' : '';
   document.getElementById('m-result').innerHTML =
     '<strong>Superficie:</strong> ' + m2.toFixed(2) + ' m²' + vanosInfo + ' · <strong>Material:</strong> ' + res;
+  __90gUpdateModulePreview('muros');
 }
 
 window.addEventListener('DOMContentLoaded', function () {
@@ -194,6 +198,215 @@ window.addEventListener('DOMContentLoaded', function () {
   calcPisoUI();
   calcTablarocaUI();
   calcMurosUI();
+  ['piso', 'tablaroca', 'muros'].forEach(__90gRenderModuleBreakdown);
+  renderModuleHistory();
+});
+
+var __90gModuleItemsKey = '90g_module_items_v1';
+var __90gModuleHistoryKey = '90g_module_history_v1';
+
+function __90gReadStoredList(key) {
+  try {
+    var value = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function __90gWriteStoredList(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    __90gShowModuleToast('No se pudo guardar en este dispositivo.');
+    return false;
+  }
+}
+
+function __90gShowModuleToast(message) {
+  var toast = document.getElementById('module-toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.remove('hidden');
+  clearTimeout(window.__90gModuleToastTimer);
+  window.__90gModuleToastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 2200);
+}
+
+function __90gCurrentReportData(moduleName) {
+  var previousModule = __90gReportModule;
+  __90gReportModule = moduleName;
+  try {
+    return __90gReportSnapshot();
+  } finally {
+    __90gReportModule = previousModule;
+  }
+}
+
+function __90gCaptureModuleInputs(moduleName) {
+  var ids = moduleName === 'piso'
+    ? ['p-frente', 'p-fondo', 'p-izq', 'p-der', 'p-d1', 'p-d2', 'p-m2caja', 'p-formato']
+    : moduleName === 'tablaroca'
+      ? ['plaf-sistema', 't-largo', 't-ancho', 't-spots', 't-lamparas', 't-lamp-type']
+      : ['m-material', 'm-area-mode', 'm-largo', 'm-ancho', 'm-alto', 'm-vanos'];
+  var values = {};
+  ids.forEach(function (id) {
+    var input = document.getElementById(id);
+    if (input) values[id] = input.value;
+  });
+  return values;
+}
+
+function __90gCaptureModuleMeasurement(moduleName) {
+  var data = __90gCurrentReportData(moduleName);
+  var resultId = moduleName === 'piso' ? 'p-result' : moduleName === 'tablaroca' ? 't-result' : 'm-result';
+  var resultEl = document.getElementById(resultId);
+  var materialRows = Array.isArray(data.materialRows) ? data.materialRows : [];
+  var materialTotal = materialRows.reduce(function (total, row) { return total + (Number(row.subtotal) || 0); }, 0);
+  var laborTotal = Number(data.laborTotal) || 0;
+  return {
+    id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8),
+    module: moduleName,
+    title: data.title,
+    createdAt: new Date().toISOString(),
+    quantity: Number(data.quantity) || 0,
+    unit: 'm²',
+    result: resultEl ? resultEl.innerText : '',
+    inputs: __90gCaptureModuleInputs(moduleName),
+    materialRows: materialRows.map(function (row) {
+      return {
+        name: row.name,
+        unit: row.unit,
+        quantity: Number(row.quantity) || 0,
+        price: Number(row.price) || 0,
+        subtotal: Number(row.subtotal) || 0
+      };
+    }),
+    materialTotal: materialTotal,
+    laborRate: Number(data.laborRate) || 0,
+    laborTotal: laborTotal,
+    grandTotal: materialTotal + laborTotal
+  };
+}
+
+function __90gUpdateModulePreview(moduleName) {
+  var liveId = moduleName === 'piso' ? 'p-live-area' : moduleName === 'tablaroca' ? 't-live-area' : 'm-live-area';
+  var live = document.getElementById(liveId);
+  if (!live) return;
+  var data = __90gCurrentReportData(moduleName);
+  live.textContent = (Number(data.quantity) || 0).toFixed(2) + ' m²';
+}
+
+function __90gRenderModuleBreakdown(moduleName) {
+  var prefix = moduleName === 'piso' ? 'p' : moduleName === 'tablaroca' ? 't' : 'm';
+  var listEl = document.getElementById(prefix + '-items-list');
+  var totalEl = document.getElementById(prefix + '-total');
+  if (!listEl || !totalEl) return;
+  var entries = __90gReadStoredList(__90gModuleItemsKey).filter(function (item) { return item.module === moduleName; });
+  var total = entries.reduce(function (sum, item) { return sum + (Number(item.grandTotal) || 0); }, 0);
+  if (!entries.length) {
+    listEl.innerHTML = '<p class="module-empty">Agrega medidas para ver aquí el desglose de materiales y mano de obra.</p>';
+  } else {
+    listEl.innerHTML = entries.map(function (item) {
+      var materialLines = (Array.isArray(item.materialRows) ? item.materialRows : []).map(function (row) {
+        return '<div><span>' + __90gReportEscape(row.name) + ' · ' +
+          (Number(row.quantity) || 0).toFixed(2) + ' ' + __90gReportEscape(row.unit) +
+          '</span><strong>' + __90gReportMoney(row.subtotal) + '</strong></div>';
+      }).join('');
+      var date = item.createdAt ? new Date(item.createdAt).toLocaleString('es-MX') : '';
+      return '<article class="module-breakdown-item"><div class="module-item-head"><div><strong>' +
+        __90gReportEscape(item.title) + '</strong><div class="module-item-meta">' +
+        (Number(item.quantity) || 0).toFixed(2) + ' ' + __90gReportEscape(item.unit || 'm²') +
+        (date ? ' · ' + __90gReportEscape(date) : '') + '</div></div><button type="button" class="btn btn-sec module-item-remove" data-remove-module-item="' +
+        __90gReportEscape(item.id) + '">Quitar</button></div><div class="module-item-detail">' +
+        materialLines + '<div><span>Mano de obra · ' + __90gReportMoney(item.laborRate) + ' / m²</span><strong>' +
+        __90gReportMoney(item.laborTotal) + '</strong></div></div></article>';
+    }).join('');
+  }
+  totalEl.innerHTML = '<span>Total General</span><strong>' + __90gReportMoney(total) + '</strong>';
+}
+
+function addModuleMeasurement(moduleName) {
+  if (moduleName === 'piso') calcPisoUI();
+  else if (moduleName === 'tablaroca') calcTablarocaUI();
+  else calcMurosUI();
+  var entries = __90gReadStoredList(__90gModuleItemsKey);
+  entries.push(__90gCaptureModuleMeasurement(moduleName));
+  if (!__90gWriteStoredList(__90gModuleItemsKey, entries)) return;
+  __90gRenderModuleBreakdown(moduleName);
+  __90gShowModuleToast('Medidas agregadas al desglose.');
+}
+
+function saveModuleAndContinue(moduleName) {
+  if (moduleName === 'piso') calcPisoUI();
+  else if (moduleName === 'tablaroca') calcTablarocaUI();
+  else calcMurosUI();
+  var snapshot = __90gCaptureModuleMeasurement(moduleName);
+  var history = __90gReadStoredList(__90gModuleHistoryKey);
+  history.unshift(snapshot);
+  if (!__90gWriteStoredList(__90gModuleHistoryKey, history)) return;
+  renderModuleHistory();
+  __90gShowModuleToast('Medidas guardadas en el Historial. Puedes seguir cotizando.');
+}
+
+function clearModuleMeasurements(moduleName) {
+  var entries = __90gReadStoredList(__90gModuleItemsKey).filter(function (item) { return item.module !== moduleName; });
+  if (!__90gWriteStoredList(__90gModuleItemsKey, entries)) return;
+  __90gRenderModuleBreakdown(moduleName);
+  __90gShowModuleToast('Desglose limpiado.');
+}
+
+function renderModuleHistory() {
+  var host = document.getElementById('module-history-list');
+  if (!host) return;
+  var history = __90gReadStoredList(__90gModuleHistoryKey);
+  if (!history.length) {
+    host.className = 'module-history-list empty-state-90g';
+    host.innerHTML = 'Aún no hay presupuestos guardados.<br>Aquí podrás consultar tus medidas guardadas en este teléfono.';
+    return;
+  }
+  host.className = 'module-history-list';
+  host.innerHTML = history.map(function (item) {
+    var date = item.createdAt ? new Date(item.createdAt).toLocaleString('es-MX') : '';
+    return '<article class="module-history-item"><div><strong>' + __90gReportEscape(item.title) +
+      '</strong><div class="module-item-meta">' + (Number(item.quantity) || 0).toFixed(2) + ' m² · ' +
+      __90gReportEscape(date) + '</div></div><b>' + __90gReportMoney(item.grandTotal) + '</b></article>';
+  }).join('');
+}
+
+function shareModuleSummary(moduleName) {
+  var entries = __90gReadStoredList(__90gModuleItemsKey).filter(function (item) { return item.module === moduleName; });
+  if (!entries.length) {
+    if (moduleName === 'piso') calcPisoUI();
+    else if (moduleName === 'tablaroca') calcTablarocaUI();
+    else calcMurosUI();
+    entries = [__90gCaptureModuleMeasurement(moduleName)];
+  }
+  var lines = ['*90 Grados — ' + entries[0].title + '*', ''];
+  var total = 0;
+  entries.forEach(function (item) {
+    lines.push((Number(item.quantity) || 0).toFixed(2) + ' m²');
+    (Array.isArray(item.materialRows) ? item.materialRows : []).forEach(function (row) {
+      lines.push('• ' + row.name + ': ' + (Number(row.quantity) || 0).toFixed(2) + ' ' + row.unit + ' = ' + __90gReportMoney(row.subtotal));
+    });
+    lines.push('• Mano de obra: ' + __90gReportMoney(item.laborTotal));
+    lines.push('Subtotal: ' + __90gReportMoney(item.grandTotal), '');
+    total += Number(item.grandTotal) || 0;
+  });
+  lines.push('*TOTAL GENERAL: ' + __90gReportMoney(total) + '*');
+  window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+}
+
+document.addEventListener('click', function (event) {
+  var target = event.target;
+  var button = target && target.closest ? target.closest('[data-remove-module-item]') : null;
+  if (!button) return;
+  var id = button.getAttribute('data-remove-module-item');
+  var item = __90gReadStoredList(__90gModuleItemsKey).find(function (entry) { return entry.id === id; });
+  if (!item) return;
+  var entries = __90gReadStoredList(__90gModuleItemsKey).filter(function (entry) { return entry.id !== id; });
+  if (!__90gWriteStoredList(__90gModuleItemsKey, entries)) return;
+  __90gRenderModuleBreakdown(item.module);
 });
 
 /* 90G_PATCH_PISO_START */
