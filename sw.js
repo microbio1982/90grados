@@ -1,4 +1,4 @@
-const CACHE_NAME = '90-grados-v25';
+const CACHE_NAME = '90-grados-v26';
 const ASSETS = [
   './',
   'index.html',
@@ -28,7 +28,11 @@ const ASSETS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      // Un archivo faltante no debe impedir la instalación completa
+      .then((c) => Promise.allSettled(ASSETS.map((a) => c.add(a))))
+      .then(() => self.skipWaiting())
   );
 });
 

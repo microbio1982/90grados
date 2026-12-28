@@ -390,7 +390,8 @@
       padding: 4px 2px;
     }
     html.is-embedded .modal-bg {
-      position: fixed;
+      /* absolute: el desplazamiento lo hace la página principal, no el iframe */
+      position: absolute;
       inset: 0;
       align-items: flex-start !important;
       justify-content: center;
@@ -488,7 +489,25 @@
     .sheet-table { width:100%; table-layout:fixed; }
     .sheet-table th, .sheet-table td { overflow-wrap:anywhere; }
     @media screen and (max-width:480px) { .sheet-table th, .sheet-table td { font-size:9.5px !important; padding:4px 2px !important; } }
+    @media screen and (max-width:480px) {
+      .rpt-header { flex-wrap:wrap; gap:6px; }
+      .rpt-meta { text-align:left !important; }
+      .sheet-table th { font-size:8px !important; overflow-wrap:anywhere; letter-spacing:0; }
+    }
     @media print { #btn-back-home { display:none; } }
+    html.is-embedded .topbar { background: var(--bg-card); border-color: var(--border); }
+    .rpt-plan { display:block; width:100%; max-width:420px; margin:4px auto; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .rpt-plan polygon, .rpt-plan line { fill:none !important; stroke:#64748B !important; stroke-width:1 !important; filter:none !important; }
+    .rpt-plan [data-zone] { fill:#FFFFFF !important; cursor:default; }
+    .rpt-plan [data-zone].has-item { fill:#BFDBFE !important; stroke:#1D4ED8 !important; }
+    .rpt-plan text { fill:#0F172A !important; stroke:none !important; text-shadow:none !important; }
+    .rpt-plan g { stroke:#334155; }
+    @media print {
+      html.is-embedded, html.is-embedded body { overflow: visible !important; }
+      html.is-embedded .modal-bg { position: static !important; padding: 0 !important; overflow: visible !important; }
+      html.is-embedded .modal-card { margin: 0 !important; }
+      .sheet-paper, .sheet-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>
@@ -653,7 +672,7 @@
         <h3 id="prices-modal-title">Precios — Sala</h3>
         <button type="button" class="close-x" id="btn-close-prices">&times;</button>
       </div>
-      <p class="muted" style="margin-bottom:8px;">Los precios se guardan automáticamente en este dispositivo solo para esta sección.</p>
+      <p class="muted" style="margin-bottom:8px;">Los precios globales se guardan solo para esta sección. Los precios de material y mano de obra se conservan hasta que los edites.</p>
 
       <div id="prices-mode-bar" class="cz-mode-bar hidden">
         <button type="button" class="cz-mode-btn" id="btn-mode-keep">Conservar precios</button>
@@ -949,10 +968,16 @@
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
+      if (document.documentElement.classList.contains('is-embedded') && toast.y !== undefined) {
+        el.style.top = Math.max(8, toast.y - 64) + 'px';
+        el.style.bottom = 'auto';
+      }
       el.classList.remove('hidden');
       clearTimeout(toast._t);
       toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
+
+    document.addEventListener('click', e => { toast.y = e.clientY; }, true);
 
     function renderDiagram() {
       const sec = activeSec();
@@ -1636,6 +1661,26 @@
       }
     }
 
+    // Copia del diagrama de cada sección cotizada, con las zonas medidas resaltadas
+    function planosCapturados() {
+      const prev = { mainTab: state.mainTab, subTab: state.subTab };
+      const secs = [...new Set(state.items.map(it => it.sec))];
+      const planos = secs.map(sec => {
+        const exterior = sec === 'fachada' || sec === 'cochera';
+        state.mainTab = exterior ? sec : 'interior';
+        if (!exterior) state.subTab = sec;
+        renderDiagram();
+        const svg = document.querySelector('#svg-container svg').cloneNode(true);
+        svg.querySelectorAll('defs').forEach(d => d.remove());
+        svg.querySelectorAll('.selected').forEach(z => z.classList.remove('selected'));
+        svg.classList.add('rpt-plan');
+        return `<div class="rpt-section-block"><div style="font-size:11px;font-weight:700;margin-top:6px">${SECTION_LABELS[sec]}</div>${svg.outerHTML}</div>`;
+      }).join('');
+      Object.assign(state, prev);
+      renderDiagram();
+      return planos;
+    }
+
     function renderSheetContent() {
       const t = computeTotals();
       const now = new Date();
@@ -1698,9 +1743,9 @@
           body += `</div>`;
         });
         const medidas = state.items.map(it => `${it.secLabel} · ${it.zoneLabel}: ${it.detail || it.qty.toFixed(2) + ' ' + it.unit}`);
-        if (medidas.length) body += `<div class="rpt-section-block"><strong>Plano 3D y medidas capturadas</strong>
-          <svg viewBox="0 0 360 220" style="display:block;width:100%;max-width:360px;margin:6px auto" fill="none" stroke="#334155" aria-label="Plano 3D"><path d="M10 10h340v200H10z M85 48h190v104H85z M10 10l75 38 M350 10l-75 38 M10 210l75-58 M350 210l-75-58"/></svg>
-          <ol style="font-size:11px;margin:4px 0;padding-left:18px;overflow-wrap:anywhere">${medidas.map(m => `<li>${escHtml(m)}</li>`).join('')}</ol></div>`;
+        if (medidas.length) body += `<div class="rpt-section-block"><strong>Plano 3D y medidas capturadas</strong></div>
+          ${planosCapturados()}
+          <ol style="font-size:11px;margin:4px 0;padding-left:18px;overflow-wrap:anywhere">${medidas.map(m => `<li>${escHtml(m)}</li>`).join('')}</ol>`;
         body += `<table class="sheet-table rpt-total-table">${colgroupHtml}<tbody><tr class="rpt-total-row"><td colspan="4" class="num">TOTAL GENERAL (MXN)</td><td class="num">${money(t.grandTotal)}</td></tr></tbody></table>`;
       }
 
@@ -1863,7 +1908,8 @@
       if (openModal) {
         var card = openModal.querySelector('.modal-card');
         if (card) {
-          var modalH = Math.ceil(card.scrollHeight) + 36;
+          // 8px arriba + 24px abajo del fondo + 16px de margen de la tarjeta + bordes
+          var modalH = Math.ceil(card.getBoundingClientRect().height) + 50;
           return Math.max(mainH, modalH);
         }
       }
@@ -1882,7 +1928,7 @@
           var h = measureContentHeight();
           if (h > 0 && (forced || Math.abs(h - lastPosted) >= 2)) {
             lastPosted = h;
-            window.parent.postMessage({ type: '90g-cotizador-height', height: h }, '*');
+            window.parent.postMessage({ type: '90g-cotizador-height', height: h, modalOpen: !!document.querySelector('.modal-bg:not(.hidden)') }, '*');
           }
         } catch (_) {}
       }, 16);

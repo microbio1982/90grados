@@ -50,6 +50,9 @@ function requestCotizadorHeight() {
 
 window.__90gSyncCotizadorTheme = syncCotizadorTheme;
 
+var cotizadorModalOpen = false;
+var cotizadorScrollAntes = 0;
+
 window.addEventListener('message', function (event) {
   var frame = document.getElementById('cotizador-zonas-frame');
   var isLocalFileMessage = window.location.protocol === 'file:' && event.origin === 'null' &&
@@ -59,8 +62,22 @@ window.addEventListener('message', function (event) {
       event.data.type !== '90g-cotizador-height') return;
   var height = Number(event.data.height);
   if (!Number.isFinite(height) || height < 200) return;
-  var nextHeight = Math.max(320, Math.min(7000, Math.ceil(height)));
-  if (Math.abs(frame.clientHeight - nextHeight) >= 4) frame.style.height = nextHeight + 'px';
+  var nextHeight = Math.max(320, Math.min(20000, Math.ceil(height)));
+  if (frame.clientHeight !== nextHeight) frame.style.height = nextHeight + 'px';
+
+  // Al abrir un modal se muestra su inicio; al cerrarlo se regresa a donde estaba
+  var modalOpen = !!event.data.modalOpen;
+  if (modalOpen !== cotizadorModalOpen && frame.offsetParent) {
+    if (modalOpen) {
+      cotizadorScrollAntes = window.scrollY;
+      var header = document.querySelector('.app-header');
+      var top = frame.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0);
+      window.scrollTo(0, Math.max(0, top));
+    } else {
+      window.scrollTo(0, cotizadorScrollAntes);
+    }
+    cotizadorModalOpen = modalOpen;
+  }
 });
 
 window.addEventListener('storage', function (event) {
