@@ -434,7 +434,7 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
             '<div class="pr-name" data-u-name="' + idx + '">' + escAttr(r.concepto) + '</div>' +
             '<small class="pr-unit">' + 'Precio por ' + escAttr(r.unidad) + ' · ' + escAttr(SECTIONS[activeSection].label) + '</small>' +
             '<div class="pr-line"><input class="field" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Precio de ' + escAttr(r.concepto) + '" value="' + (r.precio || '') + '" placeholder="$ 0" data-u-price="' + idx + '">' +
-            '<button type="button" class="btn btn-sec" data-u-save="' + idx + '" title="Guardar precio">💾</button>' +
+            '<button type="button" class="btn btn-sec" data-u-save="' + idx + '" title="Guardar precio"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12l4 4v14H4zM8 3v5h7M8 21v-7h8v7"/></svg></button>' +
             '<button type="button" class="btn btn-sec" data-u-del="' + idx + '" title="Borrar precio">×</button></div>' +
             '</div>';
         }).join('');
@@ -467,7 +467,7 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
             '<div class="pr-name" data-m-name="' + idx + '">' + escAttr(r.material) + '</div>' +
             '<small class="pr-unit">' + 'Presentación: ' + escAttr(r.pres || r.unidad) + '</small>' +
             '<div class="pr-line"><input class="field" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Precio de ' + escAttr(r.material) + '" value="' + (r.precio || '') + '" placeholder="$ 0" data-m-price="' + idx + '">' +
-            '<button type="button" class="btn btn-sec" data-m-save="' + idx + '" title="Guardar precio">💾</button>' +
+            '<button type="button" class="btn btn-sec" data-m-save="' + idx + '" title="Guardar precio"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12l4 4v14H4zM8 3v5h7M8 21v-7h8v7"/></svg></button>' +
             '<button type="button" class="btn btn-sec" data-m-del="' + idx + '" title="Borrar precio">×</button></div>' +
             '<button type="button" class="btn btn-sec pr-pres-btn" data-m-toggle="' + idx + '" aria-expanded="false">Presentaciones ▾</button>' +
             '<div class="pr-pres hidden">' + presList(r).map(function (name, j) {

@@ -92,3 +92,10 @@ html[data-theme="piso"] {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
 }
+
+/* Modal de Precios con los colores del tema activo */
+:root { --border-accent: var(--accent); --accent-ink: #09131e; }
+#precios-modal .modal-box { border-color: var(--border-accent); }
+#precios-modal .modal-box h4 { color: var(--accent); }
+#precios-modal .btn-primary { background: var(--accent); color: var(--accent-ink); }
+#precios-modal .pr-line .btn:hover, #precios-modal .pr-line .btn:focus-visible { border-color: var(--border-accent); }

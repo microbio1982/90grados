@@ -189,7 +189,7 @@ function calcMurosUI() {
     res = Math.ceil(im.cantidad) + ' L imperm. · ' + im.cubetas19L + ' cubeta(s) 19 L + ' +
       im.mallaM2.toFixed(2) + ' m² malla (' + im.rollos100 + ' rollo(s) de 100 m²)';
   } else {
-    res = Math.max(1, Math.ceil(m2 / 12)) + ' L cemento plástico';
+    res = (m2 / 3).toFixed(2) + ' L cemento plástico · ' + Math.ceil(m2 / 12) + ' cubeta(s) 4 L';
   }
 
   var vanosInfo = vanos > 0 ? ' (bruta ' + m2Bruta.toFixed(2) + ' − vanos ' + vanos.toFixed(2) + ' m²)' : '';
@@ -284,7 +284,7 @@ function __90gCaptureModuleMeasurement(moduleName) {
         name: row.name,
         unit: row.unit,
         quantity: Number(row.quantity) || 0,
-        price: Number(row.price) || 0,
+        price: Number(row.priceValue) || 0,
         subtotal: Number(row.subtotal) || 0
       };
     }),
@@ -494,8 +494,10 @@ function __90gMaterialRow(name, key, area, need, factor, preferida) {
   var rows = window.Precios90G && Precios90G.calcular
     ? Precios90G.calcular(key, __90gReportModule, area, need, factor, preferida) : [];
   return {
-    name: name, area: area,
+    name: name, area: area, quantity: area,
+    unit: 'm² → ' + (rows.map(function (r) { return r.count + ' × ' + r.label; }).join(' + ') || 'sin cantidad'),
     pres: rows.map(function (r) { return r.count + ' × ' + r.label; }).join(' + ') || '—',
+    priceValue: rows.length === 1 ? rows[0].price : 0,
     price: rows.map(function (r) { return r.price ? __90gReportMoney(r.price) : 'Sin precio'; }).join(' + ') || '—',
     subtotal: rows.reduce(function (t, r) { return t + r.subtotal; }, 0)
   };
@@ -606,7 +608,7 @@ function __90gReportSnapshot() {
   }
   var units = window.Precios90G && Precios90G.getUnits ? Precios90G.getUnits(__90gReportModule) : [];
   var laborPattern = __90gReportModule === 'piso' ? /colocaci[oó]n de piso/i :
-    __90gReportModule === 'tablaroca' ? /plaf[oó]n liso de tablaroca/i : /yeso \/ mortero \/ repello/i;
+    __90gReportModule === 'tablaroca' ? (/muro/i.test(document.getElementById('plaf-sistema').value) ? /muro de tablaroca/i : /plaf[oó]n liso de tablaroca/i) : /yeso \/ mortero \/ repello/i;
   var laborItem = units.find(function (item) { return laborPattern.test(item.concepto || ''); });
   var laborRate = laborItem ? Number(laborItem.precio) || 0 : 0;
   var laborTotal = quantity * laborRate;
