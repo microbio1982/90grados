@@ -26,7 +26,8 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
         ['u-zoclo', 'Colocación de zoclo', 'ml']
       ],
       mats: [
-        ['m-loseta', 'Loseta / Porcelanato', 'caja / m²'],
+        ['m-loseta', 'Loseta / Piso cerámico', 'caja / m²'],
+        ['m-porcelanato', 'Porcelanato', 'caja / m²'],
         ['m-adhesivo', 'Adhesivo / Pega azulejo', 'bulto 20 kg'],
         ['m-boquilla', 'Boquilla / Lechada', 'caja / bolsa'],
         ['m-crucetas', 'Separadores / Crucetas', 'bolsa'],
@@ -73,6 +74,8 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
       ],
       mats: [
         ['m-yeso', 'Yeso', 'bulto 40 kg'],
+        ['m-cal', 'Cal hidratada', 'bulto 25 kg'],
+        ['m-sellador', 'Sellador vinílico / acrílico', 'cubeta 19 L'],
         ['m-mortero', 'Mortero / Repello', 'bulto 50 kg'],
         ['m-estuco', 'Estuco / Pasta fina', 'saco / cubeta'],
         ['m-pintura', 'Pintura vinílica', 'cubeta 19 L / galón 4 L'],
@@ -114,8 +117,96 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
     'm-malla-refuerzo': ['rollo 100 m²', 'm²'],
     'm-cemento-plastico': ['cubeta 4 L', 'cubeta 19 L']
   };
+  var CATALOGO = {
+    'm-loseta': ['m²', 'm²=1|Caja chica (1.00 m²)|Caja (1.44 m²)|Caja (1.80 m²)|Caja (2.00 m²)'],
+    'm-porcelanato': ['m²', 'm²=1|Caja (1.44 m²)|Caja (1.92 m²)'],
+    'm-adhesivo': ['kg', 'Bolsa chica (5 kg)|Bolsa (10 kg)|Bulto (20 kg)|Bulto (40 kg)'],
+    'm-boquilla': ['kg', 'Bolsa chica (1 kg)|Bolsa (2 kg)|Bolsa (5 kg)|Caja (10 kg)'],
+    'm-yeso': ['kg', 'Bolsa chica (5 kg)|Bulto (25 kg)|Bulto (40 kg)'],
+    'm-mortero': ['kg', 'Bolsa chica (5 kg)|Bulto (25 kg)|Bulto (50 kg)'],
+    'm-cemento-entortado': ['kg', 'Bolsa chica (5 kg)|Bulto (25 kg)|Bulto (50 kg)'],
+    'm-cal': ['kg', 'Bolsa chica (5 kg)|Bulto (25 kg)'],
+    'm-estuco': ['kg', 'Bolsa chica (5 kg)|Bulto (20 kg)|Bulto (25 kg)|Cubeta (19 L)=28'],
+    'm-pintura': ['L', 'Litro (1 L)=1|Galón (4 L)|Cubeta (19 L)'],
+    'm-sellador': ['L', 'Litro (1 L)=1|Galón (4 L)|Cubeta (19 L)'],
+    'm-imperm': ['L', 'Litro (1 L)=1|Galón (4 L)|Cubeta (19 L)'],
+    'm-cemento-plastico': ['L', 'Litro (1 L)=1|Galón (4 L)|Cubeta (19 L)'],
+    'm-malla-refuerzo': ['m²', 'Metro lineal (ml)=1|Rollo chico (10 m²)|Rollo (100 m²)'],
+    'm-redimix': ['kg', 'Cubeta chica (4.5 kg)|Cubeta (20 kg)|Caja (21.8 kg)|Cubeta (28 kg)'],
+    'm-arena-cribada': ['L', 'Bote (19 L)|Costal (30–40 kg)=25|m³=1000'],
+    'm-zoclo': ['ml', 'Metro lineal (ml)=1|Pieza (2.40 m)=2.4|Caja=24'],
+    'm-cinta-juntas': ['m', 'Rollo chico (20 m)|Rollo (75 m)|Rollo (150 m)'],
+    'm-pija-broca': ['pzas', 'Bolsa chica (50 pzas)|Caja (100 pzas)|Caja (500 pzas)|Millar (1,000 pzas)=1000'],
+    'm-pija-fina': ['pzas', 'Bolsa chica (50 pzas)|Caja (100 pzas)|Caja (500 pzas)|Millar (1,000 pzas)=1000']
+  };
+  // Nombres de presentación de la versión anterior -> nombres nuevos
+  var ALIAS = { 'm-loseta': { 'caja': 2 }, 'm-adhesivo': { 'bulto 20 kg': 2, 'bulto 25 kg': 2 }, 'm-boquilla': { 'bolsa': 2, 'caja': 3 },
+    'm-estuco': { 'saco': 2, 'cubeta': 3 }, 'm-pija-broca': { 'caja': 1, 'millar': 3, 'ciento': 1 }, 'm-pija-fina': { 'caja': 1, 'millar': 3, 'ciento': 1 } };
+  function opciones(r) {
+    var c = CATALOGO[r.id];
+    if (!c) return (PRESENTACIONES[r.id] || [r.unidad || 'pza']).map(function (n) { return { label: n, size: 1 }; });
+    return c[1].split('|').map(function (t) {
+      var p = t.split('='), m = p[0].match(/\(([\d.]+)/);
+      return { label: p[0], size: Number((r.presSizes || {})[p[0]]) || Number(p[1] || (m && m[1])) || 1 };
+    });
+  }
+  function actualizarFila(r) {
+    var c = CATALOGO[r.id];
+    if (!c || r.v2) return;
+    var list = opciones(r), saved = r.presPrecios || {}, next = {};
+    function nuevo(old) {
+      var a = (ALIAS[r.id] || {})[old];
+      if (a !== undefined) return list[a].label;
+      var num = String(old).match(/[\d.]+/);
+      var hit = list.find(function (o) { return o.label === old; }) ||
+        list.find(function (o) { return num ? o.label.indexOf('(' + num[0] + ' ') > -1 : o.label.toLowerCase().indexOf(String(old).toLowerCase()) === 0; });
+      return hit ? hit.label : old;
+    }
+    Object.keys(saved).forEach(function (k) { next[nuevo(k)] = saved[k]; });
+    var antes = r.pres || (PRESENTACIONES[r.id] || [])[0];
+    if (antes && (r.pres || r.precio > 0)) r.pres = nuevo(antes);
+    r.presPrecios = next;
+    r.v2 = 1;
+  }
   function presList(r) {
-    return PRESENTACIONES[r.id] || [r.unidad, 'pza', 'caja', 'bulto'].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+    return opciones(r).map(function (o) { return o.label; });
+  }
+  function completar(store) {
+    Object.keys(SECTIONS).forEach(function (key) {
+      var sec = store.sections[key] || (store.sections[key] = defaultSection(key));
+      defaultSection(key).mats.forEach(function (row) {
+        if (!sec.mats.some(function (m) { return m.id === row.id; })) sec.mats.push(row);
+      });
+      sec.mats.forEach(actualizarFila);
+    });
+    return store;
+  }
+  // need: cantidad en la unidad base (kg, L, m², m, pzas)
+  function recomendar(r, need, preferida) {
+    var list = opciones(r).sort(function (a, b) { return a.size - b.size; });
+    var precio = function (o) { return Number(o.label === r.pres ? r.precio : (r.presPrecios || {})[o.label]) || 0; };
+    var fila = function (o, n) { return { label: o.label, count: n, price: precio(o), subtotal: n * precio(o) }; };
+    var up = function (q, size) { return Math.ceil(q / size - 1e-9); };
+    if (!(need > 0)) return [];
+    var rows;
+    if (preferida) {
+      var o = need <= 4 ? list[0] : list.find(function (x) { return x.size === preferida && x.label !== 'm²'; }) || { label: 'Caja (' + preferida + ' m²)', size: preferida };
+      rows = [fila(o, up(need, o.size))];
+    } else {
+      var big = list[list.length - 1], full = Math.floor(need / big.size), rest = need - full * big.size, best = null;
+      if (rest > 1e-9) list.forEach(function (x) {
+        var n = up(rest, x.size), waste = n * x.size - rest;
+        if (n <= 4 && (!best || waste < best.waste - 1e-9 || (waste < best.waste + 1e-9 && n < best.n))) best = { o: x, n: n, waste: waste };
+      });
+      if (best && best.o === big) { full += best.n; best = null; }
+      rows = [];
+      if (full) rows.push(fila(big, full));
+      if (best) rows.push(fila(best.o, best.n));
+    }
+    // Sin precio en la recomendada: convertir a la presentación activa
+    var activa = list.find(function (x) { return x.label === r.pres; });
+    if (activa && r.precio > 0 && rows.some(function (x) { return !x.price; })) rows = [fila(activa, up(need, activa.size))];
+    return rows;
   }
 
   function defaultSection(sectionKey) {
@@ -175,7 +266,7 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
     var current = safeParse(localStorage.getItem(STORAGE_KEY));
     var legacyUnits = safeParse(localStorage.getItem(LEGACY_UNIT_KEY));
     var legacyMats = safeParse(localStorage.getItem(LEGACY_MAT_KEY));
-    if (current && current.sections && typeof current.sections === 'object') return current;
+    if (current && current.sections && typeof current.sections === 'object') return completar(current);
 
     var previous = current || {};
     if (!Array.isArray(previous.units) && Array.isArray(legacyUnits)) previous.units = legacyUnits;
@@ -187,7 +278,7 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
     if (current || Array.isArray(legacyUnits) || Array.isArray(legacyMats)) {
       saveStore(migrated);
     }
-    return migrated;
+    return completar(migrated);
   }
 
   function escAttr(str) {
@@ -253,6 +344,15 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
           String(row.material || '').trim().toLowerCase() === matchKey;
       });
       return item ? Math.max(0, Number(item.precio) || 0) : 0;
+    },
+    calcular: function (key, sectionKey, area, need, factor, preferida) {
+      var store = migrateAndLoadStore();
+      var r = store.sections[sectionKey].mats.find(function (m) { return m.id === key; });
+      if (!r) return [];
+      r.areaBase = Number(area.toFixed(2));
+      saveStore(store);
+      if (r.consumo > 0) need = r.consumo * area * (factor || 1);
+      return recomendar(r, need, preferida);
     },
     getGlobales: function (sectionKey) {
       var store = migrateAndLoadStore();
@@ -375,7 +475,9 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
               var saved = active ? r.precio : (r.presPrecios || {})[name];
               return '<button type="button" class="btn btn-sec' + (active ? ' is-active' : '') + '" data-m-pres="' + idx + '" data-j="' + j + '">' +
                 escAttr(name) + (saved ? ' $' + Number(saved) : '') + '</button>';
-            }).join('') + '</div>' +
+            }).join('') + (CATALOGO[r.id] ? [['size', 'Contenido de la activa', opciones(r).filter(function (o) { return o.label === (r.pres || presList(r)[0]); }).map(function (o) { return o.size; })[0]], ['consumo', 'Consumo por m² (vacío = automático)', r.consumo || '']].map(function (f) {
+              return '<label class="pr-yield">' + f[1] + ' (' + CATALOGO[r.id][0] + ')<input class="field" type="number" min="0" step="0.01" data-m-' + f[0] + '="' + idx + '" value="' + (f[2] || '') + '"></label>';
+            }).join('') : '') + '</div>' +
             '</div>';
         }).join('');
         var openPres = function (btn, open) {
@@ -405,6 +507,18 @@ window.__90gExisteBotonPrecios = __90gExisteBotonPrecios;
             self.render();
             openPres(mWrap.querySelector('[data-m-toggle="' + i + '"]'), true);
             if (box) box.scrollTop = top;
+          };
+        });
+        mWrap.querySelectorAll('[data-m-size], [data-m-consumo]').forEach(function (input) {
+          input.onchange = function () {
+            var size = input.hasAttribute('data-m-size');
+            var arr = self.getMats();
+            var r = arr[Number(input.getAttribute(size ? 'data-m-size' : 'data-m-consumo'))];
+            if (!r) return;
+            var v = Math.max(0, Number(input.value) || 0);
+            if (size) (r.presSizes = r.presSizes || {})[r.pres || presList(r)[0]] = v;
+            else r.consumo = v;
+            self.saveMats(arr, activeSection);
           };
         });
         mWrap.querySelectorAll('[data-m-save]').forEach(function (btn) {

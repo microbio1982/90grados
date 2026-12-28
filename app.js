@@ -490,12 +490,15 @@ var __90gReportSpace = '';
 var __90gReportFolio = '';
 var __90gReportGeneratedAt = '';
 
-function __90gMaterialRow(name, unit, quantity, priceKey) {
-  var qty = Math.max(0, Number(quantity) || 0);
-  var price = window.Precios90G && Precios90G.getMatPrice
-    ? Precios90G.getMatPrice(priceKey || name, __90gReportModule)
-    : 0;
-  return { name: name, unit: unit, quantity: qty, price: price, subtotal: qty * price };
+function __90gMaterialRow(name, key, area, need, factor, preferida) {
+  var rows = window.Precios90G && Precios90G.calcular
+    ? Precios90G.calcular(key, __90gReportModule, area, need, factor, preferida) : [];
+  return {
+    name: name, area: area,
+    pres: rows.map(function (r) { return r.count + ' × ' + r.label; }).join(' + ') || '—',
+    price: rows.map(function (r) { return r.price ? __90gReportMoney(r.price) : 'Sin precio'; }).join(' + ') || '—',
+    subtotal: rows.reduce(function (t, r) { return t + r.subtotal; }, 0)
+  };
 }
 
 function __90gReportEscape(value) {
@@ -548,12 +551,11 @@ function __90gReportSnapshot() {
       document.getElementById('p-formato').value
     );
     quantity = pisoResult.areaPromedio;
-    var boxes = pisoResult.areaConMerma > 0
-      ? Math.ceil(pisoResult.areaConMerma / (Number(document.getElementById('p-m2caja').value) || 1.44))
-      : 0;
-    materialRows.push(__90gMaterialRow('Adhesivo', 'bulto', pisoResult.bultos, 'm-adhesivo'));
-    materialRows.push(__90gMaterialRow('Boquilla', 'bolsa', Math.max(0, Math.ceil(quantity / 12)), 'm-boquilla'));
-    materialRows.push(__90gMaterialRow('Loseta / Porcelanato', 'caja', boxes, 'm-loseta'));
+    var a = quantity, merma = pisoResult.areaConMerma;
+    materialRows.push(__90gMaterialRow('Adhesivo', 'm-adhesivo', a, merma / pisoResult.rendimiento * 20));
+    materialRows.push(__90gMaterialRow('Boquilla', 'm-boquilla', a, a * 0.4));
+    var tile = Precios90G.getMatPrice('m-porcelanato', 'piso') && !Precios90G.getMatPrice('m-loseta', 'piso') ? 'm-porcelanato' : 'm-loseta';
+    materialRows.push(__90gMaterialRow(tile === 'm-loseta' ? 'Loseta / Piso cerámico' : 'Porcelanato', tile, a, merma, 1, Number(document.getElementById('p-m2caja').value) || 1.44));
     materials = result;
   } else if (__90gReportModule === 'tablaroca') {
     title = 'Muros y Plafones de Tablaroca';
@@ -569,10 +571,11 @@ function __90gReportSnapshot() {
       Number(document.getElementById('t-spots').value) || 0,
       Number(document.getElementById('t-lamparas').value) || 0
     );
-    materialRows.push(__90gMaterialRow('Hoja de tablaroca estándar', 'hoja', plafRes.hojas, 'm-hoja'));
-    materialRows.push(__90gMaterialRow('Pasta Redimix / compuesto para juntas', 'cubeta', plafRes.redimix, 'm-redimix'));
-    materialRows.push(__90gMaterialRow('Cinta de papel o malla de fibra de vidrio', 'rollo', plafRes.cinta, 'm-cinta-juntas'));
-    materialRows.push(__90gMaterialRow('Pija punta de broca para metal', 'caja', plafRes.tornillos, 'm-pija-broca'));
+    var caras = plafRes.tipo === 'placa_muro' ? 2 : 1, a = plafRes.area;
+    materialRows.push(__90gMaterialRow('Hoja de tablaroca', 'm-hoja', a, plafRes.hojas));
+    materialRows.push(__90gMaterialRow('Redimix', 'm-redimix', a, a * caras / (caras === 2 ? 60 : 55) * 28, caras));
+    materialRows.push(__90gMaterialRow('Cinta para junta', 'm-cinta-juntas', a, a * caras * 1.5, caras));
+    materialRows.push(__90gMaterialRow('Pija punta de broca', 'm-pija-broca', a, plafRes.tornillos));
   } else {
     title = 'm² de Muros, Techos, Columnas y Boquillas';
     width = Number(document.getElementById('m-largo').value) || 0;
@@ -591,12 +594,15 @@ function __90gReportSnapshot() {
       mat === 'pintura2' || mat === 'imperm2' || mat === 'imperm_malla' ? 2 : 1,
       mat.indexOf('pintura') === 0 ? 'pintura' : mat.indexOf('imperm') === 0 ? mat : mat
     );
-    if (mat === 'yeso') materialRows.push(__90gMaterialRow('Yeso 40 kg', 'bulto', matResult.cantidad, 'm-yeso'));
-    else if (mat === 'mortero') materialRows.push(__90gMaterialRow('Mortero 50 kg', 'bulto', matResult.cantidad, 'm-mortero'));
-    else if (mat === 'estuco') materialRows.push(__90gMaterialRow('Estuco 25 kg', 'saco', matResult.cantidad, 'm-estuco'));
-    else if (mat.indexOf('pintura') === 0) materialRows.push(__90gMaterialRow('Pintura vinílica', 'galón', Math.ceil(matResult.cantidad / 3.785), 'm-pintura'));
-    else if (mat.indexOf('imperm') === 0) materialRows.push(__90gMaterialRow('Impermeabilizante 19 L', 'cubeta', matResult.cubetas19L, 'm-imperm'));
-    else materialRows.push(__90gMaterialRow('Cemento plástico', 'cubeta', Math.max(1, Math.ceil(quantity / 12)), 'm-cemento-plastico'));
+    var a = matResult.areaNeta, manos = /2|malla/.test(mat) ? 2 : 1;
+    if (mat === 'yeso') materialRows.push(__90gMaterialRow('Yeso', 'm-yeso', a, a * 4));
+    else if (mat === 'mortero') materialRows.push(__90gMaterialRow('Mortero', 'm-mortero', a, a / 6.5 * 50));
+    else if (mat === 'estuco') materialRows.push(__90gMaterialRow('Estuco / Pasta fina', 'm-estuco', a, a / 8 * 25));
+    else if (mat.indexOf('pintura') === 0) materialRows.push(__90gMaterialRow('Pintura vinílica', 'm-pintura', a, matResult.cantidad, manos));
+    else if (mat.indexOf('imperm') === 0) {
+      materialRows.push(__90gMaterialRow('Impermeabilizante', 'm-imperm', a, matResult.cantidad, manos));
+      if (mat === 'imperm_malla') materialRows.push(__90gMaterialRow('Malla (+10% traslape)', 'm-malla-refuerzo', a, matResult.mallaM2));
+    } else materialRows.push(__90gMaterialRow('Cemento plástico', 'm-cemento-plastico', a, a / 3));
   }
   var units = window.Precios90G && Precios90G.getUnits ? Precios90G.getUnits(__90gReportModule) : [];
   var laborPattern = __90gReportModule === 'piso' ? /colocaci[oó]n de piso/i :
@@ -630,8 +636,8 @@ function __90gRenderReport() {
     '<header class="membrete-head"><img src="icon-192.png" alt="90 Grados"><div><h2 id="membrete-title">90 Grados — Precisión en obra</h2><div>' + __90gReportEscape(profileCompany) + '</div></div></header>' +
     '<div class="membrete-meta"><div><b>Folio:</b> 90G-' + folioDate + '-' + __90gReportFolio + '</div><div><b>Fecha:</b> ' + __90gReportGeneratedAt.toLocaleDateString('es-MX') + '</div><div><b>Cliente:</b> ' + __90gReportEscape(client && client.value) + '</div><div><b>Espacio:</b> ' + __90gReportEscape(space && space.value) + '</div><div><b>Nombre:</b> ' + __90gReportEscape(profileName) + '</div><div><b>Teléfono:</b> ' + __90gReportEscape(profilePhone) + '</div></div>' +
     '<h3 class="membrete-section-title">Materiales</h3>' +
-    '<div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Concepto</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>' + data.materialRows.map(function (row) {
-      return '<tr><td>' + __90gReportEscape(row.name) + '</td><td>' + __90gReportEscape(row.unit) + '</td><td>' + row.quantity.toFixed(2) + '</td><td>' + __90gReportMoney(row.price) + '</td><td>' + __90gReportMoney(row.subtotal) + '</td></tr>';
+    '<div class="membrete-wrap"><table class="membrete-table"><thead><tr><th>Material</th><th>m² base</th><th>Presentación recomendada</th><th>Precio unitario</th><th>Subtotal</th></tr></thead><tbody>' + data.materialRows.map(function (row) {
+      return '<tr><td>' + __90gReportEscape(row.name) + '</td><td>' + row.area.toFixed(2) + ' m²</td><td>' + __90gReportEscape(row.pres) + '</td><td>' + row.price + '</td><td>' + __90gReportMoney(row.subtotal) + '</td></tr>';
     }).join('') + '<tr><th colspan="4">Total materiales</th><th>' + __90gReportMoney(data.materialTotal) + '</th></tr></tbody></table></div>' +
     '<h3 class="membrete-section-title">Mano de Obra</h3><div class="membrete-wrap"><table class="membrete-table"><tbody><tr><td>' + __90gReportEscape(data.title) + '</td><td>m²</td><td>' + data.quantity.toFixed(2) + '</td><td>' + __90gReportMoney(data.laborRate) + '</td><td>' + __90gReportMoney(data.laborTotal) + '</td></tr></tbody></table></div>' +
     '<div class="membrete-total"><span>Total general</span><span>' + __90gReportMoney(data.materialTotal + data.laborTotal) + '</span></div>' +
