@@ -59,7 +59,7 @@
         <button type="button" class="card module-card" onclick="showView('piso')">
           <img src="assets/icons/1797816965377.png" alt="">
           <div class="module-card-body">
-            <strong class="module-card-title">Descuadre de Piso</strong>
+            <strong class="module-card-title">Descuadre y Colocación de Piso</strong>
             <div class="module-card-desc">Herón, línea maestra, entortado y zoclo</div>
           </div>
           <span class="module-arrow" aria-hidden="true">&gt;</span>
@@ -67,15 +67,15 @@
         <button type="button" class="card module-card" onclick="showView('tablaroca')">
           <img src="assets/icons/1797816973587.png" alt="">
           <div class="module-card-body">
-            <strong class="module-card-title">Plafón y Tablaroca</strong>
-            <div class="module-card-desc">Anti-cuchillas, modulación 61×61, spots/luminarias y muros</div>
+            <strong class="module-card-title">Muros y Plafones de Tablaroca</strong>
+            <div class="module-card-desc">Plafones lisos, muros, spots y luminarias</div>
           </div>
           <span class="module-arrow" aria-hidden="true">&gt;</span>
         </button>
         <button type="button" class="card module-card" onclick="showView('muros')">
           <img src="assets/icons/1797816978772.png" alt="">
           <div class="module-card-body">
-            <strong class="module-card-title">m² Muros, Techos, Columnas y Boquillas</strong>
+            <strong class="module-card-title">m² de Muros, Techos, Columnas y Boquillas</strong>
             <div class="module-card-desc">Yeso, mortero, estuco, pintura e impermeabilizante</div>
           </div>
           <span class="module-arrow" aria-hidden="true">&gt;</span>
@@ -119,7 +119,7 @@
     <section data-view="piso" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open('piso')">Precios</button>
       </div>
       <h2>Descuadre y Colocación de Piso</h2>
       <div class="grid-2 module-input-grid">
@@ -161,14 +161,13 @@
     <section data-view="tablaroca" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open('tablaroca')">Precios</button>
       </div>
-      <h2>Falso Plafón y Tablaroca</h2>
+      <h2>Muros y Plafones de Tablaroca</h2>
       <div class="grid-2 module-input-grid">
         <label class="module-span-2">Sistema
           <select id="plaf-sistema" class="field" onchange="calcTablarocaUI()">
             <option value="Tablaroca Placa Corrida 1.22×2.44 m">Tablaroca Placa Corrida 1.22×2.44 m</option>
-            <option value="Plafón Reticular 61×61 cm">Plafón Reticular 61×61 cm</option>
           </select>
         </label>
         <label>Largo (m)<input id="t-largo" class="field" type="number" step="0.01" value="4.50" oninput="calcTablarocaUI()"></label>
@@ -211,9 +210,9 @@
     <section data-view="muros" class="hidden card">
       <div class="module-toolbar">
         <button type="button" class="btn btn-sec" onclick="showView('home')">← Inicio</button>
-        <button type="button" class="btn btn-primary" onclick="Precios90G.open()">Precios</button>
+        <button type="button" class="btn btn-primary" onclick="Precios90G.open('muros')">Precios</button>
       </div>
-      <h2>m² de Techos, Muros, Boquillas y Columnas</h2>
+      <h2>m² de Muros, Techos, Columnas y Boquillas</h2>
       <div class="grid-2 module-input-grid">
         <label class="module-span-2">Material / Acabado a calcular
           <select id="m-material" class="field" onchange="onMatChange()">
@@ -323,10 +322,11 @@
         <h3 style="margin:0;color:var(--text);font-size:18px">Precios</h3>
         <button type="button" class="btn btn-sec" onclick="Precios90G.close()" aria-label="Cerrar">×</button>
       </div>
-      <h4>1. Precios Globales (temporales)</h4>
+      <h4 id="precios-section-title"></h4>
+      <h4>1. Precios Globales</h4>
       <div class="grid-2">
-        <label>Mano de obra global<input class="field" type="number" placeholder="0.00"></label>
-        <label>Material global<input class="field" type="number" placeholder="0.00"></label>
+        <label>Mano de obra global<input id="precios-global-mo" class="field" type="number" placeholder="0.00"></label>
+        <label>Material global<input id="precios-global-mat" class="field" type="number" placeholder="0.00"></label>
       </div>
       <h4>2. Precio por m² / ml</h4>
       <div id="precios-unit-list"></div>
@@ -344,8 +344,8 @@
     </div>
   </div>
 
-  <script src="precios-90g.js?v=18"></script>
-  <script src="app.js?v=21"></script>
+  <script src="precios-90g.js?v=19"></script>
+  <script src="app.js?v=22"></script>
 
 <script>
 (function () {
