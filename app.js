@@ -114,25 +114,14 @@ function calcTablarocaUI() {
   var lumHtml = ' · <strong>Luminarias:</strong> ' + res.totalLum +
     ' (' + res.spots + ' spots, ' + res.lamparas + ' lámparas)';
 
-  var outHtml = '';
-  if (res.tipo === 'reticular') {
-    outHtml =
-      '<strong>Sistema:</strong> ' + sys + ' · <strong>Área:</strong> ' + res.area.toFixed(2) + ' m²<br>' +
-      '<strong>Placas 61×61 (+8%):</strong> ' + res.placas +
-      ' · <strong>Ángulo perimetral:</strong> ' + res.anguloPerimetralMl + ' ml' +
-      ' · <strong>Tee principal:</strong> ' + res.teePrincipal + ' pzas' +
-      ' · <strong>Tee secundaria:</strong> ' + res.teeSecundaria + ' pzas' +
-      lumHtml;
-  } else {
-    var tipoEtiqueta = res.tipo === 'placa_muro' ? 'Muro 2 caras' : 'Plafón';
-    outHtml =
-      '<strong>Sistema:</strong> ' + sys + ' (' + tipoEtiqueta + ') · <strong>Área:</strong> ' + res.area.toFixed(2) + ' m²<br>' +
-      '<strong>Hojas 1.22×2.44 (+10%):</strong> ' + res.hojas +
-      ' · <strong>Redimix 28 kg:</strong> ' + res.redimix + ' cubeta(s)' +
-      ' · <strong>Cinta:</strong> ' + res.cinta + ' rollo(s)' +
-      ' · <strong>Tornillos:</strong> ' + res.tornillos + ' pzas' +
-      lumHtml;
-  }
+  var tipoEtiqueta = res.tipo === 'placa_muro' ? 'Muro 2 caras' : 'Plafón liso';
+  var outHtml =
+    '<strong>Sistema:</strong> ' + sys + ' (' + tipoEtiqueta + ') · <strong>Área:</strong> ' + res.area.toFixed(2) + ' m²<br>' +
+    '<strong>Hojas 1.22×2.44 (+10%):</strong> ' + res.hojas +
+    ' · <strong>Redimix 28 kg:</strong> ' + res.redimix + ' cubeta(s)' +
+    ' · <strong>Cinta:</strong> ' + res.cinta + ' rollo(s)' +
+    ' · <strong>Tornillos:</strong> ' + res.tornillos + ' pzas' +
+    lumHtml;
 
   document.getElementById('t-result').innerHTML = outHtml;
   var printEl = document.getElementById('t-print-result');
@@ -452,14 +441,6 @@ function __90gCalcTablarocaPreciso(sistema, largo, anchoOAltura, spots, lamparas
   const nLamparas = Math.max(0, parseInt(lamparas, 10) || 0);
   const totalLum = nSpots + nLamparas;
   const sys = String(sistema || '').toLowerCase();
-  if (sys.includes('retic') || sys.includes('61')) {
-    const placas = Math.ceil((area * 1.08) / 0.372);
-    const perimetro = 2 * ((Number(largo) || 0) + (Number(anchoOAltura) || 0));
-    const anguloPerimetralMl = Math.ceil(perimetro * 1.05);
-    const teePrincipal = Math.ceil((area * 0.85) / 3.66);
-    const teeSecundaria = Math.ceil((area * 1.45) / 1.22);
-    return { tipo: 'reticular', area, placas, anguloPerimetralMl, teePrincipal, teeSecundaria, spots: nSpots, lamparas: nLamparas, totalLum };
-  }
   const esMuro = sys.includes('muro');
   const caras = esMuro ? 2 : 1;
   const hojas = Math.ceil((area * caras * 1.10) / (1.22 * 2.44));
@@ -500,7 +481,9 @@ var __90gReportGeneratedAt = '';
 
 function __90gMaterialRow(name, unit, quantity, priceKey) {
   var qty = Math.max(0, Number(quantity) || 0);
-  var price = window.Precios90G && Precios90G.getMatPrice ? Precios90G.getMatPrice(priceKey || name) : 0;
+  var price = window.Precios90G && Precios90G.getMatPrice
+    ? Precios90G.getMatPrice(priceKey || name, __90gReportModule)
+    : 0;
   return { name: name, unit: unit, quantity: qty, price: price, subtotal: qty * price };
 }
 
@@ -536,12 +519,12 @@ function drawLuminaire3DSVG(type, count, color) {
 window.drawLuminaire3DSVG = drawLuminaire3DSVG;
 
 function __90gReportSnapshot() {
-  var title = 'Descuadre de Piso';
+  var title = 'Descuadre y Colocación de Piso';
   var width = 4.2, depth = 3.6, height = 2.6, quantity = 0, materials = '';
   var materialRows = [];
   var result = '';
   if (__90gReportModule === 'piso') {
-    title = 'Descuadre de Piso';
+    title = 'Descuadre y Colocación de Piso';
     width = Number(document.getElementById('p-frente').value) || 0;
     depth = Number(document.getElementById('p-fondo').value) || 0;
     result = document.getElementById('p-result').innerText;
@@ -559,10 +542,10 @@ function __90gReportSnapshot() {
       : 0;
     materialRows.push(__90gMaterialRow('Adhesivo', 'bulto', pisoResult.bultos, 'm-adhesivo'));
     materialRows.push(__90gMaterialRow('Boquilla', 'bolsa', Math.max(0, Math.ceil(quantity / 12)), 'm-boquilla'));
-    materialRows.push(__90gMaterialRow('Loseta', 'caja', boxes, 'loseta'));
+    materialRows.push(__90gMaterialRow('Loseta / Porcelanato', 'caja', boxes, 'm-loseta'));
     materials = result;
   } else if (__90gReportModule === 'tablaroca') {
-    title = 'Plafón y Tablaroca';
+    title = 'Muros y Plafones de Tablaroca';
     width = Number(document.getElementById('t-largo').value) || 0;
     depth = Number(document.getElementById('t-ancho').value) || 0;
     quantity = width * depth;
@@ -575,16 +558,12 @@ function __90gReportSnapshot() {
       Number(document.getElementById('t-spots').value) || 0,
       Number(document.getElementById('t-lamparas').value) || 0
     );
-    if (plafRes.tipo === 'reticular') {
-      materialRows.push(__90gMaterialRow('Placa reticular 61×61', 'pza', plafRes.placas, 'placa reticular 61x61'));
-    } else {
-      materialRows.push(__90gMaterialRow('Hoja Tablaroca', 'hoja', plafRes.hojas, 'm-hoja'));
-      materialRows.push(__90gMaterialRow('Pasta Redimix 28 kg', 'cubeta', plafRes.redimix, 'm-redimix'));
-      materialRows.push(__90gMaterialRow('Cinta para juntas', 'rollo', plafRes.cinta, 'cinta'));
-      materialRows.push(__90gMaterialRow('Tornillos', 'pza', plafRes.tornillos, 'tornillos'));
-    }
+    materialRows.push(__90gMaterialRow('Hoja de tablaroca estándar', 'hoja', plafRes.hojas, 'm-hoja'));
+    materialRows.push(__90gMaterialRow('Pasta Redimix / compuesto para juntas', 'cubeta', plafRes.redimix, 'm-redimix'));
+    materialRows.push(__90gMaterialRow('Cinta de papel o malla de fibra de vidrio', 'rollo', plafRes.cinta, 'm-cinta-juntas'));
+    materialRows.push(__90gMaterialRow('Pija punta de broca para metal', 'caja', plafRes.tornillos, 'm-pija-broca'));
   } else {
-    title = 'Muros, Techos, Columnas y Boquillas';
+    title = 'm² de Muros, Techos, Columnas y Boquillas';
     width = Number(document.getElementById('m-largo').value) || 0;
     depth = Number(document.getElementById('m-ancho').value) || 0;
     height = Number(document.getElementById('m-alto').value) || 0;
@@ -606,11 +585,11 @@ function __90gReportSnapshot() {
     else if (mat === 'estuco') materialRows.push(__90gMaterialRow('Estuco 25 kg', 'saco', matResult.cantidad, 'm-estuco'));
     else if (mat.indexOf('pintura') === 0) materialRows.push(__90gMaterialRow('Pintura vinílica', 'galón', Math.ceil(matResult.cantidad / 3.785), 'm-pintura'));
     else if (mat.indexOf('imperm') === 0) materialRows.push(__90gMaterialRow('Impermeabilizante 19 L', 'cubeta', matResult.cubetas19L, 'm-imperm'));
-    else materialRows.push(__90gMaterialRow('Cemento plástico', 'pza', Math.max(1, Math.ceil(quantity / 12)), 'cemento plastico'));
+    else materialRows.push(__90gMaterialRow('Cemento plástico', 'cubeta', Math.max(1, Math.ceil(quantity / 12)), 'm-cemento-plastico'));
   }
-  var units = window.Precios90G && Precios90G.getUnits ? Precios90G.getUnits() : [];
+  var units = window.Precios90G && Precios90G.getUnits ? Precios90G.getUnits(__90gReportModule) : [];
   var laborPattern = __90gReportModule === 'piso' ? /colocaci[oó]n de piso/i :
-    __90gReportModule === 'tablaroca' ? /falso plaf[oó]n/i : /acabado en muros/i;
+    __90gReportModule === 'tablaroca' ? /plaf[oó]n liso de tablaroca/i : /yeso \/ mortero \/ repello/i;
   var laborItem = units.find(function (item) { return laborPattern.test(item.concepto || ''); });
   var laborRate = laborItem ? Number(laborItem.precio) || 0 : 0;
   var laborTotal = quantity * laborRate;
